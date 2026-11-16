@@ -133,9 +133,20 @@ type WidgetScoreboard struct {
 	P2           Side    `toml:"P2" json:"P2"`
 }
 
+type WidgetElectronicQueue struct {
+	Theme            string `toml:"theme" json:"theme"`
+	Mode             string `toml:"mode" json:"mode"`
+	OnlineScale      int    `toml:"onlineScale" json:"onlineScale"`
+	OfflineScale     int    `toml:"offlineScale" json:"offlineScale"`
+	LobbyScale       int    `toml:"lobbyScale" json:"lobbyScale"`
+	TrialPointValue  int    `toml:"trialPointValue" json:"trialPointValue"`
+	TrialFailPenalty int    `toml:"trialFailPenalty" json:"trialFailPenalty"`
+}
+
 type WidgetsCfg struct {
-	Bracket    WidgetBracket    `toml:"bracket" json:"bracket"`
-	Scoreboard WidgetScoreboard `toml:"scoreboard" json:"scoreboard"`
+	Bracket         WidgetBracket         `toml:"bracket" json:"bracket"`
+	Scoreboard      WidgetScoreboard      `toml:"scoreboard" json:"scoreboard"`
+	ElectronicQueue WidgetElectronicQueue `toml:"electronicQueue" json:"electronicQueue"`
 
 	BracketSlots         []WidgetBracket    `toml:"bracketSlots" json:"bracketSlots"`
 	ScoreboardSlots      []WidgetScoreboard `toml:"scoreboardSlots" json:"scoreboardSlots"`

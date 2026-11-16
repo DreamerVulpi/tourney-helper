@@ -1,0 +1,92 @@
+/*
+ * Default theme for tourney-helper electronic queue widget.
+ * Structure and sizes live in renderer/electronicqueue/template.html.
+ */
+
+:root {
+    --eq-bg: #141414;
+    --eq-surface: #1b1b1b;
+    --eq-surface-alt: #202020;
+    --eq-header-bg: #155dfc;
+    --eq-header-color: #f1f5f9;
+    --eq-text: #f1f5f9;
+    --eq-muted: #a0aab8;
+    --eq-dim: #6a7380;
+    --eq-border: #333;
+    --eq-accent: #155dfc;
+    --eq-radius: 0;
+    --eq-font-family: "Segoe UI", Arial, sans-serif;
+    --eq-font-mono: "Consolas", monospace;
+    --eq-font-size: 15px;
+    --eq-header-size: 13px;
+    --eq-pause-bg: rgba(17, 17, 17, 0.9);
+    --eq-pause-color: #f1f5f9;
+    --eq-pause-accent: #155dfc;
+
+    --eq-status-waiting-bg: rgba(245, 158, 11, 0.18);
+    --eq-status-waiting-text: #fbbf24;
+    --eq-status-in-progress-bg: rgba(21, 93, 252, 0.2);
+    --eq-status-in-progress-text: #93c5fd;
+    --eq-status-done-bg: rgba(148, 163, 184, 0.14);
+    --eq-status-done-text: #94a3b8;
+    --eq-status-late-bg: rgba(239, 68, 68, 0.22);
+    --eq-status-late-text: #fca5a5;
+
+    --eq-team-tag-color: #bfdbfe;
+    --eq-team-tag-bg: rgba(21, 93, 252, 0.22);
+    --eq-team-tag-border: rgba(59, 130, 246, 0.45);
+    --eq-player-name-color: #ffffff;
+    --eq-player-name-shadow: 0 0 12px rgba(21, 93, 252, 0.35);
+
+    --eq-winner-tag-color: #bbf7d0;
+    --eq-winner-tag-bg: rgba(34, 197, 94, 0.22);
+    --eq-winner-tag-border: rgba(74, 222, 128, 0.5);
+    --eq-winner-name-color: #4ade80;
+    --eq-winner-name-shadow: 0 0 12px rgba(34, 197, 94, 0.45);
+}
+
+.eq-wrapper {
+    background: var(--eq-bg);
+}
+
+.eq-table {
+    background: var(--eq-surface);
+    color: var(--eq-text);
+    font-family: var(--eq-font-family);
+}
+
+.eq-table thead th {
+    background: var(--eq-header-bg);
+    color: var(--eq-header-color);
+    border-bottom: 1px solid var(--eq-border);
+    font-size: var(--eq-header-size);
+}
+
+.eq-table tbody td {
+    background: var(--eq-surface);
+    border-bottom: 1px solid var(--eq-border);
+    font-size: var(--eq-font-size);
+}
+
+.eq-table tbody tr:nth-child(even) td {
+    background: var(--eq-surface-alt);
+}
+
+.eq-match {
+    color: var(--eq-accent);
+}
+
+.eq-time,
+.eq-status,
+.eq-results {
+    color: var(--eq-muted);
+}
+
+.eq-pause-overlay {
+    background: var(--eq-pause-bg);
+    color: var(--eq-pause-color);
+}
+
+.eq-pause-icon {
+    background: var(--eq-pause-accent);
+}

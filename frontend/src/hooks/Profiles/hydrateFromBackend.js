@@ -56,6 +56,34 @@ const normalizeScoreboard = (s) => ({
   P2: normalizeSide(s?.P2, "Player 2"),
 });
 
+const normalizeElectronicQueue = (e) => ({
+  theme: e?.theme || "default",
+  mode:
+    e?.mode === "offline" || e?.mode === "lobby" || e?.mode === "trial"
+      ? e.mode
+      : "online",
+  onlineScale:
+    typeof e?.onlineScale === "number" && e.onlineScale > 0
+      ? e.onlineScale
+      : 150,
+  offlineScale:
+    typeof e?.offlineScale === "number" && e.offlineScale > 0
+      ? e.offlineScale
+      : 130,
+  lobbyScale:
+    typeof e?.lobbyScale === "number" && e.lobbyScale > 0
+      ? e.lobbyScale
+      : 180,
+  trialPointValue:
+    typeof e?.trialPointValue === "number" && e.trialPointValue > 0
+      ? e.trialPointValue
+      : 1,
+  trialFailPenalty:
+    typeof e?.trialFailPenalty === "number" && e.trialFailPenalty > 0
+      ? e.trialFailPenalty
+      : 1,
+});
+
 const SLOT_COUNT = 5;
 
 const clampSlotIndex = (value) => {
@@ -159,6 +187,7 @@ export async function hydrateFromBackend({ markLoaded = false } = {}) {
   if (widgets) {
     const bracket = normalizeBracket(widgets.bracket);
     const scoreboard = normalizeScoreboard(widgets.scoreboard);
+    const electronicQueue = normalizeElectronicQueue(widgets.electronicQueue);
     const activeBracketSlot = clampSlotIndex(widgets.activeBracketSlot);
     const activeScoreboardSlot = clampSlotIndex(widgets.activeScoreboardSlot);
     const bracketSlots = normalizeSlots(
@@ -181,6 +210,7 @@ export async function hydrateFromBackend({ markLoaded = false } = {}) {
       ...(prev ?? {}),
       bracket,
       scoreboard,
+      electronicQueue,
       bracketSlots,
       scoreboardSlots,
       bracketSlotNames,

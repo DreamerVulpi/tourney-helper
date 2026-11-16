@@ -62,6 +62,29 @@ func applyWidgetsDefaults(cfg *WidgetsCfg) {
 	if cfg.Scoreboard.MainFontSize <= 0 {
 		cfg.Scoreboard.MainFontSize = 24
 	}
+	if cfg.ElectronicQueue.Theme == "" {
+		cfg.ElectronicQueue.Theme = "default"
+	}
+	switch cfg.ElectronicQueue.Mode {
+	case "offline", "lobby", "trial":
+	default:
+		cfg.ElectronicQueue.Mode = "online"
+	}
+	if cfg.ElectronicQueue.OnlineScale <= 0 {
+		cfg.ElectronicQueue.OnlineScale = 150
+	}
+	if cfg.ElectronicQueue.OfflineScale <= 0 {
+		cfg.ElectronicQueue.OfflineScale = 130
+	}
+	if cfg.ElectronicQueue.LobbyScale <= 0 {
+		cfg.ElectronicQueue.LobbyScale = 180
+	}
+	if cfg.ElectronicQueue.TrialPointValue <= 0 {
+		cfg.ElectronicQueue.TrialPointValue = 1
+	}
+	if cfg.ElectronicQueue.TrialFailPenalty <= 0 {
+		cfg.ElectronicQueue.TrialFailPenalty = 1
+	}
 	cfg.EnsureSlots()
 }
 

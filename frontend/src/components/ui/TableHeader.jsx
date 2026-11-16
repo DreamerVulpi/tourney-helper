@@ -21,6 +21,7 @@ function TableHeaderBase({ columns, theme }) {
             className={`p-1 ${column.thClassName || ""}`}
             style={{
               width: `${(column.size / totalSize) * 100}%`,
+              ...(column.thStyle || {}),
             }}
           >
             {column.header}

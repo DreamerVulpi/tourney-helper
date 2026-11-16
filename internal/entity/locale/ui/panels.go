@@ -1,17 +1,18 @@
 package ui
 
 type Ui struct {
-	HeaderPanel             HeaderPanel
-	SidePanel               SidePanel
-	LogPanel                LogPanel
-	NotificationSystemPanel NotificationSystemPanel
-	DatabasePanel           DatabasePanel
-	WidgetBracketPanel      WidgetBracketPanel
-	WidgetScoreboardPanel   WidgetScoreboardPanel
-	ProfilesPanel           ProfilesPanel
-	IntegrationsPanel       IntegrationsPanel
-	ValidationAlertModal    ValidationAlertModal
-	ProgressModal           ProgressModal
+	HeaderPanel                HeaderPanel
+	SidePanel                  SidePanel
+	LogPanel                   LogPanel
+	NotificationSystemPanel    NotificationSystemPanel
+	DatabasePanel              DatabasePanel
+	WidgetBracketPanel         WidgetBracketPanel
+	WidgetScoreboardPanel      WidgetScoreboardPanel
+	WidgetElectronicQueuePanel WidgetElectronicQueuePanel
+	ProfilesPanel              ProfilesPanel
+	IntegrationsPanel          IntegrationsPanel
+	ValidationAlertModal       ValidationAlertModal
+	ProgressModal              ProgressModal
 }
 
 type HeaderPanel struct {
@@ -62,17 +63,18 @@ type ProfilesPanel struct {
 }
 
 type SidePanel struct {
-	ManagementTourmanets    string
-	NotificationSystemLabel string
-	DatabaseLabel           string
-	WidgetOfBracketLabel    string
-	WidgetOfScoreboardLabel string
-	VersionLabel            string
-	LogsLabel               string
-	ClearButtonLabel        string
-	IntegrationsLabel       string
-	ProfilesLabel           string
-	ProfilesLockedHint      string
+	ManagementTourmanets         string
+	NotificationSystemLabel      string
+	DatabaseLabel                string
+	WidgetOfBracketLabel         string
+	WidgetOfScoreboardLabel      string
+	WidgetOfElectronicQueueLabel string
+	VersionLabel                 string
+	LogsLabel                    string
+	ClearButtonLabel             string
+	IntegrationsLabel            string
+	ProfilesLabel                string
+	ProfilesLockedHint           string
 }
 
 type NotificationSystemPanel struct {
@@ -277,6 +279,97 @@ type WidgetScoreboardPanel struct {
 	NameCannotBeEmpty    string
 
 	// Validation modal
+	ErrorTitle    string
+	OkButtonLabel string
+}
+
+type WidgetElectronicQueuePanel struct {
+	Start       string
+	Stop        string
+	Pause       string
+	Resume      string
+	SearchLabel string
+	AddField    string
+
+	ModeLabel   string
+	OnlineMode  string
+	OfflineMode string
+	LobbyMode   string
+	TrialMode   string
+
+	CreatedAt    string
+	TableID      string
+	MatchID      string
+	StartAt      string
+	MatchFormat  string
+	Participants string
+	Participant  string
+	Status       string
+	Results      string
+	Options      string
+
+	WidgetNotRunning      string
+	ClickStartDescription string
+	LoadWidget            string
+	FetchData             string
+	ListOfThemes          string
+	TableScaleLabel       string
+	ScaleShortLabel       string
+	ScaleReset            string
+	TrialFlagsLabel       string
+	TrialPointValueLabel  string
+	TrialFailPenaltyLabel string
+	TrialSummarize        string
+	TrialCancelSummary    string
+	ResultsExportTitle    string
+	ResultsExportMessage  string
+	OpenResultsFolder     string
+
+	PauseTitle       string
+	PauseDescription string
+
+	NoEntriesTitle       string
+	NoEntriesDescription string
+
+	Edit   string
+	Delete string
+	Alert  string
+
+	AddEntryTitle                  string
+	EditEntryTitle                 string
+	TableIDLabel                   string
+	TableIDPlaceholder             string
+	MatchIDLabel                   string
+	MatchIDPlaceholder             string
+	StartAtLabel                   string
+	TimeAndFormatLabel             string
+	StartAt24Placeholder           string
+	StartAt12Placeholder           string
+	TimeFormat24                   string
+	TimeFormat12                   string
+	MatchFormatPlaceholder         string
+	StatusLabel                    string
+	StatusWaiting                  string
+	StatusInProgress               string
+	StatusDone                     string
+	StatusLate                     string
+	TeamTag1Label                  string
+	ParticipantName1Label          string
+	TeamTag2Label                  string
+	ParticipantName2Label          string
+	TeamTagPlaceholder             string
+	ParticipantPlaceholder         string
+	Result1Label                   string
+	Result2Label                   string
+	ResultPlaceholder              string
+	SaveButton                     string
+	CancelButton                   string
+	ValidationParticipantsRequired string
+
+	DeleteEntryTitle   string
+	DeleteEntryMessage string
+	DeleteEntryConfirm string
+
 	ErrorTitle    string
 	OkButtonLabel string
 }

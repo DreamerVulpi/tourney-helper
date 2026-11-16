@@ -6,6 +6,8 @@ export const ActionButton = React.memo(function ActionButton({
 
   loading = false,
   disabled = false,
+  compact = false,
+  iconOnly = false,
 
   expandOnHover = false,
   collapsedWidth = "w-14",
@@ -13,6 +15,7 @@ export const ActionButton = React.memo(function ActionButton({
 
   className = "",
   iconClassName = "",
+  title,
 
   onClick,
 }) {
@@ -23,13 +26,15 @@ export const ActionButton = React.memo(function ActionButton({
       type="button"
       disabled={isDisabled}
       onClick={onClick}
+      title={title}
+      aria-label={title}
       className={`
         relative
         flex
         items-center
         justify-center
         overflow-hidden
-        h-14
+        ${compact ? "h-11" : "h-14"}
         rounded-2xl
         font-black
         text-lg
@@ -42,15 +47,19 @@ export const ActionButton = React.memo(function ActionButton({
         text-white
 
         ${
-          expandOnHover
-            ? `${collapsedWidth} px-0 ${expandedWidth}`
-            : "px-10"
+          iconOnly
+            ? "w-11 px-0"
+            : expandOnHover
+              ? `${collapsedWidth} px-0 ${expandedWidth}`
+              : compact
+                ? "px-4"
+                : "px-10"
         }
 
         ${
           isDisabled
             ? "opacity-40 cursor-not-allowed grayscale"
-            : "hover:scale-[1.02] active:scale-95"
+            : "hover:[zoom:1.02] active:scale-95"
         }
 
         ${className}
@@ -60,30 +69,38 @@ export const ActionButton = React.memo(function ActionButton({
       <div
         className={`
           flex items-center justify-center
-          ${expandOnHover ? "gap-0 group-hover:gap-3 duration-300" : "gap-4"}
+          ${
+            iconOnly
+              ? "gap-0"
+              : expandOnHover
+                ? "gap-0 group-hover:gap-3 duration-300"
+                : "gap-4"
+          }
         `}
       >
         {loading ? (
           <>
             <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin shrink-0" />
 
-            <span
-              className={
-                expandOnHover
-                  ? `
-                    max-w-0
-                    overflow-hidden
-                    whitespace-nowrap
-                    opacity-0
-                    duration-300
-                    group-hover:max-w-[200px]
-                    group-hover:opacity-100
-                  `
-                  : ""
-              }
-            >
-              {children}
-            </span>
+            {!iconOnly && (
+              <span
+                className={
+                  expandOnHover
+                    ? `
+                      max-w-0
+                      overflow-hidden
+                      whitespace-nowrap
+                      opacity-0
+                      duration-300
+                      group-hover:max-w-[200px]
+                      group-hover:opacity-100
+                    `
+                    : ""
+                }
+              >
+                {children}
+              </span>
+            )}
           </>
         ) : (
           <>
@@ -93,25 +110,27 @@ export const ActionButton = React.memo(function ActionButton({
               </div>
             )}
 
-            <span
-              className={
-                expandOnHover
-                  ? `
-                    flex
-                    items-center
-                    max-w-0
-                    overflow-hidden
-                    whitespace-nowrap
-                    opacity-0
-                    duration-300
-                    group-hover:max-w-[200px]
-                    group-hover:opacity-100
-                  `
-                  : ""
-              }
-            >
-              {children}
-            </span>
+            {!iconOnly && (
+              <span
+                className={
+                  expandOnHover
+                    ? `
+                      flex
+                      items-center
+                      max-w-0
+                      overflow-hidden
+                      whitespace-nowrap
+                      opacity-0
+                      duration-300
+                      group-hover:max-w-[200px]
+                      group-hover:opacity-100
+                    `
+                    : ""
+                }
+              >
+                {children}
+              </span>
+            )}
           </>
         )}
       </div>

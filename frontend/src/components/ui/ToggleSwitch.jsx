@@ -15,6 +15,7 @@ function ToggleSwitchBase({
   color = "blue",
   solid = false,
   compact = false,
+  dense = false,
 
   themeClasses,
 }) {
@@ -60,16 +61,21 @@ function ToggleSwitchBase({
   // Вариант с N секциями — label сверху, сегменты на всю ширину
   // ============================================================
   if (hasOptions) {
+    const containerSpacing = dense
+      ? "p-1 gap-1"
+      : compact
+        ? "p-2 gap-2"
+        : "p-3 gap-2";
+
     return (
       <div
         className={`
           w-full
           flex
           flex-col
-          ${compact ? "p-2" : "p-3"}
+          ${containerSpacing}
           rounded-xl
           border
-          gap-2
           ${solid
             ? (themeClasses.solidField || 'bg-slate-800 border-white/10 text-white')
             : `${themeClasses.field} ${style.container}`
@@ -77,7 +83,11 @@ function ToggleSwitchBase({
         `}
       >
         {label && (
-          <span className="text-[10px] font-black uppercase italic leading-none text-center">
+          <span
+            className={`font-black uppercase italic leading-none text-center ${
+              dense ? "text-[9px]" : "text-[10px]"
+            }`}
+          >
             {label}
           </span>
         )}
@@ -99,8 +109,7 @@ function ToggleSwitchBase({
                   items-center
                   justify-center
                   gap-1
-                  px-2.5
-                  py-1
+                  ${dense ? "px-2 py-0.5" : "px-2.5 py-1"}
                   rounded-md
                   text-[10px]
                   font-black

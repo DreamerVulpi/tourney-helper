@@ -114,6 +114,16 @@ func NewDefaultWidgets() WidgetsCfg {
 		AutoRefresh:     false,
 	}
 
+	electronicQueue := WidgetElectronicQueue{
+		Theme:            "default",
+		Mode:             "online",
+		OnlineScale:      150,
+		OfflineScale:     130,
+		LobbyScale:       180,
+		TrialPointValue:  1,
+		TrialFailPenalty: 1,
+	}
+
 	scoreboard := WidgetScoreboard{
 		Theme:        "default",
 		TitleMatch:   "CUSTOM NAME",
@@ -158,7 +168,11 @@ func NewDefaultWidgets() WidgetsCfg {
 		},
 	}
 
-	cfg := WidgetsCfg{Bracket: bracket, Scoreboard: scoreboard}
+	cfg := WidgetsCfg{
+		Bracket:         bracket,
+		Scoreboard:      scoreboard,
+		ElectronicQueue: electronicQueue,
+	}
 	cfg.BracketSlots = make([]WidgetBracket, WidgetSlotCount)
 	cfg.ScoreboardSlots = make([]WidgetScoreboard, WidgetSlotCount)
 	cfg.BracketSlotNames = make([]string, WidgetSlotCount)

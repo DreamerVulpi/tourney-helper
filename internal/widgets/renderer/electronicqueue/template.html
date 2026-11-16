@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="{{ .Lang }}" class="transparent-bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Electronic Queue</title>
+    <style>
+        * { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: var(--eq-bg, #141414);
+            font-family: var(--eq-font-family, "Segoe UI", Arial, sans-serif);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .eq-wrapper {
+            width: 100%;
+            height: 100%;
+            padding: 16px;
+            overflow: auto;
+            background: var(--eq-bg, #141414);
+            scrollbar-width: thin;
+            scrollbar-color: rgba(148, 163, 184, 0.4) transparent;
+        }
+
+        .eq-wrapper::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        .eq-wrapper::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .eq-wrapper::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.4);
+            border-radius: 999px;
+        }
+
+        .eq-table {
+            width: 100%;
+            table-layout: auto;
+            border-collapse: separate;
+            border-spacing: 0;
+            overflow: hidden;
+            border-radius: var(--eq-radius, 0);
+        }
+
+        .eq-table thead th {
+            padding: 12px 14px;
+            text-align: left;
+            text-transform: uppercase;
+            font-weight: 800;
+            font-style: italic;
+            letter-spacing: 0.04em;
+            white-space: nowrap;
+        }
+
+        .eq-table tbody td {
+            padding: 12px 14px;
+            vertical-align: top;
+            line-height: 1.35;
+            white-space: pre-line;
+            word-break: break-word;
+        }
+
+        .eq-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .eq-table .eq-empty td {
+            text-align: center;
+            color: var(--eq-muted);
+            font-size: 13px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 32px 14px;
+        }
+
+        .eq-table .eq-hidden {
+            display: none !important;
+        }
+
+        :root {
+            --eq-bg: #141414;
+
+            --eq-status-waiting-bg: rgba(245, 158, 11, 0.18);
+            --eq-status-waiting-text: #fbbf24;
+            --eq-status-in-progress-bg: rgba(59, 130, 246, 0.18);
+            --eq-status-in-progress-text: #93c5fd;
+            --eq-status-done-bg: rgba(148, 163, 184, 0.14);
+            --eq-status-done-text: #94a3b8;
+            --eq-status-late-bg: rgba(239, 68, 68, 0.2);
+            --eq-status-late-text: #fca5a5;
+
+            --eq-team-tag-color: #bfdbfe;
+            --eq-team-tag-bg: rgba(21, 93, 252, 0.2);
+            --eq-team-tag-border: rgba(59, 130, 246, 0.4);
+            --eq-player-name-color: var(--eq-text);
+            --eq-player-name-shadow: 0 0 10px rgba(21, 93, 252, 0.25);
+
+            --eq-winner-tag-color: #bbf7d0;
+            --eq-winner-tag-bg: rgba(34, 197, 94, 0.22);
+            --eq-winner-tag-border: rgba(74, 222, 128, 0.5);
+            --eq-winner-name-color: #4ade80;
+            --eq-winner-name-shadow: 0 0 12px rgba(34, 197, 94, 0.45);
+
+            --eq-tag-font-size: 9px;
+            --eq-name-font-size: 13px;
+        }
+
+        .eq-participant {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            max-width: 100%;
+            min-width: 0;
+            overflow: hidden;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        .eq-team-tag {
+            display: inline-block;
+            flex: 0 0 auto;
+            padding: 1px 6px;
+            border-radius: 4px;
+            border: 1px solid var(--eq-team-tag-border);
+            background: var(--eq-team-tag-bg);
+            color: var(--eq-team-tag-color);
+            font-size: var(--eq-tag-font-size, 9px);
+            font-weight: 900;
+            font-style: italic;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            line-height: 1.25;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+
+        .eq-player-name {
+            display: inline-block;
+            flex: 0 1 auto;
+            max-width: 220px;
+            min-width: 0;
+            color: var(--eq-player-name-color);
+            font-size: var(--eq-name-font-size, 13px);
+            font-weight: 900;
+            font-style: italic;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+            text-shadow: var(--eq-player-name-shadow);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+
+        .eq-vs {
+            margin: 0 8px;
+            color: var(--eq-muted);
+            font-size: 9px;
+            font-weight: 900;
+            font-style: italic;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            opacity: 0.55;
+        }
+
+        .eq-participant--winner .eq-team-tag {
+            background: var(--eq-winner-tag-bg);
+            border-color: var(--eq-winner-tag-border);
+            color: var(--eq-winner-tag-color);
+        }
+
+        .eq-participant--winner .eq-player-name {
+            color: var(--eq-winner-name-color);
+            text-shadow: var(--eq-winner-name-shadow);
+        }
+
+        .eq-result-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 1px 8px;
+            border-radius: 4px;
+            border: 1px solid var(--eq-team-tag-border);
+            background: var(--eq-team-tag-bg);
+            color: var(--eq-team-tag-color);
+            font-family: var(--eq-font-mono);
+            font-size: 12px;
+            font-weight: 800;
+            font-style: italic;
+            letter-spacing: 0.08em;
+            line-height: 1.4;
+        }
+
+        .eq-result-badge--winner {
+            background: var(--eq-winner-tag-bg);
+            border-color: var(--eq-winner-tag-border);
+            color: var(--eq-winner-tag-color);
+            box-shadow: var(--eq-winner-name-shadow);
+        }
+
+        .eq-table tbody tr.eq-status-waiting td {
+            background: var(--eq-status-waiting-bg);
+            color: var(--eq-status-waiting-text);
+        }
+
+        .eq-table tbody tr.eq-status-in-progress td {
+            background: var(--eq-status-in-progress-bg);
+            color: var(--eq-status-in-progress-text);
+        }
+
+        .eq-table tbody tr.eq-status-done td {
+            background: var(--eq-status-done-bg);
+            color: var(--eq-status-done-text);
+        }
+
+        .eq-table tbody tr.eq-status-late td {
+            background: var(--eq-status-late-bg);
+            color: var(--eq-status-late-text);
+        }
+
+        .eq-table tbody tr.eq-row-alert td {
+            background: rgba(245, 158, 11, 0.22) !important;
+            box-shadow:
+                inset 0 1px 0 rgba(245, 158, 11, 0.55),
+                inset 0 -1px 0 rgba(245, 158, 11, 0.55);
+        }
+
+        .eq-trial-flags {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .eq-trial-flag {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            border: 1px solid transparent;
+            font-size: 13px;
+            font-weight: 900;
+            line-height: 1;
+        }
+
+        .eq-trial-flag--yes {
+            color: #22c55e;
+            border-color: rgba(34, 197, 94, 0.35);
+            background: rgba(34, 197, 94, 0.12);
+        }
+
+        .eq-trial-flag--no {
+            color: #ef4444;
+            border-color: rgba(239, 68, 68, 0.35);
+            background: rgba(239, 68, 68, 0.12);
+        }
+
+        .eq-trial-flag--neutral {
+            color: #94a3b8;
+            border-color: rgba(148, 163, 184, 0.35);
+            background: rgba(148, 163, 184, 0.12);
+        }
+
+        .eq-trial-flag svg {
+            width: 12px;
+            height: 12px;
+        }
+
+        .eq-time {
+            font-family: var(--eq-font-mono, monospace);
+        }
+
+        .eq-status {
+            font-style: italic;
+        }
+
+        .eq-results {
+            font-family: var(--eq-font-mono, monospace);
+            font-weight: 700;
+        }
+
+        .eq-pause-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 18px;
+            padding: 32px;
+            text-align: center;
+            backdrop-filter: blur(6px);
+            font-family: var(--eq-font-family, "Segoe UI", Arial, sans-serif);
+        }
+
+        .eq-pause-overlay.eq-visible {
+            display: flex;
+        }
+
+        .eq-pause-icon {
+            width: 84px;
+            height: 84px;
+            border-radius: 999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ffffff;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+        }
+
+        .eq-pause-title {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 800;
+            font-style: italic;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        .eq-pause-description {
+            margin: 0;
+            max-width: 420px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            opacity: 0.7;
+        }
+    </style>
+    <style id="theme-style">{{ .ThemeCSS }}</style>
+</head>
+<body>
+<div class="eq-wrapper" id="eq-wrapper">
+    <table class="eq-table" id="eq-table">
+        <thead>
+            <tr>
+                <th class="eq-col-tableId" data-col="tableId" id="eq-head-tableId">ID table</th>
+                <th class="eq-col-matchId" data-col="matchId">ID Match</th>
+                <th class="eq-col-startAt" data-col="startAt">Start at</th>
+                <th class="eq-col-format" data-col="format">Match format</th>
+                <th class="eq-col-trial" data-col="trial">Trial</th>
+                <th class="eq-col-participants" data-col="participants">Participants</th>
+                <th class="eq-col-results" data-col="results">Results</th>
+                <th class="eq-col-status" data-col="status">Status</th>
+            </tr>
+        </thead>
+        <tbody id="eq-body"></tbody>
+    </table>
+</div>
+
+<div class="eq-pause-overlay" id="eq-pause">
+    <div class="eq-pause-icon" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+            <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+        </svg>
+    </div>
+    <h1 class="eq-pause-title" id="eq-pause-title">Organizer is away</h1>
+    <p class="eq-pause-description" id="eq-pause-description">The organizer stepped away. Be right back.</p>
+</div>
+
+<script>
+    const initialState = {{ .StateJSON }};
+    const PAGE_LANG = String({{ .LangJSON }} || '').toUpperCase();
+    const URL_PARAMS = new URLSearchParams(location.search);
+    const PAGE_MODE_PARAM = URL_PARAMS.get('mode');
+    const queryMode = PAGE_MODE_PARAM ? normalizeMode(PAGE_MODE_PARAM) : null;
+    const TEXTS = {
+        EN: {
+            pauseTitle: 'Organizer is away',
+            pauseDescription: 'The organizer stepped away. Be right back.',
+            noData: 'No matches in the queue yet',
+            empty: '—',
+            headers: {
+                tableId: 'ID table',
+                matchId: 'ID Match',
+                startAt: 'Start at',
+                format: 'Match format',
+                participants: 'Participants',
+                trialParticipant: 'Participant',
+                status: 'Status',
+                results: 'Results',
+                trial: 'Trial',
+            },
+            statuses: {
+                waiting: 'Waiting for participants',
+                in_progress: 'In progress',
+                done: 'Completed',
+                late: 'Late',
+            },
+        },
+        RU: {
+            pauseTitle: 'Организатор отошел',
+            pauseDescription: 'Скоро вернется.',
+            noData: 'В очереди пока нет матчей',
+            empty: '—',
+            headers: {
+                tableId: 'ID стола',
+                matchId: 'ID матча',
+                startAt: 'Время начала',
+                format: 'Формат матча',
+                participants: 'Участники',
+                trialParticipant: 'Участник',
+                status: 'Статус',
+                results: 'Результаты',
+                trial: 'Испытание',
+            },
+            statuses: {
+                waiting: 'Ожидание участников',
+                in_progress: 'В процессе',
+                done: 'Завершено',
+                late: 'Опаздывание',
+            },
+        },
+    };
+
+    let state = Object.assign({ theme: 'default', mode: queryMode || 'online', paused: false, scale: 150, lang: '', trialPointValue: 1, trialFailPenalty: 1, trialRanked: false }, initialState || {});
+    let currentTheme = '';
+    let lastDataJSON = '';
+    let lastItems = [];
+    let knownEntryIds = null;
+    let lastAlertSeq = Number(state.alertSeq) || 0;
+    let activeAlertId = 0;
+    let alertHighlightTimer = null;
+    let participantSizes = { tag: 9, name: 13 };
+    let activeLanguage = PAGE_LANG === 'RU' ? 'RU' : 'EN';
+    let texts = TEXTS[activeLanguage] || TEXTS.EN;
+
+    function playSound(name) {
+        try {
+            const audio = new Audio(
+                '/widgets/electronic-queue/sounds/' + encodeURIComponent(name),
+            );
+            audio.preload = 'auto';
+            audio.play().catch(function (err) {
+                console.warn('[electronic-queue] sound playback failed:', err);
+            });
+        } catch (err) {
+            console.warn('[electronic-queue] sound init failed:', err);
+        }
+    }
+
+    function highlightAlert(id) {
+        activeAlertId = Number(id) || 0;
+        renderRows(lastItems);
+        clearTimeout(alertHighlightTimer);
+        alertHighlightTimer = setTimeout(function () {
+            activeAlertId = 0;
+            renderRows(lastItems);
+        }, 3000);
+    }
+
+    function byId(id) {
+        return document.getElementById(id);
+    }
+
+    function safeText(value) {
+        return value == null ? '' : String(value);
+    }
+
+    function normalizeMode(mode) {
+        const normalized = String(mode || '').toLowerCase();
+        if (normalized === 'offline') return 'offline';
+        if (normalized === 'lobby') return 'lobby';
+        if (normalized === 'trial') return 'trial';
+        return 'online';
+    }
+
+    function toggleColumn(col, visible) {
+        document.querySelectorAll('[data-col="' + col + '"]').forEach(function (el) {
+            el.classList.toggle('eq-hidden', !visible);
+        });
+    }
+
+    function applyHeaders() {
+        Object.keys(texts.headers).forEach(function (key) {
+            const el = document.querySelector('[data-col="' + key + '"]');
+            if (!el) return;
+
+            if (
+                key === 'participants' &&
+                normalizeMode(state.mode) === 'trial'
+            ) {
+                el.textContent = texts.headers.trialParticipant;
+                return;
+            }
+
+            el.textContent = texts.headers[key];
+        });
+    }
+
+    function applyMode(mode) {
+        const normalized = normalizeMode(mode);
+        toggleColumn('tableId', normalized === 'offline');
+        toggleColumn('matchId', normalized !== 'lobby' && normalized !== 'trial');
+        toggleColumn('startAt', normalized === 'offline');
+        toggleColumn('results', normalized !== 'lobby' && normalized !== 'trial');
+        toggleColumn('status', normalized !== 'trial');
+        toggleColumn('trial', normalized === 'trial');
+    }
+
+    function fitElementFont(el, baseSize, minRatio) {
+        const parsed = Number(baseSize);
+        const base = Number.isFinite(parsed) && parsed > 0 ? parsed : 12;
+        el.style.fontSize = base + 'px';
+
+        const min = Math.max(7, base * minRatio);
+        let size = base;
+        while (size > min && el.scrollWidth > el.clientWidth + 1) {
+            size -= 1;
+            el.style.fontSize = size + 'px';
+        }
+    }
+
+    function fitParticipantText() {
+        document.querySelectorAll('.eq-team-tag').forEach(function (el) {
+            fitElementFont(el, participantSizes.tag, 0.75);
+        });
+        document.querySelectorAll('.eq-player-name').forEach(function (el) {
+            fitElementFont(el, participantSizes.name, 0.65);
+        });
+    }
+
+    function applyLanguage(lang) {
+        const normalized = String(lang || '').toUpperCase();
+        const next =
+            normalized === 'RU' || normalized === 'EN'
+                ? normalized
+                : activeLanguage;
+
+        const languageChanged = next !== activeLanguage;
+        if (languageChanged) {
+            activeLanguage = next;
+            texts = TEXTS[activeLanguage] || TEXTS.EN;
+        }
+
+        applyHeaders();
+        applyPause(state.paused);
+
+        if (languageChanged && lastItems.length > 0) {
+            renderRows(lastItems);
+        }
+    }
+
+    function applyTableScale(scale) {
+        const parsed = Number(scale);
+        const safe = Number.isFinite(parsed) && parsed > 0 ? parsed : 150;
+        const table = document.querySelector('.eq-table');
+        if (table) {
+            table.style.zoom = String(safe / 100);
+        }
+        requestAnimationFrame(fitParticipantText);
+    }
+
+    function applyPause(paused) {
+        const overlay = byId('eq-pause');
+        if (!overlay) return;
+        byId('eq-pause-title').textContent = texts.pauseTitle;
+        byId('eq-pause-description').textContent = texts.pauseDescription;
+        overlay.classList.toggle('eq-visible', !!paused);
+    }
+
+    async function applyTheme(name) {
+        const theme = name || 'default';
+        if (theme === currentTheme) return;
+        try {
+            const res = await fetch('/widgets/electronic-queue/theme/' + encodeURIComponent(theme), { cache: 'no-store' });
+            if (!res.ok) return;
+            const css = await res.text();
+            const styleEl = byId('theme-style');
+            if (styleEl) styleEl.textContent = css;
+            currentTheme = theme;
+            requestAnimationFrame(fitParticipantText);
+        } catch (err) {
+            console.warn('[electronic-queue] theme load failed:', err);
+        }
+    }
+
+    function applyState(next) {
+        if (!next) return;
+
+        const previousMode = normalizeMode(state.mode);
+        const previousTrialRanked = Boolean(state.trialRanked);
+        const previousTrialPointValue = Number(state.trialPointValue) || 1;
+        const previousTrialFailPenalty = Number(state.trialFailPenalty) || 1;
+
+        state = Object.assign({}, state, next);
+
+        const nextAlertSeq = Number(state.alertSeq) || 0;
+        if (nextAlertSeq > lastAlertSeq) {
+            lastAlertSeq = nextAlertSeq;
+            playSound('youve-been-informed.mp3');
+            highlightAlert(state.alertId);
+        }
+
+        applyLanguage(state.lang);
+        applyTableScale(state.scale);
+        applyMode(state.mode);
+        applyPause(state.paused);
+        applyTheme(state.theme);
+
+        const currentMode = normalizeMode(state.mode);
+        const currentTrialRanked = Boolean(state.trialRanked);
+        const currentTrialPointValue = Number(state.trialPointValue) || 1;
+        const currentTrialFailPenalty = Number(state.trialFailPenalty) || 1;
+
+        if (
+            lastItems.length > 0 &&
+            (previousMode !== currentMode ||
+                previousTrialRanked !== currentTrialRanked ||
+                previousTrialPointValue !== currentTrialPointValue ||
+                previousTrialFailPenalty !== currentTrialFailPenalty)
+        ) {
+            renderRows(lastItems);
+        }
+    }
+
+    function cell(text, className) {
+        const td = document.createElement('td');
+        if (className) td.className = className;
+        td.textContent = text;
+        return td;
+    }
+
+    function truncateText(value, maxLength) {
+        const text = safeText(value).trim();
+        if (text.length <= maxLength) return text;
+        return text.slice(0, maxLength) + '...';
+    }
+
+    function resultText(first, second) {
+        const one = safeText(first).trim();
+        const two = safeText(second).trim();
+        return (one || '0') + ':' + (two || '0');
+    }
+
+    function parseScore(value) {
+        const parsed = Number(safeText(value).trim().replace(',', '.'));
+        return Number.isFinite(parsed) ? parsed : null;
+    }
+
+    function winnerSide(item) {
+        if (!item || safeText(item.status).trim() !== 'done') return 0;
+        const first = parseScore(item.result1);
+        const second = parseScore(item.result2);
+        if (first === null || second === null) return 0;
+        if (first > second) return 1;
+        if (second > first) return 2;
+        return 0;
+    }
+
+    function teamTagText(value) {
+        return safeText(value).trim();
+    }
+
+    function participantNameText(value) {
+        const text = safeText(value).trim();
+        return text.length > 15 ? text.slice(0, 15) + '...' : text;
+    }
+
+    function makeParticipant(tag, name, tagOnRight, highlighted) {
+        const teamTag = teamTagText(tag);
+        const participantName = participantNameText(name);
+        if (!teamTag && !participantName) return null;
+
+        const wrap = document.createElement('span');
+        wrap.className = 'eq-participant' + (highlighted ? ' eq-participant--winner' : '');
+
+        const tagEl = document.createElement('span');
+        tagEl.className = 'eq-team-tag';
+        tagEl.textContent = teamTag;
+
+        const nameEl = document.createElement('span');
+        nameEl.className = 'eq-player-name';
+        nameEl.textContent = participantName;
+
+        if (tagOnRight) {
+            if (participantName) wrap.appendChild(nameEl);
+            if (teamTag) wrap.appendChild(tagEl);
+        } else {
+            if (teamTag) wrap.appendChild(tagEl);
+            if (participantName) wrap.appendChild(nameEl);
+        }
+
+        return wrap;
+    }
+
+    function resultCell(item) {
+        const td = document.createElement('td');
+        td.className = 'eq-col-results eq-results';
+        td.setAttribute('data-col', 'results');
+
+        const badge = document.createElement('span');
+        badge.className = 'eq-result-badge';
+        if (winnerSide(item) !== 0) {
+            badge.classList.add('eq-result-badge--winner');
+        }
+        badge.textContent = truncateText(resultText(item.result1, item.result2), 7);
+
+        td.appendChild(badge);
+        return td;
+    }
+
+    function participantCell(item) {
+        const td = document.createElement('td');
+        td.className = 'eq-col-participants';
+        const winner = winnerSide(item);
+
+        const first = makeParticipant(item.teamTag1, item.participantName1, false, winner === 1);
+        const second = makeParticipant(item.teamTag2, item.participantName2, true, winner === 2);
+
+        if (!first && !second) {
+            td.textContent = texts.empty;
+            return td;
+        }
+
+        if (normalizeMode(state.mode) === 'trial') {
+            const useFirst = !!first;
+            const participant = makeParticipant(
+                useFirst ? item.teamTag1 : item.teamTag2,
+                useFirst ? item.participantName1 : item.participantName2,
+                false,
+                false,
+            );
+            if (participant) td.appendChild(participant);
+            return td;
+        }
+
+        if (first) td.appendChild(first);
+        if (first && second) {
+            const vs = document.createElement('span');
+            vs.className = 'eq-vs';
+            vs.textContent = 'VS';
+            td.appendChild(vs);
+        }
+        if (second) td.appendChild(second);
+
+        return td;
+    }
+
+    const TRIAL_ICONS = {
+        1: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+        '-1': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
+        0: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg>',
+    };
+
+    function trialCell(item) {
+        const td = document.createElement('td');
+        td.className = 'eq-col-trial';
+        td.setAttribute('data-col', 'trial');
+
+        const wrap = document.createElement('span');
+        wrap.className = 'eq-trial-flags';
+
+        for (let index = 0; index < 5; index += 1) {
+            const state = Number(item.trialFlags?.[index]) || 0;
+            const flag = document.createElement('span');
+            flag.className =
+                'eq-trial-flag ' +
+                (state === 1
+                    ? 'eq-trial-flag--yes'
+                    : state === -1
+                        ? 'eq-trial-flag--no'
+                        : 'eq-trial-flag--neutral');
+            flag.innerHTML = TRIAL_ICONS[state] || TRIAL_ICONS[0];
+            wrap.appendChild(flag);
+        }
+
+        td.appendChild(wrap);
+        return td;
+    }
+
+    function trialScore(item) {
+        const flags = Array.isArray(item.trialFlags) ? item.trialFlags : [];
+        const checks = flags.filter(function (value) { return Number(value) === 1; }).length;
+        const fails = flags.filter(function (value) { return Number(value) === -1; }).length;
+        const pointValue = Number(state.trialPointValue) || 1;
+        const failPenalty = Number(state.trialFailPenalty) || 1;
+        return checks * pointValue - fails * failPenalty;
+    }
+
+    const STATUS_CLASSES = {
+        waiting: 'eq-status-waiting',
+        in_progress: 'eq-status-in-progress',
+        done: 'eq-status-done',
+        late: 'eq-status-late',
+    };
+
+    function statusText(status) {
+        const key = safeText(status).trim();
+        return texts.statuses[key] || key || texts.empty;
+    }
+
+    function renderRows(items) {
+        const body = byId('eq-body');
+        if (!body) return;
+        body.textContent = '';
+
+        const rawList = Array.isArray(items) ? items : (Array.isArray(items?.items) ? items.items : []);
+        lastItems = rawList;
+
+        const list =
+            normalizeMode(state.mode) === 'trial' && state.trialRanked
+                ? [...rawList].sort(function (a, b) {
+                      return (
+                          trialScore(b) - trialScore(a) ||
+                          safeText(b.createdAt).localeCompare(safeText(a.createdAt)) ||
+                          Number(b.id) - Number(a.id)
+                      );
+                  })
+                : rawList;
+
+        if (list.length === 0) {
+            const tr = document.createElement('tr');
+            tr.className = 'eq-empty';
+            const td = document.createElement('td');
+            td.colSpan = 8;
+            td.textContent = texts.noData;
+            tr.appendChild(td);
+            body.appendChild(tr);
+            return;
+        }
+
+        list.forEach(function (item) {
+            const tr = document.createElement('tr');
+            const statusKey = safeText(item.status).trim();
+            const statusClass = STATUS_CLASSES[statusKey];
+            if (statusClass) tr.classList.add(statusClass);
+            if (Number(item.id) === activeAlertId) tr.classList.add('eq-row-alert');
+
+            const tableTd = cell(truncateText(safeText(item.tableId).trim() || texts.empty, 5), 'eq-col-tableId');
+            tableTd.setAttribute('data-col', 'tableId');
+            tr.appendChild(tableTd);
+
+            const matchTd = cell(truncateText(safeText(item.matchId).trim() || texts.empty, 5), 'eq-col-matchId eq-match');
+            matchTd.setAttribute('data-col', 'matchId');
+            tr.appendChild(matchTd);
+            const startTd = cell(truncateText(safeText(item.startAt).trim() || texts.empty, 8), 'eq-col-startAt eq-time');
+            startTd.setAttribute('data-col', 'startAt');
+            tr.appendChild(startTd);
+            tr.appendChild(cell(safeText(item.format).trim() || texts.empty, 'eq-col-format eq-time'));
+            tr.appendChild(trialCell(item));
+            tr.appendChild(participantCell(item));
+            tr.appendChild(resultCell(item));
+            const statusTd = cell(statusText(item.status), 'eq-col-status eq-status');
+            statusTd.setAttribute('data-col', 'status');
+            tr.appendChild(statusTd);
+
+            body.appendChild(tr);
+        });
+
+        applyMode(state.mode);
+        requestAnimationFrame(fitParticipantText);
+    }
+
+    async function fetchData() {
+        try {
+            const res = await fetch('/widgets/electronic-queue/data', { cache: 'no-store' });
+            if (!res.ok) return;
+            const data = await res.json();
+            const list = Array.isArray(data)
+                ? data
+                : (Array.isArray(data?.items) ? data.items : []);
+            const ids = list
+                .map(function (item) { return Number(item?.id); })
+                .filter(function (id) { return Number.isFinite(id); });
+
+            if (knownEntryIds === null) {
+                knownEntryIds = new Set(ids);
+            } else {
+                const hasNewEntry = ids.some(function (id) {
+                    return !knownEntryIds.has(id);
+                });
+                knownEntryIds = new Set(ids);
+                if (hasNewEntry) {
+                    playSound('pop_up.mp3');
+                }
+            }
+
+            const json = JSON.stringify(data);
+            if (json === lastDataJSON) return;
+            lastDataJSON = json;
+            renderRows(data);
+        } catch (err) {
+            // server is not ready yet
+        }
+    }
+
+    async function fetchState() {
+        try {
+            const res = await fetch('/widgets/electronic-queue/state', { cache: 'no-store' });
+            if (!res.ok) return;
+            applyState(await res.json());
+        } catch (err) {
+            // server is not ready yet
+        }
+    }
+
+    applyState(state);
+    fetchState();
+    fetchData();
+
+    setInterval(fetchState, 1000);
+    setInterval(fetchData, 2000);
+
+    let participantFitTimer = null;
+    window.addEventListener('resize', function () {
+        clearTimeout(participantFitTimer);
+        participantFitTimer = setTimeout(fitParticipantText, 60);
+    });
+
+    window.addEventListener('message', function (event) {
+        const data = event.data;
+        if (!data) return;
+        if (data.type === 'electronic-queue:state-changed') {
+            applyState(data.state);
+        }
+        if (data.type === 'electronic-queue:data-changed') {
+            renderRows(data.items);
+        }
+    });
+</script>
+</body>
+</html>

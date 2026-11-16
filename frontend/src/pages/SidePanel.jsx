@@ -8,6 +8,7 @@ import {
   UserCog,
   Users,
   Swords,
+  ListOrdered,
 } from "lucide-react";
 import { getThemeClasses } from "../utils/themeClasses";
 import { NavItem } from "../components/SidePanel/navItem";
@@ -30,6 +31,7 @@ const SidePanel = ({ locale, updateConfig }) => {
   const statusNotificationSystem = useAppStore((s) => s.statusNotificationSystem);
   const statusWidgetBracket      = useAppStore((s) => s.statusWidgetBracket);
   const statusWidgetScoreboard      = useAppStore((s) => s.statusWidgetScoreboard);
+  const statusWidgetElectronicQueue = useAppStore((s) => s.statusWidgetElectronicQueue);
 
   const settings = useAppStore((s) => s.settings);
   const isProfilesLocked = useToolsLocked();
@@ -136,6 +138,15 @@ const SidePanel = ({ locale, updateConfig }) => {
             onClick={() => setActiveTab("widgetScoreboard")}
             themeClasses={themeClasses}
             status={statusWidgetScoreboard}
+          />
+          <NavItem
+            icon={<ListOrdered size={20} />}
+            label={locale.WidgetOfElectronicQueueLabel}
+            collapsed={sidePanelCollapsed}
+            active={activeTab === "widgetElectronicQueue"}
+            onClick={() => setActiveTab("widgetElectronicQueue")}
+            themeClasses={themeClasses}
+            status={statusWidgetElectronicQueue}
           />
         </div>
 

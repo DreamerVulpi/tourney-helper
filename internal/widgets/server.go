@@ -27,10 +27,11 @@ const (
 )
 
 type Server struct {
-	httpServer *http.Server
-	router     *gin.Engine
-	bracket    *handler.Handler
-	scoreboard *handler.ScoreboardHandler
+	httpServer      *http.Server
+	router          *gin.Engine
+	bracket         *handler.Handler
+	scoreboard      *handler.ScoreboardHandler
+	electronicQueue *handler.ElectronicQueueHandler
 
 	mu      sync.RWMutex
 	baseURL string
@@ -54,9 +55,10 @@ func NewServer() *Server {
 	}))
 
 	server := &Server{
-		router:     r,
-		bracket:    handler.NewHandler(),
-		scoreboard: handler.NewScoreboardHandler(),
+		router:          r,
+		bracket:         handler.NewHandler(),
+		scoreboard:      handler.NewScoreboardHandler(),
+		electronicQueue: handler.NewElectronicQueueHandler(),
 	}
 
 	server.registerRoutes()
@@ -144,4 +146,16 @@ func (s *Server) SetScoreboardService(scoreboardService *service.ScoreboardServi
 
 func (s *Server) SetScoreboardState(state config.WidgetScoreboard) {
 	s.scoreboard.SetState(state)
+}
+
+func (s *Server) SetElectronicQueueService(service *service.ElectronicQueueService) {
+	s.electronicQueue.SetService(service)
+}
+
+func (s *Server) SetElectronicQueueState(state config.WidgetElectronicQueue) {
+	s.electronicQueue.SetState(state)
+}
+
+func (s *Server) SetElectronicQueuePaused(paused bool) {
+	s.electronicQueue.SetPaused(paused)
 }

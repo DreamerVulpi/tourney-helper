@@ -10,15 +10,20 @@ export function CompactStepper({
   formatValue = (v) => v,
   resetValue,
   resetLabel = "Reset",
+  bare = false,
   themeClasses,
 }) {
   const clamp = (next) => Math.max(min, Math.min(max, next));
 
   return (
     <div
-      className={`flex w-fit items-center gap-0.5 rounded-lg border pl-1 pr-0.5 py-0.5 ${
-        themeClasses?.field || "bg-slate-900 border-slate-700"
-      }`}
+      className={
+        bare
+          ? "flex w-full items-center justify-between gap-0.5"
+          : `flex w-fit items-center gap-0.5 rounded-lg border pl-1 pr-0.5 py-0.5 ${
+              themeClasses?.field || "bg-slate-900 border-slate-700"
+            }`
+      }
     >
       <button
         type="button"

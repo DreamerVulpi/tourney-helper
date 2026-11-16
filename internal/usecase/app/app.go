@@ -41,15 +41,17 @@ type App struct {
 	nsCancel         context.CancelFunc
 	activeBot        bot.BotHandler
 
-	widgetServerMu          sync.Mutex
-	widgetServerRefs        int
-	bracketRunning          bool
-	scoreboardRunning       bool
-	WidgetServer            *widgets.Server
-	RenderBracket           renderer.BracketRenderer
-	ThemeProvider           *widgets.ThemeProvider
-	ScoreboardThemeProvider *widgets.ThemeProvider
-	UrlValidator            *validator.Validator
+	widgetServerMu               sync.Mutex
+	widgetServerRefs             int
+	bracketRunning               bool
+	scoreboardRunning            bool
+	electronicQueueRunning       bool
+	WidgetServer                 *widgets.Server
+	RenderBracket                renderer.BracketRenderer
+	ThemeProvider                *widgets.ThemeProvider
+	ScoreboardThemeProvider      *widgets.ThemeProvider
+	ElectronicQueueThemeProvider *widgets.ThemeProvider
+	UrlValidator                 *validator.Validator
 
 	ActiveProfile         string
 	SettingsCfg           config.SettingsApplicationCfg
@@ -60,8 +62,9 @@ type App struct {
 
 func NewApp() *App {
 	return &App{
-		ThemeProvider:           widgets.NewThemeProvider(""),
-		ScoreboardThemeProvider: widgets.NewScoreboardThemeProvider(""),
+		ThemeProvider:                widgets.NewThemeProvider(""),
+		ScoreboardThemeProvider:      widgets.NewScoreboardThemeProvider(""),
+		ElectronicQueueThemeProvider: widgets.NewElectronicQueueThemeProvider(""),
 	}
 }
 

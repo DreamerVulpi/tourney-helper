@@ -8,6 +8,7 @@ import NotificationSystemPanel from "./pages/NotificationSystemPanel.jsx";
 import DatabasePanel from "./pages/DatabasePanel.jsx";
 import WidgetBracketPanel from "./pages/WidgetBracketPanel.jsx";
 import WidgetScoreboardPanel from "./pages/WidgetScoreboardPanel.jsx";
+import WidgetElectronicQueue from "./pages/WidgetElectronicQueue.jsx";
 import LoggerPlate from "./pages/LoggerPlate.jsx";
 
 
@@ -81,6 +82,7 @@ const App = () => {
   const [isProcessingNS, setIsProcessing] = useState(false);
   const [isProcessingWB, setIsProcessingWB] = useState(false);
   const [isProcessingWS, setIsProcessingWS] = useState(false);
+  const [isProcessingWEQ, setIsProcessingWEQ] = useState(false);
   
   // Detail description components for Light/Dark themes 
   const themeClasses = useThemeClasses(getThemeClasses);
@@ -92,6 +94,7 @@ const App = () => {
   const [isMailingRunning, setIsMailingRunning] = useState(false);
   const [isWidgetBracketRunning, setIsWidgetBracketRunning] = useState(false);
   const [isWidgetScoreboardRunning, setIsWidgetScoreboardRunning] = useState(false);
+  const [isWidgetElectronicQueueRunning, setIsWidgetElectronicQueueRunning] = useState(false);
 
   // Statement for update modal window
   const { updateInfo, check } = useCheckUpdate();
@@ -297,6 +300,17 @@ const App = () => {
                     isWidgetScoreboardRunning={isWidgetScoreboardRunning}
                     setIsWidgetScoreboardRunning={setIsWidgetScoreboardRunning}
                     iframeRef_WidgetScoreboard={iframeRef_WidgetScoreboard}
+                  />
+                )}
+
+                {activeTab === "widgetElectronicQueue" && (
+                  <WidgetElectronicQueue
+                    locale={locale.WidgetElectronicQueuePanel}
+                    updateConfig={updateConfig}
+                    isProcessing={isProcessingWEQ}
+                    setIsProcessingWEQ={setIsProcessingWEQ}
+                    isWidgetElectronicQueueRunning={isWidgetElectronicQueueRunning}
+                    setIsWidgetElectronicQueueRunning={setIsWidgetElectronicQueueRunning}
                   />
                 )}
               </main>

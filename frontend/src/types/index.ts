@@ -53,9 +53,20 @@ export interface WidgetScoreboard {
   P2: ScoreboardSide;
 }
 
+export interface WidgetElectronicQueue {
+  theme: string;
+  mode: string;
+  onlineScale: number;
+  offlineScale: number;
+  lobbyScale: number;
+  trialPointValue: number;
+  trialFailPenalty: number;
+}
+
 export interface WidgetsCfg {
   bracket: WidgetBracket;
   scoreboard: WidgetScoreboard;
+  electronicQueue: WidgetElectronicQueue;
   bracketSlots: WidgetBracket[];
   scoreboardSlots: WidgetScoreboard[];
   bracketSlotNames: string[];
