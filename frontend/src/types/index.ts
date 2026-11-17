@@ -61,6 +61,8 @@ export interface WidgetElectronicQueue {
   lobbyScale: number;
   trialPointValue: number;
   trialFailPenalty: number;
+  lobbyPointValue: number;
+  lobbyWinStreakBonus: number;
 }
 
 export interface WidgetsCfg {

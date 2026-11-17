@@ -2,9 +2,11 @@ package dbManager
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"strings"
+	"time"
 
 	entityWidgets "github.com/dreamervulpi/tourney-helper/internal/entity/widgets"
 )
@@ -79,6 +81,14 @@ func decodeTrialFlags(raw string) []int {
 	return normalizeTrialFlags(nil)
 }
 
+func normalizeResultValue(value string) string {
+	trimmed := strings.TrimSpace(value)
+	if strings.EqualFold(trimmed, "dq") || strings.EqualFold(trimmed, "тп") {
+		return "DQ"
+	}
+	return trimmed
+}
+
 func normalizeElectronicQueueEntry(entry entityWidgets.ElectronicQueueEntry) entityWidgets.ElectronicQueueEntry {
 	entry.TableID = strings.TrimSpace(entry.TableID)
 	entry.MatchID = strings.TrimSpace(entry.MatchID)
@@ -89,8 +99,8 @@ func normalizeElectronicQueueEntry(entry entityWidgets.ElectronicQueueEntry) ent
 	entry.TeamTag2 = strings.TrimSpace(entry.TeamTag2)
 	entry.ParticipantName2 = strings.TrimSpace(entry.ParticipantName2)
 	entry.Status = strings.TrimSpace(entry.Status)
-	entry.Result1 = strings.TrimSpace(entry.Result1)
-	entry.Result2 = strings.TrimSpace(entry.Result2)
+	entry.Result1 = normalizeResultValue(entry.Result1)
+	entry.Result2 = normalizeResultValue(entry.Result2)
 	entry.TrialFlags = normalizeTrialFlags(entry.TrialFlags)
 
 	switch entry.Status {
@@ -177,9 +187,20 @@ func (db *Database) ListElectronicQueue(ctx context.Context) ([]entityWidgets.El
 			participants,
 			status,
 			results,
-			trial_flags
+			trial_flags,
+			broadcast,
+			COALESCE(strftime('%s', completed_at), 0) AS completed_epoch
 		FROM electronic_queue
-		ORDER BY created_at DESC, id DESC
+		ORDER BY
+			CASE status
+				WHEN 'late' THEN 0
+				WHEN 'in_progress' THEN 1
+				WHEN 'waiting' THEN 2
+				WHEN 'done' THEN 3
+				ELSE 4
+			END,
+			created_at DESC,
+			id DESC
 	`)
 	if err != nil {
 		return nil, fmt.Errorf("db | failed to list electronic queue: %w", err)
@@ -193,6 +214,7 @@ func (db *Database) ListElectronicQueue(ctx context.Context) ([]entityWidgets.El
 			participants string
 			results      string
 			trialFlags   string
+			broadcast    int
 		)
 		if err := rows.Scan(
 			&entry.ID,
@@ -205,6 +227,8 @@ func (db *Database) ListElectronicQueue(ctx context.Context) ([]entityWidgets.El
 			&entry.Status,
 			&results,
 			&trialFlags,
+			&broadcast,
+			&entry.CompletedAt,
 		); err != nil {
 			return nil, fmt.Errorf("db | failed to scan electronic queue row: %w", err)
 		}
@@ -217,6 +241,7 @@ func (db *Database) ListElectronicQueue(ctx context.Context) ([]entityWidgets.El
 			entry.Result2 = resultsList[1]
 		}
 		entry.TrialFlags = decodeTrialFlags(trialFlags)
+		entry.Broadcast = broadcast != 0
 		result = append(result, entry)
 	}
 	if err := rows.Err(); err != nil {
@@ -249,9 +274,9 @@ func (db *Database) AddElectronicQueueEntry(ctx context.Context, entry entityWid
 	}
 
 	res, err := db.Conn.ExecContext(ctx, `
-		INSERT INTO electronic_queue (table_id, match_id, start_at, format, participants, status, results, trial_flags, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-	`, entry.TableID, entry.MatchID, entry.StartAt, entry.Format, participants, entry.Status, results, trialFlags)
+		INSERT INTO electronic_queue (table_id, match_id, start_at, format, participants, status, results, trial_flags, broadcast, completed_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? = 'done' THEN CURRENT_TIMESTAMP ELSE NULL END, CURRENT_TIMESTAMP)
+	`, entry.TableID, entry.MatchID, entry.StartAt, entry.Format, participants, entry.Status, results, trialFlags, entry.Broadcast, entry.Status)
 	if err != nil {
 		return entityWidgets.ElectronicQueueEntry{}, fmt.Errorf("db | failed to add electronic queue row: %w", err)
 	}
@@ -287,11 +312,32 @@ func (db *Database) EditElectronicQueueEntry(ctx context.Context, entry entityWi
 		return fmt.Errorf("db | failed to encode trial flags: %w", err)
 	}
 
+	var currentStatus string
+	var currentCompleted sql.NullString
+	if err := db.Conn.QueryRowContext(
+		ctx,
+		`SELECT status, completed_at FROM electronic_queue WHERE id = ?`,
+		entry.ID,
+	).Scan(&currentStatus, &currentCompleted); err != nil {
+		return fmt.Errorf("db | failed to load electronic queue row: %w", err)
+	}
+
+	var completedAtArg any
+	if entry.Status == entityWidgets.ElectronicQueueStatusDone {
+		if currentStatus == entityWidgets.ElectronicQueueStatusDone &&
+			currentCompleted.Valid &&
+			strings.TrimSpace(currentCompleted.String) != "" {
+			completedAtArg = currentCompleted.String
+		} else {
+			completedAtArg = time.Now().UTC().Format("2006-01-02 15:04:05")
+		}
+	}
+
 	res, err := db.Conn.ExecContext(ctx, `
 		UPDATE electronic_queue
-		SET table_id = ?, match_id = ?, start_at = ?, format = ?, participants = ?, status = ?, results = ?, trial_flags = ?, updated_at = CURRENT_TIMESTAMP
+		SET table_id = ?, match_id = ?, start_at = ?, format = ?, participants = ?, status = ?, results = ?, trial_flags = ?, broadcast = ?, completed_at = ?, updated_at = CURRENT_TIMESTAMP
 		WHERE id = ?
-	`, entry.TableID, entry.MatchID, entry.StartAt, entry.Format, participants, entry.Status, results, trialFlags, entry.ID)
+	`, entry.TableID, entry.MatchID, entry.StartAt, entry.Format, participants, entry.Status, results, trialFlags, entry.Broadcast, completedAtArg, entry.ID)
 	if err != nil {
 		return fmt.Errorf("db | failed to edit electronic queue row: %w", err)
 	}

@@ -85,6 +85,12 @@ func applyWidgetsDefaults(cfg *WidgetsCfg) {
 	if cfg.ElectronicQueue.TrialFailPenalty <= 0 {
 		cfg.ElectronicQueue.TrialFailPenalty = 1
 	}
+	if cfg.ElectronicQueue.LobbyPointValue <= 0 {
+		cfg.ElectronicQueue.LobbyPointValue = 1
+	}
+	if cfg.ElectronicQueue.LobbyWinStreakBonus <= 0 {
+		cfg.ElectronicQueue.LobbyWinStreakBonus = 1
+	}
 	cfg.EnsureSlots()
 }
 

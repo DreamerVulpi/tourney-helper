@@ -46,6 +46,7 @@ function TableBodyBase({
                 className={`p-1 ${column.tdClassName || ""}`}
                 style={{
                   width: `${(column.size / totalSize) * 100}%`,
+                  ...(column.tdStyle || {}),
                 }}
               >
                 {column.render(player)}

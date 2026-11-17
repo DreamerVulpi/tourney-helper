@@ -206,13 +206,18 @@
             flex: 0 0 auto;
             max-width: 140px;
             overflow: hidden;
-            text-overflow: ellipsis;
+            text-overflow: clip;
             white-space: nowrap;
             font-size: 22px;
             font-weight: 700;
             letter-spacing: 0.02em;
             text-transform: uppercase;
             color: var(--sb-team-tag-color, #6fb3ff);
+        }
+
+        .side-content .name,
+        .side-content .team-tag {
+            align-self: baseline;
         }
 
         .score {
@@ -684,7 +689,7 @@
 
         const teamEl = byId(prefix + '-team-tag');
         if (teamEl) {
-            const tagText = showFlag ? flagCountryCode(side.flag) : teamTag;
+            const tagText = showFlag ? (teamTag || flagCountryCode(side.flag)) : teamTag;
             teamEl.textContent = tagText;
             // Show the separate team tag only when both name and tag are set.
             teamEl.classList.toggle('hidden', !tagText || !rawName);
@@ -857,9 +862,31 @@
         }
     }
 
+    function fitTeamTagFont(id) {
+        const el = byId(id);
+        if (!el || el.classList.contains('hidden')) return;
+
+        el.style.fontSize = '';
+
+        const computed = parseFloat(getComputedStyle(el).fontSize) || 18;
+        const base = lastMainFontSize > 0 ? lastMainFontSize : computed;
+
+        el.style.fontSize = base + 'px';
+
+        const min = Math.max(10, base * 0.65);
+        let size = base;
+
+        while (size > min && el.scrollWidth > el.clientWidth + 1) {
+            size -= 1;
+            el.style.fontSize = size + 'px';
+        }
+    }
+
     function fitAllNameFonts() {
         fitNameFont('p1-name');
         fitNameFont('p2-name');
+        fitTeamTagFont('p1-team-tag');
+        fitTeamTagFont('p2-team-tag');
     }
 
     let lastScale = 1;

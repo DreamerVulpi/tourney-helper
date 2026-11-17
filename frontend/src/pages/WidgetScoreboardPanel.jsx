@@ -28,7 +28,8 @@ import {
   Link2,
   Layers,
   Move,
-  Boxes
+  Boxes,
+  Crop
 } from "lucide-react";
 import PanelTemplate from "../components/layout/PanelTemplate.jsx";
 import { getLaunchButtonStyle } from "../utils/themeClasses.jsx";
@@ -48,12 +49,13 @@ import { useGetSystemFonts } from "../hooks/WidgetScoreboardPanel/useGetSystemFo
 import AddLogoModal from "../components/modals/AddLogoModal.jsx";
 import AddPlankModal from "../components/modals/AddPlankModal.jsx";
 import AddIconModal from "../components/modals/AddIconModal.jsx";
+import ImageCropModal from "../components/modals/ImageCropModal.jsx";
 import { ResetIconPicker, ResetIconPreview } from "../components/ui/ResetIconPicker.jsx";
 import { ToggleSwitch } from "../components/ui/ToggleSwitch.jsx";
 import ConfirmModal from "../components/modals/ConfirmModal.jsx";
 import PromptModal from "../components/modals/PromptModal.jsx";
 import { ValidationModal } from "../components/ValidationModal.jsx";
-import { DeleteIcon, DeleteLogo, DeletePlank, RenameIcon, RenameLogo, RenamePlank } from "../../wailsjs/go/application/App.js";
+import { DeleteIcon, DeleteLogo, DeletePlank, RenameIcon, RenameLogo, RenamePlank, SaveLogoImage, SavePlankImage } from "../../wailsjs/go/application/App.js";
 import { EmptyState } from "../components/ui/EmptyState.jsx";
 import { getThemeClasses } from "../utils/themeClasses.jsx";
 import { useThemeClasses } from "../hooks/App/useThemeClasses";
@@ -212,6 +214,8 @@ const WidgetScoreboardPlate = ({
   const [iconRename, setIconRename] = useState({ open: false, name: null });
   const [iconPending, setIconPending] = useState(false);
   const [iconError, setIconError] = useState("");
+  const [logoEdit, setLogoEdit] = useState({ open: false, name: null, dataUrl: "" });
+  const [plankEdit, setPlankEdit] = useState({ open: false, name: null, dataUrl: "" });
   const [slotRename, setSlotRename] = useState({ open: false, index: null });
   const [slotReset, setSlotReset] = useState({ open: false, index: null });
 
@@ -438,6 +442,62 @@ const WidgetScoreboardPlate = ({
       setPlankPending(false);
     }
   }, [scoreboard, updateConfig, reloadPlanks]);
+
+  const handleEditLogoApply = useCallback(async (dataUrl) => {
+    const oldName = logoEdit.name;
+    if (!oldName) return;
+
+    const info = await SaveLogoImage(dataUrl, oldName);
+    const finalName = info.name;
+
+    const patch = {};
+    if (scoreboard?.P1?.logoPath === oldName) {
+      patch.P1 = { ...scoreboard.P1, logoPath: finalName };
+    }
+    if (scoreboard?.P2?.logoPath === oldName) {
+      patch.P2 = { ...scoreboard.P2, logoPath: finalName };
+    }
+    if (Object.keys(patch).length) {
+      patchScoreboard(updateConfig, patch);
+    }
+
+    try {
+      await DeleteLogo(oldName);
+    } catch (err) {
+      console.warn("[logo edit] failed to delete old file:", err);
+    }
+
+    await reloadLogos();
+    setLogoEdit({ open: false, name: null, dataUrl: "" });
+  }, [logoEdit.name, scoreboard, updateConfig, reloadLogos]);
+
+  const handleEditPlankApply = useCallback(async (dataUrl) => {
+    const oldName = plankEdit.name;
+    if (!oldName) return;
+
+    const info = await SavePlankImage(dataUrl, oldName);
+    const finalName = info.name;
+
+    const patch = {};
+    if (scoreboard?.P1?.plateImage === oldName) {
+      patch.P1 = { ...scoreboard.P1, plateImage: finalName };
+    }
+    if (scoreboard?.P2?.plateImage === oldName) {
+      patch.P2 = { ...scoreboard.P2, plateImage: finalName };
+    }
+    if (Object.keys(patch).length) {
+      patchScoreboard(updateConfig, patch);
+    }
+
+    try {
+      await DeletePlank(oldName);
+    } catch (err) {
+      console.warn("[plank edit] failed to delete old file:", err);
+    }
+
+    await reloadPlanks();
+    setPlankEdit({ open: false, name: null, dataUrl: "" });
+  }, [plankEdit.name, scoreboard, updateConfig, reloadPlanks]);
 
   const handleDeleteIcon = useCallback(async () => {
     const name = iconDelete.name;
@@ -782,6 +842,23 @@ const WidgetScoreboardPlate = ({
                           <span
                             role="button"
                             tabIndex={0}
+                            title={locale.EditImageTitle}
+                            onMouseDown={(e) => e.stopPropagation()}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setLogoEdit({
+                                open: true,
+                                name: item.value,
+                                dataUrl: item.dataUrl || "",
+                              });
+                            }}
+                            className="shrink-0 p-1 rounded hover:bg-white/10 cursor-pointer"
+                          >
+                            <Crop size={12} />
+                          </span>
+                          <span
+                            role="button"
+                            tabIndex={0}
                             title={locale.RenameLogoTitle}
                             onMouseDown={(e) => e.stopPropagation()}
                             onClick={(e) => {
@@ -926,6 +1003,23 @@ const WidgetScoreboardPlate = ({
                         )}
                         <span className="truncate flex-1 min-w-0">
                           {item.label}
+                        </span>
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          title={locale.EditImageTitle}
+                          onMouseDown={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setPlankEdit({
+                              open: true,
+                              name: item.value,
+                              dataUrl: item.dataUrl || "",
+                            });
+                          }}
+                          className="shrink-0 p-1 rounded hover:bg-white/10 cursor-pointer"
+                        >
+                          <Crop size={12} />
                         </span>
                         <span
                           role="button"
@@ -1532,6 +1626,32 @@ const WidgetScoreboardPlate = ({
         danger
         theme={theme}
         themeClasses={themeClasses}
+      />
+
+      <ImageCropModal
+        isOpen={logoEdit.open}
+        imageSrc={logoEdit.dataUrl}
+        aspectRatio={1}
+        outputWidth={256}
+        outputHeight={256}
+        title={locale.EditImageTitle}
+        onClose={() => setLogoEdit({ open: false, name: null, dataUrl: "" })}
+        onApply={handleEditLogoApply}
+        themeClasses={themeClasses}
+        locale={locale}
+      />
+
+      <ImageCropModal
+        isOpen={plankEdit.open}
+        imageSrc={plankEdit.dataUrl}
+        aspectRatio={readySideWidth / 64}
+        outputWidth={Math.round(readySideWidth)}
+        outputHeight={64}
+        title={locale.EditImageTitle}
+        onClose={() => setPlankEdit({ open: false, name: null, dataUrl: "" })}
+        onApply={handleEditPlankApply}
+        themeClasses={themeClasses}
+        locale={locale}
       />
 
       <ConfirmModal

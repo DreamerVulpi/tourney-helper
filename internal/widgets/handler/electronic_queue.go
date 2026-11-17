@@ -23,11 +23,13 @@ type ElectronicQueueHandler struct {
 func NewElectronicQueueHandler() *ElectronicQueueHandler {
 	return &ElectronicQueueHandler{
 		state: entity.ElectronicQueueState{
-			Theme:            "default",
-			Mode:             "online",
-			Scale:            150,
-			TrialPointValue:  1,
-			TrialFailPenalty: 1,
+			Theme:               "default",
+			Mode:                "online",
+			Scale:               150,
+			TrialPointValue:     1,
+			TrialFailPenalty:    1,
+			LobbyPointValue:     1,
+			LobbyWinStreakBonus: 1,
 		},
 	}
 }
@@ -57,6 +59,14 @@ func (h *ElectronicQueueHandler) SetState(state config.WidgetElectronicQueue) {
 		normalized.TrialFailPenalty = 1
 	}
 	normalized.TrialRanked = false
+	normalized.LobbyPointValue = state.LobbyPointValue
+	if normalized.LobbyPointValue <= 0 {
+		normalized.LobbyPointValue = 1
+	}
+	normalized.LobbyWinStreakBonus = state.LobbyWinStreakBonus
+	if normalized.LobbyWinStreakBonus <= 0 {
+		normalized.LobbyWinStreakBonus = 1
+	}
 
 	h.stateMu.Lock()
 	h.state = normalized
@@ -211,6 +221,12 @@ func normalizeElectronicQueueState(state entity.ElectronicQueueState) entity.Ele
 	}
 	if state.TrialFailPenalty <= 0 {
 		state.TrialFailPenalty = 1
+	}
+	if state.LobbyPointValue <= 0 {
+		state.LobbyPointValue = 1
+	}
+	if state.LobbyWinStreakBonus <= 0 {
+		state.LobbyWinStreakBonus = 1
 	}
 	return state
 }

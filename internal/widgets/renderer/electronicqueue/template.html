@@ -276,6 +276,29 @@
             height: 12px;
         }
 
+        .eq-broadcast-table,
+        .eq-results-table {
+            margin-bottom: 16px;
+        }
+
+        .eq-table-caption {
+            caption-side: top;
+            padding: 8px 14px;
+            text-align: center;
+            text-transform: uppercase;
+            font-weight: 900;
+            font-style: italic;
+            letter-spacing: 0.06em;
+            background: var(--eq-header-bg);
+            color: var(--eq-header-color);
+        }
+
+        .eq-table.eq-broadcast-table thead th,
+        .eq-broadcast-caption {
+            background: #7c3aed !important;
+            color: #ffffff !important;
+        }
+
         .eq-time {
             font-family: var(--eq-font-mono, monospace);
         }
@@ -342,7 +365,24 @@
 </head>
 <body>
 <div class="eq-wrapper" id="eq-wrapper">
+    <table class="eq-table eq-results-table" id="eq-results-table" style="display:none;">
+        <caption class="eq-table-caption" id="eq-results-caption">Results</caption>
+        <thead>
+            <tr id="eq-results-head"></tr>
+        </thead>
+        <tbody id="eq-results-body"></tbody>
+    </table>
+
+    <table class="eq-table eq-broadcast-table" id="eq-broadcast-table" style="display:none;">
+        <caption class="eq-table-caption eq-broadcast-caption" id="eq-broadcast-caption">Broadcast matches</caption>
+        <thead>
+            <tr id="eq-broadcast-head"></tr>
+        </thead>
+        <tbody id="eq-broadcast-body"></tbody>
+    </table>
+
     <table class="eq-table" id="eq-table">
+        <caption class="eq-table-caption" id="eq-main-caption">Regular matches</caption>
         <thead>
             <tr>
                 <th class="eq-col-tableId" data-col="tableId" id="eq-head-tableId">ID table</th>
@@ -382,7 +422,13 @@
             pauseDescription: 'The organizer stepped away. Be right back.',
             noData: 'No matches in the queue yet',
             empty: '—',
+            dq: 'DQ',
             headers: {
+                mainCaption: 'Regular matches',
+                broadcastCaption: 'Broadcast matches',
+                resultsTitle: 'Results',
+                place: 'Place',
+                totalPoints: 'Total points',
                 tableId: 'ID table',
                 matchId: 'ID Match',
                 startAt: 'Start at',
@@ -405,7 +451,13 @@
             pauseDescription: 'Скоро вернется.',
             noData: 'В очереди пока нет матчей',
             empty: '—',
+            dq: 'ТП',
             headers: {
+                mainCaption: 'Обычные матчи',
+                broadcastCaption: 'Матчи на трансляцию',
+                resultsTitle: 'Результаты',
+                place: 'Место',
+                totalPoints: 'Итоговое кол-во баллов',
                 tableId: 'ID стола',
                 matchId: 'ID матча',
                 startAt: 'Время начала',
@@ -425,7 +477,7 @@
         },
     };
 
-    let state = Object.assign({ theme: 'default', mode: queryMode || 'online', paused: false, scale: 150, lang: '', trialPointValue: 1, trialFailPenalty: 1, trialRanked: false }, initialState || {});
+    let state = Object.assign({ theme: 'default', mode: queryMode || 'online', paused: false, scale: 150, lang: '', trialPointValue: 1, trialFailPenalty: 1, trialRanked: false, lobbyPointValue: 1, lobbyWinStreakBonus: 1 }, initialState || {});
     let currentTheme = '';
     let lastDataJSON = '';
     let lastItems = [];
@@ -477,6 +529,15 @@
         return 'online';
     }
 
+    function isVisibleInWidget(item) {
+        if (!item || item.status !== 'done') return true;
+
+        const completedAt = Number(item.completedAt) || 0;
+        if (completedAt <= 0) return true;
+
+        return Date.now() / 1000 - completedAt < 600;
+    }
+
     function toggleColumn(col, visible) {
         document.querySelectorAll('[data-col="' + col + '"]').forEach(function (el) {
             el.classList.toggle('eq-hidden', !visible);
@@ -484,6 +545,19 @@
     }
 
     function applyHeaders() {
+        const mainCaption = byId('eq-main-caption');
+        if (mainCaption) mainCaption.textContent = texts.headers.mainCaption;
+
+        const broadcastCaption = byId('eq-broadcast-caption');
+        if (broadcastCaption) {
+            broadcastCaption.textContent = texts.headers.broadcastCaption;
+        }
+
+        const resultsCaption = byId('eq-results-caption');
+        if (resultsCaption) {
+            resultsCaption.textContent = texts.headers.resultsTitle;
+        }
+
         Object.keys(texts.headers).forEach(function (key) {
             const el = document.querySelector('[data-col="' + key + '"]');
             if (!el) return;
@@ -505,9 +579,64 @@
         toggleColumn('tableId', normalized === 'offline');
         toggleColumn('matchId', normalized !== 'lobby' && normalized !== 'trial');
         toggleColumn('startAt', normalized === 'offline');
-        toggleColumn('results', normalized !== 'lobby' && normalized !== 'trial');
+        toggleColumn('results', normalized !== 'trial');
         toggleColumn('status', normalized !== 'trial');
         toggleColumn('trial', normalized === 'trial');
+        applyColumnOrder(normalized);
+    }
+
+    const BASE_COLUMN_ORDER = [
+        'tableId',
+        'matchId',
+        'startAt',
+        'format',
+        'trial',
+        'participants',
+        'results',
+        'status',
+    ];
+    const TRIAL_COLUMN_ORDER = [
+        'participants',
+        'format',
+        'trial',
+        'tableId',
+        'matchId',
+        'startAt',
+        'results',
+        'status',
+    ];
+
+    function applyColumnOrder(mode) {
+        const table = byId('eq-table');
+        if (!table) return;
+
+        const order =
+            normalizeMode(mode) === 'trial'
+                ? TRIAL_COLUMN_ORDER
+                : BASE_COLUMN_ORDER;
+        const rank = new Map(order.map(function (key, index) {
+            return [key, index];
+        }));
+
+        const sortRow = function (row) {
+            const cells = Array.from(row.children);
+            cells.sort(function (a, b) {
+                const aRank = a.dataset.col
+                    ? (rank.has(a.dataset.col) ? rank.get(a.dataset.col) : 999)
+                    : 999;
+                const bRank = b.dataset.col
+                    ? (rank.has(b.dataset.col) ? rank.get(b.dataset.col) : 999)
+                    : 999;
+                return aRank - bRank;
+            });
+            cells.forEach(function (cellEl) {
+                row.appendChild(cellEl);
+            });
+        };
+
+        const headerRow = table.querySelector('thead tr');
+        if (headerRow) sortRow(headerRow);
+        table.querySelectorAll('tbody tr').forEach(sortRow);
     }
 
     function fitElementFont(el, baseSize, minRatio) {
@@ -548,18 +677,22 @@
         applyHeaders();
         applyPause(state.paused);
 
-        if (languageChanged && lastItems.length > 0) {
-            renderRows(lastItems);
+        if (languageChanged) {
+            if (lastItems.length > 0) {
+                renderRows(lastItems);
+            } else {
+                renderBroadcast(lastItems);
+                renderResults(lastItems);
+            }
         }
     }
 
     function applyTableScale(scale) {
         const parsed = Number(scale);
         const safe = Number.isFinite(parsed) && parsed > 0 ? parsed : 150;
-        const table = document.querySelector('.eq-table');
-        if (table) {
+        document.querySelectorAll('.eq-table').forEach(function (table) {
             table.style.zoom = String(safe / 100);
-        }
+        });
         requestAnimationFrame(fitParticipantText);
     }
 
@@ -594,6 +727,8 @@
         const previousTrialRanked = Boolean(state.trialRanked);
         const previousTrialPointValue = Number(state.trialPointValue) || 1;
         const previousTrialFailPenalty = Number(state.trialFailPenalty) || 1;
+        const previousLobbyPointValue = Number(state.lobbyPointValue) || 1;
+        const previousLobbyWinStreakBonus = Number(state.lobbyWinStreakBonus) || 1;
 
         state = Object.assign({}, state, next);
 
@@ -614,6 +749,18 @@
         const currentTrialRanked = Boolean(state.trialRanked);
         const currentTrialPointValue = Number(state.trialPointValue) || 1;
         const currentTrialFailPenalty = Number(state.trialFailPenalty) || 1;
+        const currentLobbyPointValue = Number(state.lobbyPointValue) || 1;
+        const currentLobbyWinStreakBonus = Number(state.lobbyWinStreakBonus) || 1;
+
+        if (
+            previousMode !== currentMode ||
+            previousTrialRanked !== currentTrialRanked ||
+            previousLobbyPointValue !== currentLobbyPointValue ||
+            previousLobbyWinStreakBonus !== currentLobbyWinStreakBonus
+        ) {
+            renderBroadcast(lastItems);
+            renderResults(lastItems);
+        }
 
         if (
             lastItems.length > 0 &&
@@ -639,10 +786,14 @@
         return text.slice(0, maxLength) + '...';
     }
 
+    function resultValueText(value) {
+        const text = safeText(value).trim();
+        if (/^(dq|тп)$/i.test(text)) return texts.dq;
+        return text || '0';
+    }
+
     function resultText(first, second) {
-        const one = safeText(first).trim();
-        const two = safeText(second).trim();
-        return (one || '0') + ':' + (two || '0');
+        return resultValueText(first) + ':' + resultValueText(second);
     }
 
     function parseScore(value) {
@@ -715,6 +866,7 @@
     function participantCell(item) {
         const td = document.createElement('td');
         td.className = 'eq-col-participants';
+        td.setAttribute('data-col', 'participants');
         const winner = winnerSide(item);
 
         const first = makeParticipant(item.teamTag1, item.participantName1, false, winner === 1);
@@ -790,6 +942,382 @@
         return checks * pointValue - fails * failPenalty;
     }
 
+    function broadcastParticipantCell(item, single) {
+        const td = document.createElement('td');
+        td.className = 'eq-col-participants';
+
+        const first = makeParticipant(item.teamTag1, item.participantName1, false, false);
+        const second = makeParticipant(item.teamTag2, item.participantName2, true, false);
+
+        if (single) {
+            const participant = first || second;
+            if (participant) td.appendChild(participant);
+            else td.textContent = texts.empty;
+            return td;
+        }
+
+        if (first) td.appendChild(first);
+        if (first && second) {
+            const vs = document.createElement('span');
+            vs.className = 'eq-vs';
+            vs.textContent = 'VS';
+            td.appendChild(vs);
+        }
+        if (second) td.appendChild(second);
+        if (!first && !second) td.textContent = texts.empty;
+
+        return td;
+    }
+
+    function syncBroadcastTableColumns() {
+        const mainTable = byId('eq-table');
+        const broadcastTable = byId('eq-broadcast-table');
+        if (!mainTable || !broadcastTable) return;
+        if (broadcastTable.style.display === 'none') return;
+
+        const mainHeaders = Array.from(
+            mainTable.querySelectorAll('thead th'),
+        ).filter(function (th) {
+            return !th.classList.contains('eq-hidden') && th.offsetWidth > 0;
+        });
+        const broadcastHeaders = Array.from(
+            broadcastTable.querySelectorAll('thead th'),
+        );
+
+        if (
+            mainHeaders.length === 0 ||
+            mainHeaders.length !== broadcastHeaders.length
+        ) {
+            return;
+        }
+
+        const widths = mainHeaders.map(function (th) {
+            return th.offsetWidth;
+        });
+
+        let colgroup = broadcastTable.querySelector('colgroup');
+        if (!colgroup) {
+            colgroup = document.createElement('colgroup');
+            const thead = broadcastTable.querySelector('thead');
+            broadcastTable.insertBefore(colgroup, thead);
+        }
+        colgroup.textContent = '';
+
+        widths.forEach(function (width) {
+            const col = document.createElement('col');
+            col.style.width = Math.max(1, Math.round(width)) + 'px';
+            colgroup.appendChild(col);
+        });
+
+        broadcastTable.style.tableLayout = 'fixed';
+    }
+
+    function renderBroadcast(items) {
+        const table = byId('eq-broadcast-table');
+        const head = byId('eq-broadcast-head');
+        const body = byId('eq-broadcast-body');
+        if (!table || !head || !body) return;
+
+        if (
+            (normalizeMode(state.mode) === 'trial' ||
+                normalizeMode(state.mode) === 'lobby') &&
+            state.trialRanked
+        ) {
+            table.style.display = 'none';
+            return;
+        }
+
+        const rawList = Array.isArray(items) ? items : [];
+        const broadcastList = rawList.filter(function (item) {
+            return item && item.broadcast === true && isVisibleInWidget(item);
+        });
+
+        if (broadcastList.length === 0) {
+            table.style.display = 'none';
+            return;
+        }
+
+        table.style.display = '';
+        head.textContent = '';
+        body.textContent = '';
+
+        const mode = normalizeMode(state.mode);
+        const columns = [];
+
+        if (mode === 'offline') {
+            columns.push({ key: 'tableId', label: texts.headers.tableId });
+        }
+        if (mode === 'online' || mode === 'offline') {
+            columns.push({ key: 'matchId', label: texts.headers.matchId });
+        }
+        if (mode === 'offline') {
+            columns.push({ key: 'startAt', label: texts.headers.startAt });
+        }
+        if (mode === 'trial') {
+            columns.push({
+                key: 'participants',
+                label: texts.headers.trialParticipant,
+            });
+            columns.push({ key: 'format', label: texts.headers.format });
+            columns.push({ key: 'trial', label: texts.headers.trial });
+        } else {
+            columns.push({ key: 'format', label: texts.headers.format });
+            columns.push({
+                key: 'participants',
+                label: texts.headers.participants,
+            });
+            columns.push({ key: 'results', label: texts.headers.results });
+            columns.push({ key: 'status', label: texts.headers.status });
+        }
+
+        columns.forEach(function (column) {
+            const th = document.createElement('th');
+            th.textContent = column.label;
+            head.appendChild(th);
+        });
+
+        const list =
+            mode === 'trial' && state.trialRanked
+                ? [...broadcastList].sort(function (a, b) {
+                      return (
+                          trialScore(b) - trialScore(a) ||
+                          safeText(b.createdAt).localeCompare(safeText(a.createdAt)) ||
+                          Number(b.id) - Number(a.id)
+                      );
+                  })
+                : broadcastList;
+
+        if (list.length === 0) {
+            const row = document.createElement('tr');
+            row.className = 'eq-empty';
+            const td = document.createElement('td');
+            td.colSpan = columns.length;
+            td.textContent = texts.noData;
+            row.appendChild(td);
+            body.appendChild(row);
+            return;
+        }
+
+        list.forEach(function (item) {
+            const row = document.createElement('tr');
+            columns.forEach(function (column) {
+                if (column.key === 'tableId') {
+                    row.appendChild(cell(
+                        truncateText(safeText(item.tableId).trim() || texts.empty, 5),
+                        'eq-col-tableId',
+                    ));
+                } else if (column.key === 'matchId') {
+                    row.appendChild(cell(
+                        truncateText(safeText(item.matchId).trim() || texts.empty, 5),
+                        'eq-col-matchId',
+                    ));
+                } else if (column.key === 'startAt') {
+                    row.appendChild(cell(
+                        truncateText(safeText(item.startAt).trim() || texts.empty, 8),
+                        'eq-col-startAt eq-time',
+                    ));
+                } else if (column.key === 'format') {
+                    row.appendChild(cell(
+                        safeText(item.format).trim() || texts.empty,
+                        'eq-col-format eq-time',
+                    ));
+                } else if (column.key === 'trial') {
+                    const trialTd = trialCell(item);
+                    trialTd.removeAttribute('data-col');
+                    row.appendChild(trialTd);
+                } else if (column.key === 'participants') {
+                    row.appendChild(broadcastParticipantCell(item, mode === 'trial'));
+                } else if (column.key === 'results') {
+                    const resultTd = resultCell(item);
+                    resultTd.removeAttribute('data-col');
+                    row.appendChild(resultTd);
+                } else if (column.key === 'status') {
+                    row.appendChild(cell(statusText(item.status), 'eq-status'));
+                }
+            });
+            body.appendChild(row);
+        });
+
+        requestAnimationFrame(function () {
+            syncBroadcastTableColumns();
+            fitParticipantText();
+        });
+    }
+
+    function singleParticipant(item) {
+        const tag1 = safeText(item.teamTag1).trim();
+        const name1 = safeText(item.participantName1).trim();
+        if (tag1 || name1) return { tag: tag1, name: name1 };
+        return {
+            tag: safeText(item.teamTag2).trim(),
+            name: safeText(item.participantName2).trim(),
+        };
+    }
+
+    function buildLobbySummary(items) {
+        const totals = new Map();
+        const streaks = new Map();
+        const pointValue = Number(state.lobbyPointValue) || 1;
+        const winStreakBonus = Number(state.lobbyWinStreakBonus) || 1;
+
+        const keyFor = function (tag, name) {
+            return (
+                safeText(tag).trim().toLowerCase() +
+                '|' +
+                safeText(name).trim().toLowerCase()
+            );
+        };
+
+        const ensure = function (tag, name) {
+            const cleanTag = safeText(tag).trim();
+            const cleanName = safeText(name).trim();
+            if (!cleanTag && !cleanName) return null;
+
+            const key = keyFor(cleanTag, cleanName);
+            if (!totals.has(key)) {
+                totals.set(key, {
+                    key: key,
+                    tag: cleanTag,
+                    name: cleanName,
+                    score: 0,
+                });
+            }
+            return totals.get(key);
+        };
+
+        const ordered = [...items].sort(function (a, b) {
+            return Number(a.id) - Number(b.id);
+        });
+
+        ordered.forEach(function (item) {
+            const score1 = parseScore(item.result1) || 0;
+            const score2 = parseScore(item.result2) || 0;
+            const first = ensure(item.teamTag1, item.participantName1);
+            const second = ensure(item.teamTag2, item.participantName2);
+
+            if (first) first.score += score1 * pointValue;
+            if (second) second.score += score2 * pointValue;
+
+            if (score1 > score2) {
+                if (first) {
+                    const streak = (streaks.get(first.key) || 0) + 1;
+                    streaks.set(first.key, streak);
+                    first.score += winStreakBonus * Math.max(0, streak - 1);
+                }
+                if (second) streaks.set(second.key, 0);
+            } else if (score2 > score1) {
+                if (second) {
+                    const streak = (streaks.get(second.key) || 0) + 1;
+                    streaks.set(second.key, streak);
+                    second.score += winStreakBonus * Math.max(0, streak - 1);
+                }
+                if (first) streaks.set(first.key, 0);
+            }
+        });
+
+        return Array.from(totals.values()).sort(function (a, b) {
+            return (
+                b.score - a.score ||
+                `${a.tag} ${a.name}`.localeCompare(`${b.tag} ${b.name}`)
+            );
+        });
+    }
+
+    function renderResults(items) {
+        const resultsTable = byId('eq-results-table');
+        const head = byId('eq-results-head');
+        const body = byId('eq-results-body');
+        const mainTable = byId('eq-table');
+        const broadcastTable = byId('eq-broadcast-table');
+        if (!resultsTable || !head || !body) return;
+
+        const mode = normalizeMode(state.mode);
+        const active =
+            (mode === 'trial' || mode === 'lobby') && state.trialRanked;
+
+        if (!active) {
+            resultsTable.style.display = 'none';
+            if (mainTable) mainTable.style.display = '';
+            return;
+        }
+
+        resultsTable.style.display = '';
+        if (mainTable) mainTable.style.display = 'none';
+        if (broadcastTable) broadcastTable.style.display = 'none';
+
+        head.textContent = '';
+        body.textContent = '';
+
+        const columns = [
+            { key: 'place', label: texts.headers.place },
+            { key: 'score', label: texts.headers.totalPoints },
+            { key: 'participant', label: texts.headers.trialParticipant },
+        ];
+
+        columns.forEach(function (column) {
+            const th = document.createElement('th');
+            th.textContent = column.label;
+            head.appendChild(th);
+        });
+
+        const rawList = Array.isArray(items) ? items : [];
+        let rows = [];
+
+        if (mode === 'lobby') {
+            rows = buildLobbySummary(rawList);
+        } else {
+            rows = [...rawList]
+                .sort(function (a, b) {
+                    return (
+                        trialScore(b) - trialScore(a) ||
+                        safeText(b.createdAt).localeCompare(safeText(a.createdAt)) ||
+                        Number(b.id) - Number(a.id)
+                    );
+                })
+                .map(function (item) {
+                    const participant = singleParticipant(item);
+                    return {
+                        score: trialScore(item),
+                        tag: participant.tag,
+                        name: participant.name,
+                    };
+                });
+        }
+
+        if (rows.length === 0) {
+            const row = document.createElement('tr');
+            row.className = 'eq-empty';
+            const td = document.createElement('td');
+            td.colSpan = columns.length;
+            td.textContent = texts.noData;
+            row.appendChild(td);
+            body.appendChild(row);
+            return;
+        }
+
+        rows.forEach(function (item, index) {
+            const row = document.createElement('tr');
+            row.appendChild(cell(String(index + 1)));
+            row.appendChild(cell(String(item.score)));
+
+            const participantTd = document.createElement('td');
+            participantTd.className = 'eq-col-participants';
+            const participant = makeParticipant(
+                item.tag,
+                item.name,
+                false,
+                false,
+            );
+            if (participant) participantTd.appendChild(participant);
+            else participantTd.textContent = texts.empty;
+            row.appendChild(participantTd);
+
+            body.appendChild(row);
+        });
+
+        requestAnimationFrame(fitParticipantText);
+    }
+
     const STATUS_CLASSES = {
         waiting: 'eq-status-waiting',
         in_progress: 'eq-status-in-progress',
@@ -809,17 +1337,18 @@
 
         const rawList = Array.isArray(items) ? items : (Array.isArray(items?.items) ? items.items : []);
         lastItems = rawList;
+        const visibleList = rawList.filter(isVisibleInWidget);
 
         const list =
             normalizeMode(state.mode) === 'trial' && state.trialRanked
-                ? [...rawList].sort(function (a, b) {
+                ? [...visibleList].sort(function (a, b) {
                       return (
                           trialScore(b) - trialScore(a) ||
                           safeText(b.createdAt).localeCompare(safeText(a.createdAt)) ||
                           Number(b.id) - Number(a.id)
                       );
                   })
-                : rawList;
+                : visibleList;
 
         if (list.length === 0) {
             const tr = document.createElement('tr');
@@ -849,7 +1378,9 @@
             const startTd = cell(truncateText(safeText(item.startAt).trim() || texts.empty, 8), 'eq-col-startAt eq-time');
             startTd.setAttribute('data-col', 'startAt');
             tr.appendChild(startTd);
-            tr.appendChild(cell(safeText(item.format).trim() || texts.empty, 'eq-col-format eq-time'));
+            const formatTd = cell(safeText(item.format).trim() || texts.empty, 'eq-col-format eq-time');
+            formatTd.setAttribute('data-col', 'format');
+            tr.appendChild(formatTd);
             tr.appendChild(trialCell(item));
             tr.appendChild(participantCell(item));
             tr.appendChild(resultCell(item));
@@ -861,6 +1392,8 @@
         });
 
         applyMode(state.mode);
+        renderBroadcast(lastItems);
+        renderResults(lastItems);
         requestAnimationFrame(fitParticipantText);
     }
 
@@ -913,11 +1446,19 @@
 
     setInterval(fetchState, 1000);
     setInterval(fetchData, 2000);
+    setInterval(function () {
+        if (lastItems.length > 0) {
+            renderRows(lastItems);
+        }
+    }, 30000);
 
     let participantFitTimer = null;
     window.addEventListener('resize', function () {
         clearTimeout(participantFitTimer);
-        participantFitTimer = setTimeout(fitParticipantText, 60);
+        participantFitTimer = setTimeout(function () {
+            syncBroadcastTableColumns();
+            fitParticipantText();
+        }, 60);
     });
 
     window.addEventListener('message', function (event) {

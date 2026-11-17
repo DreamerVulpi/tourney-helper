@@ -26,20 +26,24 @@ type ElectronicQueueEntry struct {
 	Result1          string `json:"result1"`
 	Result2          string `json:"result2"`
 	TrialFlags       []int  `json:"trialFlags"`
+	Broadcast        bool   `json:"broadcast"`
+	CompletedAt      int64  `json:"completedAt"`
 }
 
 // ElectronicQueueState is the runtime state shared by the panel and the widget.
 type ElectronicQueueState struct {
-	Theme            string `json:"theme"`
-	Mode             string `json:"mode"`
-	Paused           bool   `json:"paused"`
-	Scale            int    `json:"scale"`
-	Lang             string `json:"lang"`
-	AlertID          int    `json:"alertId"`
-	AlertSeq         int    `json:"alertSeq"`
-	TrialPointValue  int    `json:"trialPointValue"`
-	TrialFailPenalty int    `json:"trialFailPenalty"`
-	TrialRanked      bool   `json:"trialRanked"`
+	Theme               string `json:"theme"`
+	Mode                string `json:"mode"`
+	Paused              bool   `json:"paused"`
+	Scale               int    `json:"scale"`
+	Lang                string `json:"lang"`
+	AlertID             int    `json:"alertId"`
+	AlertSeq            int    `json:"alertSeq"`
+	TrialPointValue     int    `json:"trialPointValue"`
+	TrialFailPenalty    int    `json:"trialFailPenalty"`
+	TrialRanked         bool   `json:"trialRanked"`
+	LobbyPointValue     int    `json:"lobbyPointValue"`
+	LobbyWinStreakBonus int    `json:"lobbyWinStreakBonus"`
 }
 
 // ElectronicQueueProvider loads queue rows from the persistent storage.

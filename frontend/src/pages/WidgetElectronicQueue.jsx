@@ -9,6 +9,7 @@ import {
   Pencil,
   Play,
   Plus,
+  Radio,
   Search,
   Square,
   Trash2,
@@ -38,6 +39,7 @@ import {
   AddElectronicQueueEntry,
   DeleteElectronicQueueEntry,
   EditElectronicQueueEntry,
+  ExportElectronicQueueLobbyResults,
   ExportElectronicQueueResults,
   GetElectronicQueueEntries,
   OpenElectronicQueueResultsFolder,
@@ -108,10 +110,21 @@ const getWinnerSide = (entry) => {
   return 0;
 };
 
-const formatResult = (first, second) => {
-  const one = String(first ?? "").trim();
-  const two = String(second ?? "").trim();
-  return `${one || "0"}:${two || "0"}`;
+const formatResult = (first, second, dqLabel = "DQ") => {
+  const value = (raw) => {
+    const text = String(raw ?? "").trim();
+    if (/^(dq|тп)$/i.test(text)) return dqLabel;
+    return text || "0";
+  };
+
+  return `${value(first)}:${value(second)}`;
+};
+
+const STATUS_SORT_ORDER = {
+  late: 0,
+  in_progress: 1,
+  waiting: 2,
+  done: 3,
 };
 
 const clampTableScale = (value) => {
@@ -274,7 +287,14 @@ const WidgetElectronicQueue = ({
     Number(electronicQueue.trialFailPenalty) > 0
       ? Number(electronicQueue.trialFailPenalty)
       : 1;
-
+  const lobbyPointValue =
+    Number(electronicQueue.lobbyPointValue) > 0
+      ? Number(electronicQueue.lobbyPointValue)
+      : 1;
+  const lobbyWinStreakBonus =
+    Number(electronicQueue.lobbyWinStreakBonus) > 0
+      ? Number(electronicQueue.lobbyWinStreakBonus)
+      : 1;
   const [searchQuery, setSearchQuery] = useState("");
   const [entries, setEntries] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -320,7 +340,7 @@ const WidgetElectronicQueue = ({
   }, [isWidgetElectronicQueueRunning]);
 
   useEffect(() => {
-    if (mode !== "trial") {
+    if (mode !== "trial" && mode !== "lobby") {
       setTrialRanked(false);
     }
   }, [mode]);
@@ -336,6 +356,7 @@ const WidgetElectronicQueue = ({
 
   const handleModeChange = useCallback(
     (value) => {
+      setTrialRanked(false);
       updateConfig("widgets", { electronicQueue: { mode: value } });
     },
     [updateConfig],
@@ -396,6 +417,34 @@ const WidgetElectronicQueue = ({
     [updateConfig],
   );
 
+  const handleLobbyPointValueChange = useCallback(
+    (value) => {
+      const parsed = parseInt(value, 10);
+      const next = Number.isFinite(parsed)
+        ? Math.max(1, Math.min(100, parsed))
+        : 1;
+
+      updateConfig("widgets", {
+        electronicQueue: { lobbyPointValue: next },
+      });
+    },
+    [updateConfig],
+  );
+
+  const handleLobbyWinStreakBonusChange = useCallback(
+    (value) => {
+      const parsed = parseInt(value, 10);
+      const next = Number.isFinite(parsed)
+        ? Math.max(1, Math.min(100, parsed))
+        : 1;
+
+      updateConfig("widgets", {
+        electronicQueue: { lobbyWinStreakBonus: next },
+      });
+    },
+    [updateConfig],
+  );
+
   const trialScore = useCallback(
     (entry) => {
       const flags = Array.isArray(entry?.trialFlags)
@@ -407,6 +456,111 @@ const WidgetElectronicQueue = ({
     },
     [trialPointValue, trialFailPenalty],
   );
+
+  const trialResultsRows = useMemo(() => {
+    return [...entries]
+      .sort(
+        (a, b) =>
+          trialScore(b) - trialScore(a) ||
+          Number(b.id) - Number(a.id),
+      )
+      .map((entry, index) => {
+        const first = formatParticipant(
+          entry.teamTag1,
+          entry.participantName1,
+          false,
+        );
+        const second = formatParticipant(
+          entry.teamTag2,
+          entry.participantName2,
+          true,
+        );
+        const useFirst = Boolean(first) || !second;
+
+        return {
+          id: entry.id ?? `trial-${index}`,
+          place: index + 1,
+          score: trialScore(entry),
+          tag: useFirst ? entry.teamTag1 : entry.teamTag2,
+          name: useFirst ? entry.participantName1 : entry.participantName2,
+        };
+      });
+  }, [entries, trialScore]);
+
+  const lobbyResultsRows = useMemo(() => {
+    const totals = new Map();
+    const streaks = new Map();
+
+    const keyFor = (tag, name) =>
+      `${String(tag ?? "").trim().toLowerCase()}|${String(name ?? "").trim().toLowerCase()}`;
+
+    const ensureParticipant = (tag, name) => {
+      const cleanTag = String(tag ?? "").trim();
+      const cleanName = String(name ?? "").trim();
+      if (!cleanTag && !cleanName) return null;
+
+      const key = keyFor(cleanTag, cleanName);
+      if (!totals.has(key)) {
+        totals.set(key, {
+          key,
+          tag: cleanTag,
+          name: cleanName,
+          score: 0,
+        });
+      }
+      return totals.get(key);
+    };
+
+    const ordered = [...entries].sort(
+      (a, b) => Number(a.id) - Number(b.id),
+    );
+
+    ordered.forEach((entry) => {
+      const score1 = parseScore(entry.result1) ?? 0;
+      const score2 = parseScore(entry.result2) ?? 0;
+
+      const first = ensureParticipant(
+        entry.teamTag1,
+        entry.participantName1,
+      );
+      const second = ensureParticipant(
+        entry.teamTag2,
+        entry.participantName2,
+      );
+
+      if (first) first.score += score1 * lobbyPointValue;
+      if (second) second.score += score2 * lobbyPointValue;
+
+      if (score1 > score2) {
+        if (first) {
+          const streak = (streaks.get(first.key) || 0) + 1;
+          streaks.set(first.key, streak);
+          first.score += lobbyWinStreakBonus * Math.max(0, streak - 1);
+        }
+        if (second) streaks.set(second.key, 0);
+      } else if (score2 > score1) {
+        if (second) {
+          const streak = (streaks.get(second.key) || 0) + 1;
+          streaks.set(second.key, streak);
+          second.score += lobbyWinStreakBonus * Math.max(0, streak - 1);
+        }
+        if (first) streaks.set(first.key, 0);
+      }
+    });
+
+    return Array.from(totals.values())
+      .sort(
+        (a, b) =>
+          b.score - a.score ||
+          `${a.tag} ${a.name}`.localeCompare(`${b.tag} ${b.name}`),
+      )
+      .map((row, index) => ({
+        ...row,
+        place: index + 1,
+      }));
+  }, [entries, lobbyPointValue, lobbyWinStreakBonus]);
+
+  const summaryRows = mode === "lobby" ? lobbyResultsRows : trialResultsRows;
 
   const handleSaveEntry = useCallback(
     async (entry) => {
@@ -583,6 +737,28 @@ const WidgetElectronicQueue = ({
     [showError],
   );
 
+  const handleBroadcastToggle = useCallback(
+    async (entry) => {
+      if (!entry?.id) return;
+
+      const previous = entry;
+      const updated = { ...entry, broadcast: !entry.broadcast };
+      setEntries((prev) =>
+        prev.map((item) => (item.id === entry.id ? updated : item)),
+      );
+
+      try {
+        await EditElectronicQueueEntry(updated);
+      } catch (err) {
+        setEntries((prev) =>
+          prev.map((item) => (item.id === entry.id ? previous : item)),
+        );
+        showError(err?.message ?? err);
+      }
+    },
+    [showError],
+  );
+
   const debouncedFormatSave = useMemo(
     () =>
       debounce(async (entry) => {
@@ -623,11 +799,18 @@ const WidgetElectronicQueue = ({
       await new Promise((resolve) => setTimeout(resolve, 1000));
       setTrialRanked(true);
 
-      const path = await ExportElectronicQueueResults(
-        trialPointValue,
-        trialFailPenalty,
-        lang,
-      );
+      const path =
+        mode === "lobby"
+          ? await ExportElectronicQueueLobbyResults(
+              lobbyPointValue,
+              lobbyWinStreakBonus,
+              lang,
+            )
+          : await ExportElectronicQueueResults(
+              trialPointValue,
+              trialFailPenalty,
+              lang,
+            );
       setResultsExport({ open: true, path: path || "" });
     } catch (err) {
       showError(err?.message ?? err);
@@ -637,8 +820,11 @@ const WidgetElectronicQueue = ({
   }, [
     trialRanked,
     trialSummarizing,
+    mode,
     trialPointValue,
     trialFailPenalty,
+    lobbyPointValue,
+    lobbyWinStreakBonus,
     lang,
     showError,
   ]);
@@ -705,7 +891,7 @@ const WidgetElectronicQueue = ({
       );
       weights.results = Math.max(
         weights.results,
-        truncateText(formatResult(entry.result1, entry.result2), 7).length,
+        truncateText(formatResult(entry.result1, entry.result2, locale.DQ), 7).length,
       );
       weights.status = Math.max(
         weights.status,
@@ -715,7 +901,8 @@ const WidgetElectronicQueue = ({
 
     weights.results = Math.max(weights.results + 4, 10);
     weights.status = Math.max(weights.status + 8, 24);
-    weights.options = Math.max(weights.options + 3, 12);
+    weights.options =
+      mode === "trial" ? 7 : mode === "lobby" ? 13 : Math.max(weights.options + 8, 18);
 
     return weights;
   }, [entries, locale, statusLabel, mode]);
@@ -755,6 +942,13 @@ const WidgetElectronicQueue = ({
         (a, b) =>
           trialScore(b) - trialScore(a) ||
           String(b.createdAt).localeCompare(String(a.createdAt)) ||
+          Number(b.id) - Number(a.id),
+      );
+    } else {
+      list.sort(
+        (a, b) =>
+          (STATUS_SORT_ORDER[a.status] ?? 4) -
+            (STATUS_SORT_ORDER[b.status] ?? 4) ||
           Number(b.id) - Number(a.id),
       );
     }
@@ -909,7 +1103,7 @@ const WidgetElectronicQueue = ({
             <span
               className={`inline-flex items-center whitespace-nowrap rounded border px-2 py-0.5 font-mono text-[10px] font-black italic tracking-wider ${resultClass}`}
             >
-              {truncateText(formatResult(entry.result1, entry.result2), 7)}
+              {truncateText(formatResult(entry.result1, entry.result2, locale.DQ), 7)}
             </span>
           );
         },
@@ -948,12 +1142,28 @@ const WidgetElectronicQueue = ({
         size: columnWeights.options,
         header: locale.Options,
         thStyle: { paddingLeft: 0 },
+        tdStyle:
+          mode === "trial" || mode === "lobby"
+            ? { paddingLeft: 0 }
+            : undefined,
         render: (entry) => (
           <div
-            className={`flex items-center gap-1 ${
-              mode === "trial" ? "justify-start" : "justify-end"
+            className={`flex items-center ${
+              mode === "trial" || mode === "lobby"
+                ? "justify-start gap-0.5"
+                : "justify-end gap-1"
             }`}
           >
+            <IconAction
+              icon={<Radio size={13} />}
+              label={locale.BroadcastLabel}
+              onClick={() => handleBroadcastToggle(entry)}
+              className={
+                entry.broadcast
+                  ? "border-purple-400/40 bg-purple-600/25 text-purple-300"
+                  : "border-purple-500/20 bg-purple-500/10 text-purple-400 hover:bg-purple-500/20"
+              }
+            />
             <IconAction
               icon={<Bell size={13} />}
               label={locale.Alert}
@@ -993,10 +1203,23 @@ const WidgetElectronicQueue = ({
       } else if (mode === "online") {
         visibleKeys.add("matchId");
         visibleKeys.add("results");
+      } else if (mode === "lobby") {
+        visibleKeys.add("results");
       }
     }
 
-    return allColumns.filter((column) => visibleKeys.has(column.key));
+    const filtered = allColumns.filter((column) =>
+      visibleKeys.has(column.key),
+    );
+
+    if (mode === "trial") {
+      const order = ["participants", "format", "trial", "options"];
+      filtered.sort(
+        (a, b) => order.indexOf(a.key) - order.indexOf(b.key),
+      );
+    }
+
+    return filtered;
   }, [
     locale,
     statusLabel,
@@ -1006,11 +1229,46 @@ const WidgetElectronicQueue = ({
     handleStatusChange,
     handleFormatChange,
     handleTrialFlagToggle,
+    handleBroadcastToggle,
     handleAlert,
     isWidgetElectronicQueueRunning,
     columnWeights,
     mode,
   ]);
+
+  const trialResultColumns = useMemo(
+    () => [
+      {
+        key: "place",
+        size: 0.6,
+        header: locale.PlaceLabel,
+        thClassName: "text-center",
+        tdClassName: "text-center font-black tabular-nums",
+        render: (row) => row.place,
+      },
+      {
+        key: "score",
+        size: 1.4,
+        header: locale.TotalPointsLabel,
+        thClassName: "text-center",
+        tdClassName: "text-center font-mono font-black tabular-nums",
+        render: (row) => row.score,
+      },
+      {
+        key: "participant",
+        size: 3,
+        header: locale.Participant,
+        render: (row) => (
+          <ParticipantLabel
+            tag={row.tag}
+            name={row.name}
+            theme={theme}
+          />
+        ),
+      },
+    ],
+    [locale, theme],
+  );
 
   const emptyTableLocale = useMemo(
     () => ({
@@ -1044,6 +1302,8 @@ const WidgetElectronicQueue = ({
       trialPointValue,
       trialFailPenalty,
       trialRanked,
+      lobbyPointValue,
+      lobbyWinStreakBonus,
     }),
     [
       themeElectronicQueue,
@@ -1054,6 +1314,8 @@ const WidgetElectronicQueue = ({
       trialPointValue,
       trialFailPenalty,
       trialRanked,
+      lobbyPointValue,
+      lobbyWinStreakBonus,
     ],
   );
 
@@ -1079,6 +1341,7 @@ const WidgetElectronicQueue = ({
     isWidgetElectronicQueueRunning,
     false,
   );
+  const showSummary = (mode === "trial" || mode === "lobby") && trialRanked;
 
   const deleteMessage = useMemo(() => {
     const parts = String(locale.DeleteEntryMessage || "").split("%v");
@@ -1150,29 +1413,62 @@ const WidgetElectronicQueue = ({
 
         {/* Electronic queue table */}
         <div className="relative flex-1 min-h-0 flex flex-col">
-          {/* Header table */}
-          <div
-            className={`${
-              theme === "dark" ? "bg-[#111]" : "bg-slate-100"
-            } border-b border-white/5 overflow-hidden shrink-0`}
-          >
-            <table className="w-full text-left text-[11px] table-fixed">
-              <TableHeader columns={columns} theme={theme} />
-            </table>
-          </div>
+          {showSummary ? (
+            <>
+              <div className="flex shrink-0 items-center justify-center py-2">
+                <span className="text-sm font-black uppercase italic tracking-wider">
+                  {locale.ResultsTableTitle}
+                </span>
+              </div>
 
-          {/* Body table */}
-          <div className="flex-1 min-h-0 overflow-auto custom-scrollbar pb-16">
-            <table className="w-full text-left text-[11px] table-fixed border-collapse">
-              <TableBody
-                players={filteredEntries}
-                columns={columns}
-                locale={emptyTableLocale}
-                loading={loading}
-                rowClassName={statusRowClass}
-              />
-            </table>
-          </div>
+              <div
+                className={`${
+                  theme === "dark" ? "bg-[#111]" : "bg-slate-100"
+                } border-b border-white/5 overflow-hidden shrink-0`}
+              >
+                <table className="w-full text-left text-[11px] table-fixed">
+                  <TableHeader columns={trialResultColumns} theme={theme} />
+                </table>
+              </div>
+
+              <div className="flex-1 min-h-0 overflow-auto custom-scrollbar pb-16">
+                <table className="w-full text-left text-[11px] table-fixed border-collapse">
+                  <TableBody
+                    players={summaryRows}
+                    columns={trialResultColumns}
+                    locale={emptyTableLocale}
+                    loading={loading}
+                  />
+                </table>
+              </div>
+            </>
+          ) : (
+            <>
+              {/* Header table */}
+              <div
+                className={`${
+                  theme === "dark" ? "bg-[#111]" : "bg-slate-100"
+                } border-b border-white/5 overflow-hidden shrink-0`}
+              >
+                <table className="w-full text-left text-[11px] table-fixed">
+                  <TableHeader columns={columns} theme={theme} />
+                </table>
+              </div>
+
+              {/* Body table */}
+              <div className="flex-1 min-h-0 overflow-auto custom-scrollbar pb-16">
+                <table className="w-full text-left text-[11px] table-fixed border-collapse">
+                  <TableBody
+                    players={filteredEntries}
+                    columns={columns}
+                    locale={emptyTableLocale}
+                    loading={loading}
+                    rowClassName={statusRowClass}
+                  />
+                </table>
+              </div>
+            </>
+          )}
 
           {isWidgetElectronicQueueRunning && embedUrl && (
             <div className="absolute bottom-4 left-4 z-10 w-80">
@@ -1233,30 +1529,60 @@ const WidgetElectronicQueue = ({
               </div>
             </div>
 
-            {mode === "trial" && (
+            {(mode === "trial" || mode === "lobby") && (
               <>
-                <div className="w-44 shrink-0">
-                  <Field
-                    icon={Check}
-                    isNumber
-                    label={locale.TrialPointValueLabel}
-                    value={String(trialPointValue)}
-                    onChange={handleTrialPointValueChange}
-                    themeClasses={themeClasses}
-                    height="2rem"
-                  />
-                </div>
-                <div className="w-48 shrink-0">
-                  <Field
-                    icon={X}
-                    isNumber
-                    label={locale.TrialFailPenaltyLabel}
-                    value={String(trialFailPenalty)}
-                    onChange={handleTrialFailPenaltyChange}
-                    themeClasses={themeClasses}
-                    height="2rem"
-                  />
-                </div>
+                {mode === "trial" && (
+                  <>
+                    <div className="w-44 shrink-0">
+                      <Field
+                        icon={Check}
+                        isNumber
+                        label={locale.TrialPointValueLabel}
+                        value={String(trialPointValue)}
+                        onChange={handleTrialPointValueChange}
+                        themeClasses={themeClasses}
+                        height="2rem"
+                      />
+                    </div>
+                    <div className="w-48 shrink-0">
+                      <Field
+                        icon={X}
+                        isNumber
+                        label={locale.TrialFailPenaltyLabel}
+                        value={String(trialFailPenalty)}
+                        onChange={handleTrialFailPenaltyChange}
+                        themeClasses={themeClasses}
+                        height="2rem"
+                      />
+                    </div>
+                  </>
+                )}
+                {mode === "lobby" && (
+                  <>
+                    <div className="w-44 shrink-0">
+                      <Field
+                        icon={Check}
+                        isNumber
+                        label={locale.LobbyPointValueLabel}
+                        value={String(lobbyPointValue)}
+                        onChange={handleLobbyPointValueChange}
+                        themeClasses={themeClasses}
+                        height="2rem"
+                      />
+                    </div>
+                    <div className="w-48 shrink-0">
+                      <Field
+                        icon={Trophy}
+                        isNumber
+                        label={locale.LobbyWinStreakLabel}
+                        value={String(lobbyWinStreakBonus)}
+                        onChange={handleLobbyWinStreakBonusChange}
+                        themeClasses={themeClasses}
+                        height="2rem"
+                      />
+                    </div>
+                  </>
+                )}
                 <button
                   type="button"
                   onClick={handleSummarizeTrial}

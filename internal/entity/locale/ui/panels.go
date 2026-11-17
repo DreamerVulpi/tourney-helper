@@ -258,6 +258,12 @@ type WidgetScoreboardPanel struct {
 	AddingLogo        string
 	AddLogoUrlHint    string
 	AddLogoEmptyError string
+	CropTitle         string
+	EditImageTitle    string
+	CropZoomLabel     string
+	CropHint          string
+	CropApplyButton   string
+	CropCancelButton  string
 
 	// Delete logo modal
 	DeleteLogoModalTitle    string
@@ -291,11 +297,12 @@ type WidgetElectronicQueuePanel struct {
 	SearchLabel string
 	AddField    string
 
-	ModeLabel   string
-	OnlineMode  string
-	OfflineMode string
-	LobbyMode   string
-	TrialMode   string
+	BroadcastLabel string
+	ModeLabel      string
+	OnlineMode     string
+	OfflineMode    string
+	LobbyMode      string
+	TrialMode      string
 
 	CreatedAt    string
 	TableID      string
@@ -306,6 +313,7 @@ type WidgetElectronicQueuePanel struct {
 	Participant  string
 	Status       string
 	Results      string
+	DQ           string
 	Options      string
 
 	WidgetNotRunning      string
@@ -319,8 +327,13 @@ type WidgetElectronicQueuePanel struct {
 	TrialFlagsLabel       string
 	TrialPointValueLabel  string
 	TrialFailPenaltyLabel string
+	LobbyPointValueLabel  string
+	LobbyWinStreakLabel   string
 	TrialSummarize        string
 	TrialCancelSummary    string
+	ResultsTableTitle     string
+	PlaceLabel            string
+	TotalPointsLabel      string
 	ResultsExportTitle    string
 	ResultsExportMessage  string
 	OpenResultsFolder     string

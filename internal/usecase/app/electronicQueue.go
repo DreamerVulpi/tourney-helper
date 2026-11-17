@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -228,6 +229,162 @@ func (a *App) ExportElectronicQueueResults(pointValue, failPenalty int, lang str
 
 	logger.Log(entityLogger.Success, "Electronic queue trial results exported to "+path)
 	return path, nil
+}
+
+// ExportElectronicQueueLobbyResults writes the lobby ranking to a text file.
+func (a *App) ExportElectronicQueueLobbyResults(pointValue, winStreakBonus int, lang string) (string, error) {
+	if a.Db == nil {
+		return "", fmt.Errorf("database is not initialized")
+	}
+	if pointValue <= 0 {
+		pointValue = 1
+	}
+	if winStreakBonus <= 0 {
+		winStreakBonus = 1
+	}
+
+	entries, err := a.Db.ListElectronicQueue(a.ctx)
+	if err != nil {
+		logger.Log(entityLogger.Error, err.Error())
+		return "", err
+	}
+
+	type participantTotal struct {
+		key   string
+		tag   string
+		name  string
+		score int
+	}
+
+	totals := make(map[string]*participantTotal)
+	streaks := make(map[string]int)
+
+	keyFor := func(tag, name string) string {
+		return strings.ToLower(strings.TrimSpace(tag)) + "|" +
+			strings.ToLower(strings.TrimSpace(name))
+	}
+
+	ensure := func(tag, name string) *participantTotal {
+		cleanTag := strings.TrimSpace(tag)
+		cleanName := strings.TrimSpace(name)
+		if cleanTag == "" && cleanName == "" {
+			return nil
+		}
+		key := keyFor(cleanTag, cleanName)
+		if _, ok := totals[key]; !ok {
+			totals[key] = &participantTotal{
+				key:  key,
+				tag:  cleanTag,
+				name: cleanName,
+			}
+		}
+		return totals[key]
+	}
+
+	ordered := append([]entityWidgets.ElectronicQueueEntry(nil), entries...)
+	sort.SliceStable(ordered, func(i, j int) bool {
+		return ordered[i].ID < ordered[j].ID
+	})
+
+	for _, entry := range ordered {
+		score1 := parseElectronicQueueResult(entry.Result1)
+		score2 := parseElectronicQueueResult(entry.Result2)
+		first := ensure(entry.TeamTag1, entry.ParticipantName1)
+		second := ensure(entry.TeamTag2, entry.ParticipantName2)
+
+		if first != nil {
+			first.score += score1 * pointValue
+		}
+		if second != nil {
+			second.score += score2 * pointValue
+		}
+
+		switch {
+		case score1 > score2:
+			if first != nil {
+				streaks[first.key]++
+				if streaks[first.key] > 1 {
+					first.score += winStreakBonus * (streaks[first.key] - 1)
+				}
+			}
+			if second != nil {
+				streaks[second.key] = 0
+			}
+		case score2 > score1:
+			if second != nil {
+				streaks[second.key]++
+				if streaks[second.key] > 1 {
+					second.score += winStreakBonus * (streaks[second.key] - 1)
+				}
+			}
+			if first != nil {
+				streaks[first.key] = 0
+			}
+		}
+	}
+
+	rows := make([]*participantTotal, 0, len(totals))
+	for _, item := range totals {
+		rows = append(rows, item)
+	}
+	sort.SliceStable(rows, func(i, j int) bool {
+		if rows[i].score != rows[j].score {
+			return rows[i].score > rows[j].score
+		}
+		return (rows[i].tag + " " + rows[i].name) <
+			(rows[j].tag + " " + rows[j].name)
+	})
+
+	dir := a.electronicQueueResultsDir()
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		logger.Log(entityLogger.Error, err.Error())
+		return "", fmt.Errorf("create results dir: %w", err)
+	}
+
+	fileName := fmt.Sprintf("lobby-%s.txt", time.Now().Format("2006-01-02_15-04-05"))
+	path := filepath.Join(dir, fileName)
+
+	header := "№\tИтоговое кол-во баллов\tУчастник\n"
+	if strings.EqualFold(strings.TrimSpace(lang), "EN") {
+		header = "№\tTotal points\tParticipant\n"
+	}
+
+	var builder strings.Builder
+	builder.WriteString(header)
+	for index, row := range rows {
+		builder.WriteString(fmt.Sprintf(
+			"%d\t%d\t%s\n",
+			index+1,
+			row.score,
+			formatParticipantLabel(row.tag, row.name),
+		))
+	}
+
+	if err := os.WriteFile(path, []byte(builder.String()), 0o644); err != nil {
+		logger.Log(entityLogger.Error, err.Error())
+		return "", fmt.Errorf("write results file: %w", err)
+	}
+
+	logger.Log(entityLogger.Success, "Electronic queue lobby results exported to "+path)
+	return path, nil
+}
+
+func parseElectronicQueueResult(value string) int {
+	parsed, err := strconv.Atoi(strings.TrimSpace(value))
+	if err != nil || parsed < 0 {
+		return 0
+	}
+	return parsed
+}
+
+func formatParticipantLabel(tag, name string) string {
+	if tag != "" && name != "" {
+		return fmt.Sprintf("[%s] %s", tag, name)
+	}
+	if tag != "" {
+		return tag
+	}
+	return name
 }
 
 // OpenElectronicQueueResultsFolder opens the results directory in the file manager.

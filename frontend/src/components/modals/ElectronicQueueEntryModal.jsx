@@ -85,8 +85,9 @@ const emptyEntry = {
   trialFlags: Array(5).fill(0),
 };
 
-const ResultStepper = ({ label, value, onChange, themeClasses }) => {
+const ResultStepper = ({ label, value, onChange, dqLabel, themeClasses }) => {
   const numeric = Number.isFinite(Number(value)) ? Number(value) : 0;
+  const isDQ = /^(dq|тп)$/i.test(String(value ?? "").trim());
 
   return (
     <div className="space-y-1.5">
@@ -106,16 +107,11 @@ const ResultStepper = ({ label, value, onChange, themeClasses }) => {
           <Minus size={12} />
         </button>
         <input
-          type="number"
-          min="0"
-          inputMode="numeric"
-          value={numeric}
+          type="text"
+          value={value ?? ""}
           onFocus={(event) => event.target.select()}
-          onChange={(event) => {
-            const parsed = parseInt(event.target.value, 10);
-            onChange(String(Number.isFinite(parsed) && parsed >= 0 ? parsed : 0));
-          }}
-          className="w-8 min-w-0 bg-transparent text-center text-sm font-black italic tabular-nums outline-none border-b border-transparent focus:border-blue-500/30 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          onChange={(event) => onChange(event.target.value)}
+          className="w-8 min-w-0 bg-transparent text-center text-sm font-black italic tabular-nums outline-none border-b border-transparent focus:border-blue-500/30"
         />
         <button
           type="button"
@@ -123,6 +119,20 @@ const ResultStepper = ({ label, value, onChange, themeClasses }) => {
           className="w-6 h-6 flex items-center justify-center bg-green-600/10 text-green-500 rounded-md border border-green-600/20 hover:bg-green-600/20 transition-colors"
         >
           <Plus size={12} />
+        </button>
+      </div>
+
+      <div className="flex items-center justify-center gap-1">
+        <button
+          type="button"
+          onClick={() => onChange(isDQ ? "" : "DQ")}
+          className={`rounded border px-1.5 py-0.5 text-[9px] font-black uppercase italic transition-colors ${
+            isDQ
+              ? "border-blue-500 bg-blue-600 text-white"
+              : "border-white/10 text-slate-400 hover:bg-white/5"
+          }`}
+        >
+          {dqLabel}
         </button>
       </div>
     </div>
@@ -485,6 +495,7 @@ const ElectronicQueueEntryModal = ({
               label={locale.Result1Label}
               value={form.result1}
               onChange={(value) => update({ result1: value })}
+              dqLabel={locale.DQ}
               themeClasses={themeClasses}
             />
           </div>
@@ -493,6 +504,7 @@ const ElectronicQueueEntryModal = ({
               label={locale.Result2Label}
               value={form.result2}
               onChange={(value) => update({ result2: value })}
+              dqLabel={locale.DQ}
               themeClasses={themeClasses}
             />
           </div>

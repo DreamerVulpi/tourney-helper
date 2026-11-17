@@ -1,5 +1,5 @@
 import React from "react";
-import { Check, FolderOpen } from "lucide-react";
+import { FolderOpen } from "lucide-react";
 
 import { Modal } from "./Modal.jsx";
 
@@ -19,24 +19,14 @@ const ResultsExportModal = ({
   );
 
   const footer = (
-    <div className="flex items-center gap-3">
-      <button
-        type="button"
-        onClick={onClose}
-        className="flex flex-1 items-center justify-center gap-2 h-12 rounded-xl border border-white/10 text-[11px] font-black uppercase italic tracking-wider hover:bg-white/5"
-      >
-        <Check size={16} />
-        {locale.OkButtonLabel}
-      </button>
-      <button
-        type="button"
-        onClick={onOpenFolder}
-        className="flex flex-1 items-center justify-center gap-2 h-12 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-black uppercase italic tracking-wider"
-      >
-        <FolderOpen size={16} />
-        {locale.OpenResultsFolder}
-      </button>
-    </div>
+    <button
+      type="button"
+      onClick={onOpenFolder}
+      className="flex w-full items-center justify-center gap-2 h-12 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-black uppercase italic tracking-wider"
+    >
+      <FolderOpen size={16} />
+      {locale.OpenResultsFolder}
+    </button>
   );
 
   return (

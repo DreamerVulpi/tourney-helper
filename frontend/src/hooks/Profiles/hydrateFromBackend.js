@@ -82,6 +82,14 @@ const normalizeElectronicQueue = (e) => ({
     typeof e?.trialFailPenalty === "number" && e.trialFailPenalty > 0
       ? e.trialFailPenalty
       : 1,
+  lobbyPointValue:
+    typeof e?.lobbyPointValue === "number" && e.lobbyPointValue > 0
+      ? e.lobbyPointValue
+      : 1,
+  lobbyWinStreakBonus:
+    typeof e?.lobbyWinStreakBonus === "number" && e.lobbyWinStreakBonus > 0
+      ? e.lobbyWinStreakBonus
+      : 1,
 });
 
 const SLOT_COUNT = 5;
