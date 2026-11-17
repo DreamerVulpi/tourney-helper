@@ -4,6 +4,7 @@ import { Eye, EyeOff, ZoomOut, ZoomIn, RotateCcw, Check, ChevronDown } from "luc
 import { MultiSelectList } from "./MultiSelectList.jsx";
 import { DropdownList } from "./DropdownList.jsx";
 import { CopyButton } from "./CopyButton.jsx";
+import { HelpHint } from "./HelpHint.jsx";
 
 function FieldBase({
   label,
@@ -13,6 +14,8 @@ function FieldBase({
 
   width = "100%",
   icon: Icon,
+  iconHint,
+  valueHint,
 
   variant = "input", // input | password | select | copy | button | textarea | mono | combobox
   type = "text",
@@ -122,10 +125,16 @@ function FieldBase({
         >
           <div className="flex items-center justify-center w-full gap-2">
             {Icon && (
-              <Icon
-                size={iconSize}
-                className="text-blue-600 shrink-0"
-              />
+              <span className="flex items-center shrink-0">
+                <Icon
+                  size={iconSize}
+                  className="text-blue-600 shrink-0"
+                />
+
+                {iconHint && (
+                  <HelpHint hint={iconHint} themeClasses={themeClasses} />
+                )}
+              </span>
             )}
 
             <span className="truncate text-xs font-mono font-bold text-blue-600">
@@ -196,8 +205,9 @@ function FieldBase({
             className={`
                 flex
                 items-center
-                gap-2
+                gap-1.5
                 w-full
+                min-w-0
                 px-3
                 py-2
                 rounded-xl
@@ -238,6 +248,7 @@ function FieldBase({
                 onChange={(e) => onChange(e.target.value)}
                 className={`
                     flex-1
+                    min-w-0
                     cursor-pointer
                     accent-amber-500
                     ${themeClasses.range ?? ""}
@@ -265,7 +276,11 @@ function FieldBase({
                 <RangeMaxIcon size={14} className="opacity-60" />
             </button>
 
-            <span className="text-xs font-black italic tabular-nums min-w-[3.2rem] text-right shrink-0">
+            {valueHint && (
+                <HelpHint hint={valueHint} themeClasses={themeClasses} />
+            )}
+
+            <span className="text-xs font-black italic tabular-nums min-w-[3rem] text-right shrink-0">
                 {formatValue ? formatValue(value) : `${parseFloat(value).toFixed(2)}×`}
             </span>
 

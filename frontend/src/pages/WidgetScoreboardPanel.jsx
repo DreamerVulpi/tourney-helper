@@ -34,6 +34,7 @@ import {
 import PanelTemplate from "../components/layout/PanelTemplate.jsx";
 import { getLaunchButtonStyle } from "../utils/themeClasses.jsx";
 import { Field } from "../components/ui/Field.jsx";
+import { HelpHint } from "../components/ui/HelpHint.jsx";
 import { TabbedRange } from "../components/ui/TabbedRange.jsx";
 import { ScoreOffsetPad } from "../components/ui/ScoreOffsetPad.jsx";
 import { CompactStepper } from "../components/ui/CompactStepper.jsx";
@@ -686,7 +687,15 @@ const WidgetScoreboardPlate = ({
       <Field
         icon={Users}
         variant="input"
-        label={locale.TeamNameLabel}
+        label={
+          <>
+            {locale.TeamNameLabel}
+            <HelpHint
+              hint={locale.TeamNameHint}
+              themeClasses={themeClasses}
+            />
+          </>
+        }
         value={data.teamTag ?? ""}
         onChange={(val) => updateSide(side, { teamTag: val })}
         themeClasses={themeClasses}
@@ -701,7 +710,15 @@ const WidgetScoreboardPlate = ({
       <Field
         icon={User}
         variant="input"
-        label={side}
+        label={
+          <>
+            {side}
+            <HelpHint
+              hint={locale.PlayerNameHint}
+              themeClasses={themeClasses}
+            />
+          </>
+        }
         value={data.name}
         onChange={(val) => updateSide(side, { name: val })}
         themeClasses={themeClasses}
@@ -816,7 +833,15 @@ const WidgetScoreboardPlate = ({
                       variant="multiselect"
                       single
                       searchable
-                      label={locale.LogoLabel}
+                      label={
+                        <>
+                          {locale.LogoLabel}
+                          <HelpHint
+                            hint={locale.LogoHint}
+                            themeClasses={themeClasses}
+                          />
+                        </>
+                      }
                       value={data.logoPath ? [data.logoPath] : []}
                       onChange={(values) =>
                         updateSide(side, { logoPath: values?.[0] ?? "" })
@@ -950,7 +975,15 @@ const WidgetScoreboardPlate = ({
                     variant="multiselect"
                     single
                     searchable
-                    label={locale.FlagsLabel}
+                    label={
+                      <>
+                        {locale.FlagsLabel}
+                        <HelpHint
+                          hint={locale.FlagsHint}
+                          themeClasses={themeClasses}
+                        />
+                      </>
+                    }
                     value={data.flag ? [data.flag] : []}
                     onChange={(values) => updateSide(side, { flag: values?.[0] ?? "" })}
                     items={flagOptions}
@@ -1316,6 +1349,7 @@ const WidgetScoreboardPlate = ({
                   <Field
                     variant="copy"
                     icon={Link2}
+                    iconHint={locale.LinkOfWidgetHint}
                     value={scoreboardUrl}
                     height="2rem"
                     themeClasses={themeClasses}
@@ -1380,7 +1414,15 @@ const WidgetScoreboardPlate = ({
                 <Field
                   variant="multiselect"
                   single
-                  label={locale.SlotLabel}
+                  label={
+                    <>
+                      {locale.SlotLabel}
+                      <HelpHint
+                        hint={locale.SlotHint}
+                        themeClasses={themeClasses}
+                      />
+                    </>
+                  }
                   icon={Boxes}
                   value={[String(activeScoreboardSlot)]}
                   onChange={(values) =>
@@ -1449,24 +1491,38 @@ const WidgetScoreboardPlate = ({
                     placeholder={locale.TitleEventPlaceholder}
                   />
                 </div>
-                <button
-                  type="button"
-                  onClick={handleSwitchSides}
-                  style={{ height: "1.9rem" }}
-                  className={`w-9 shrink-0 flex items-center justify-center rounded-xl border text-xs font-black uppercase italic ${themeClasses.button}`}
-                  title={locale.SwitchSidesTitle}
-                >
-                  <ArrowLeftRight size={16} className="text-blue-500" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleResetScore}
-                  style={{ height: "1.9rem" }}
-                  className={`w-9 shrink-0 flex items-center justify-center rounded-xl border text-xs font-black uppercase italic ${themeClasses.button}`}
-                  title={locale.ResetScoreTitle}
-                >
-                  <RotateCcw size={16} className="text-blue-500" />
-                </button>
+                <div className="flex flex-col items-center gap-0.5 shrink-0">
+                  <HelpHint
+                    hint={locale.SwitchSidesHint}
+                    themeClasses={themeClasses}
+                    className=""
+                  />
+                  <button
+                    type="button"
+                    onClick={handleSwitchSides}
+                    style={{ height: "1.9rem" }}
+                    className={`w-9 shrink-0 flex items-center justify-center rounded-xl border text-xs font-black uppercase italic ${themeClasses.button}`}
+                    title={locale.SwitchSidesTitle}
+                  >
+                    <ArrowLeftRight size={16} className="text-blue-500" />
+                  </button>
+                </div>
+                <div className="flex flex-col items-center gap-0.5 shrink-0">
+                  <HelpHint
+                    hint={locale.ResetScoreHint}
+                    themeClasses={themeClasses}
+                    className=""
+                  />
+                  <button
+                    type="button"
+                    onClick={handleResetScore}
+                    style={{ height: "1.9rem" }}
+                    className={`w-9 shrink-0 flex items-center justify-center rounded-xl border text-xs font-black uppercase italic ${themeClasses.button}`}
+                    title={locale.ResetScoreTitle}
+                  >
+                    <RotateCcw size={16} className="text-blue-500" />
+                  </button>
+                </div>
               </div>
 
               {/* Format + Theme */}
@@ -1478,7 +1534,15 @@ const WidgetScoreboardPlate = ({
                       single
                       searchable
                       icon={Swords}
-                      label={locale.Format}
+                      label={
+                        <>
+                          {locale.Format}
+                          <HelpHint
+                            hint={locale.FormatHint}
+                            themeClasses={themeClasses}
+                          />
+                        </>
+                      }
                       value={[format]}
                       onChange={handleFormatChange}
                       items={FORMAT_SELECT_OPTIONS}
@@ -1491,7 +1555,15 @@ const WidgetScoreboardPlate = ({
                   <div className="flex-1 min-w-0">
                     <Field
                       variant="select"
-                      label={locale.ListOfThemes}
+                      label={
+                        <>
+                          {locale.ListOfThemes}
+                          <HelpHint
+                            hint={locale.ThemeHint}
+                            themeClasses={themeClasses}
+                          />
+                        </>
+                      }
                       icon={Paintbrush}
                       onChange={handleThemeChange}
                       value={themeScoreboard}

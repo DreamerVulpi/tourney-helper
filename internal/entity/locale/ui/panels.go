@@ -117,31 +117,39 @@ type DatabasePanel struct {
 }
 
 type WidgetBracketPanel struct {
-	UrlToBracketLabel     string
-	ListOfBracketsLabel   string
-	ListOfThemes          string
-	Start                 string
-	Stop                  string
-	HideTheStages         string
-	LinkOfWidget          string
-	ClearBackground       string
-	BracketDisplayMode    string
-	AllMode               string
-	WinnersMode           string
-	LosersMode            string
-	WidgetNotRunning      string
-	ClickStartDescription string
-	LoadBracket           string
-	FetchData             string
-	AutoRefresh           string
-	ValidationUrlBracket  ValidationUrlBracket
-	FlagsLabel            string
-	FlagPlaceholder       string
-	FlagNames             map[string]string
-	HideLogosLabel        string
-	HideFlagsLabel        string
+	UrlToBracketLabel      string
+	ListOfBracketsLabel    string
+	ListOfThemes           string
+	ThemeHint              HelpQA
+	Start                  string
+	Stop                   string
+	HideTheStages          string
+	HideStagesHint         HelpQA
+	ScaleHint              HelpQA
+	LinkOfWidget           string
+	LinkOfWidgetHint       HelpQA
+	ClearBackground        string
+	ClearBackgroundHint    HelpQA
+	BracketDisplayMode     string
+	BracketDisplayModeHint HelpQA
+	AllMode                string
+	WinnersMode            string
+	LosersMode             string
+	WidgetNotRunning       string
+	ClickStartDescription  string
+	LoadBracket            string
+	FetchData              string
+	AutoRefresh            string
+	AutoRefreshHint        HelpQA
+	ValidationUrlBracket   ValidationUrlBracket
+	FlagsLabel             string
+	FlagPlaceholder        string
+	FlagNames              map[string]string
+	HideLogosLabel         string
+	HideFlagsLabel         string
 
 	SlotLabel              string
+	SlotHint               HelpQA
 	SlotNameLabel          string
 	RenameSlotTitle        string
 	ResetSlotTitle         string
@@ -165,7 +173,9 @@ type WidgetScoreboardPanel struct {
 	NoClients   string
 
 	ListOfThemes              string
+	ThemeHint                 HelpQA
 	Format                    string
+	FormatHint                HelpQA
 	FormatPlaceholder         string
 	ScaleTab                  string
 	GapTab                    string
@@ -173,6 +183,7 @@ type WidgetScoreboardPanel struct {
 	ScoreTab                  string
 	ResetTab                  string
 	SlotLabel                 string
+	SlotHint                  HelpQA
 	SlotNameLabel             string
 	RenameSlotTitle           string
 	ResetSlotTitle            string
@@ -209,10 +220,13 @@ type WidgetScoreboardPanel struct {
 	TitleEventLabel       string
 	TitleEventPlaceholder string
 	TeamNameLabel         string
+	TeamNameHint          HelpQA
 	TeamTagPlaceholder    string
+	PlayerNameHint        HelpQA
 	PlayerNamePlaceholder string
 
 	LogoLabel           string
+	LogoHint            HelpQA
 	LogoPlaceholder     string
 	LogoPathPlaceholder string
 	AddLogoButton       string
@@ -226,8 +240,10 @@ type WidgetScoreboardPanel struct {
 	AddPlankModalTitle        string
 	AddingPlank               string
 	PlankRecommendedSizeLabel string
+	PlankSupportedFormats     string
 
 	FlagsLabel      string
+	FlagsHint       HelpQA
 	FlagPlaceholder string
 	FlagNames       map[string]string
 
@@ -243,7 +259,11 @@ type WidgetScoreboardPanel struct {
 	RenamePlankTitle string
 	DeletePlankTitle string
 	SwitchSidesTitle string
+	SwitchSidesHint  HelpQA
 	ResetScoreTitle  string
+	ResetScoreHint   HelpQA
+
+	LinkOfWidgetHint HelpQA
 
 	WidgetNotRunning      string
 	ClickStartDescription string
@@ -300,6 +320,7 @@ type WidgetElectronicQueuePanel struct {
 
 	BroadcastLabel string
 	ModeLabel      string
+	ModeHint       HelpQA
 	OnlineMode     string
 	OfflineMode    string
 	LobbyMode      string
@@ -322,8 +343,11 @@ type WidgetElectronicQueuePanel struct {
 	LoadWidget            string
 	FetchData             string
 	ListOfThemes          string
+	ThemeHint             HelpQA
+	LinkOfWidgetHint      HelpQA
 	TableScaleLabel       string
 	ScaleShortLabel       string
+	ScaleHint             HelpQA
 	ScaleReset            string
 	TrialFlagsLabel       string
 	TrialPointValueLabel  string
@@ -331,6 +355,7 @@ type WidgetElectronicQueuePanel struct {
 	LobbyPointValueLabel  string
 	LobbyWinStreakLabel   string
 	TrialSummarize        string
+	TrialSummarizeHint    HelpQA
 	TrialCancelSummary    string
 	ResultsTableTitle     string
 	PlaceLabel            string
@@ -352,8 +377,10 @@ type WidgetElectronicQueuePanel struct {
 	AddEntryTitle                  string
 	EditEntryTitle                 string
 	TableIDLabel                   string
+	TableIDHint                    HelpQA
 	TableIDPlaceholder             string
 	MatchIDLabel                   string
+	MatchIDHint                    HelpQA
 	MatchIDPlaceholder             string
 	StartAtLabel                   string
 	TimeAndFormatLabel             string
@@ -362,6 +389,7 @@ type WidgetElectronicQueuePanel struct {
 	TimeFormat24                   string
 	TimeFormat12                   string
 	MatchFormatPlaceholder         string
+	MatchFormatHint                HelpQA
 	StatusLabel                    string
 	StatusWaiting                  string
 	StatusInProgress               string
@@ -371,6 +399,8 @@ type WidgetElectronicQueuePanel struct {
 	ParticipantName1Label          string
 	TeamTag2Label                  string
 	ParticipantName2Label          string
+	TeamTagHint                    HelpQA
+	ParticipantNameHint            HelpQA
 	TeamTagPlaceholder             string
 	ParticipantPlaceholder         string
 	Result1Label                   string

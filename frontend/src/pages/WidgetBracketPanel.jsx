@@ -29,6 +29,7 @@ import {
 import PanelTemplate from "../components/layout/PanelTemplate.jsx";
 import { getLaunchButtonStyle } from "../utils/themeClasses.jsx";
 import { Field } from "../components/ui/Field.jsx";
+import { HelpHint } from "../components/ui/HelpHint.jsx";
 import { ButtonFooter } from "../components/ui/ButtonFooter.jsx";
 import { ActionButton } from "../components/ui/ActionButton.jsx";
 import { useStartToggle } from "../hooks/WidgetBracketPanel/useStartToggle.jsx";
@@ -430,7 +431,7 @@ const WidgetBracketPanel = ({
 
   return (
     <PanelTemplate themeClasses={themeClasses}>
-      <div className="grid grid-cols-16 gap-8 items-stretch flex-1 min-h-0">
+      <div className="grid grid-cols-17 gap-8 items-stretch flex-1 min-h-0">
         <div className="col-span-12 min-h-0 h-full">
           <div className={`relative w-full h-full rounded-[0.5rem] ${themeClasses.button}`}>
             {/* ============================================================
@@ -495,7 +496,15 @@ const WidgetBracketPanel = ({
                     <div className="absolute top-4 right-4 z-10 flex flex-col gap-2 w-80">
                         <ToggleSwitch
                             solid={true}
-                            label={locale.BracketDisplayMode}
+                            label={
+                                <>
+                                    {locale.BracketDisplayMode}
+                                    <HelpHint
+                                        hint={locale.BracketDisplayModeHint}
+                                        themeClasses={themeClasses}
+                                    />
+                                </>
+                            }
                             value={bracketMode}
                             options={[
                                 { value: "all", label: locale.AllMode, icon: Layers },
@@ -514,6 +523,7 @@ const WidgetBracketPanel = ({
                           solid={true}
                           variant="copy"
                           icon={Link2}
+                          iconHint={locale.LinkOfWidgetHint}
                           value={bracketUrl}
                           height="2rem"
                           themeClasses={themeClasses}
@@ -532,6 +542,7 @@ const WidgetBracketPanel = ({
                             step={0.05}
                             onChange={handleScaleChange}
                             value={readyScale}
+                            valueHint={locale.ScaleHint}
                             themeClasses={themeClasses}
                         />
                     </div>
@@ -554,12 +565,17 @@ const WidgetBracketPanel = ({
         </div>
 
         {/* Правая часть */}
-        <div className="col-span-4 flex flex-col h-full">
+        <div className="col-span-5 flex flex-col h-full">
           <div className="space-y-2">
             <Field
               variant="multiselect"
               single
-              label={locale.SlotLabel}
+              label={
+                <>
+                  {locale.SlotLabel}
+                  <HelpHint hint={locale.SlotHint} themeClasses={themeClasses} />
+                </>
+              }
               icon={Boxes}
               value={[String(activeBracketSlot)]}
               onChange={(values) =>
@@ -627,7 +643,12 @@ const WidgetBracketPanel = ({
             </div>
             <Field
               variant="select"
-              label={locale.ListOfThemes}
+              label={
+                <>
+                  {locale.ListOfThemes}
+                  <HelpHint hint={locale.ThemeHint} themeClasses={themeClasses} />
+                </>
+              }
               icon={Paintbrush}
               onChange={handleThemeBracketChange}
               value={themeBracket}
@@ -635,7 +656,15 @@ const WidgetBracketPanel = ({
               items={themeOptions}
             />
             <ToggleSwitch
-              label={locale.ClearBackground}
+              label={
+                <>
+                  {locale.ClearBackground}
+                  <HelpHint
+                    hint={locale.ClearBackgroundHint}
+                    themeClasses={themeClasses}
+                  />
+                </>
+              }
               icon={Wallpaper}
               checked={clearBackground}
               color="amber"
@@ -643,7 +672,15 @@ const WidgetBracketPanel = ({
               onChange={handleClearBackgroundChange}
             />
             <ToggleSwitch
-              label={locale.HideTheStages}
+              label={
+                <>
+                  {locale.HideTheStages}
+                  <HelpHint
+                    hint={locale.HideStagesHint}
+                    themeClasses={themeClasses}
+                  />
+                </>
+              }
               icon={List}
               checked={hideStages}
               color="amber"
@@ -651,7 +688,15 @@ const WidgetBracketPanel = ({
               onChange={handleHideStagesChange}
             />
             <ToggleSwitch
-              label={locale.AutoRefresh}
+              label={
+                <>
+                  {locale.AutoRefresh}
+                  <HelpHint
+                    hint={locale.AutoRefreshHint}
+                    themeClasses={themeClasses}
+                  />
+                </>
+              }
               icon={RefreshCw}
               checked={autoRefresh}
               color="amber"

@@ -3,6 +3,7 @@ import { Check, Clock, Key, Minus, Monitor, Plus, Save, User, Users, X } from "l
 
 import { Modal } from "./Modal.jsx";
 import { Field } from "../ui/Field.jsx";
+import { HelpHint } from "../ui/HelpHint.jsx";
 import { FORMAT_OPTIONS } from "../../utils/formatMatches.js";
 
 const FORMAT_SELECT_OPTIONS = [
@@ -317,7 +318,15 @@ const ElectronicQueueEntryModal = ({
               <div className="w-28 shrink-0">
                 <Field
                   icon={Users}
-                  label={locale.TeamTagPlaceholder}
+                  label={
+                    <>
+                      {locale.TeamTagPlaceholder}
+                      <HelpHint
+                        hint={locale.TeamTagHint}
+                        themeClasses={themeClasses}
+                      />
+                    </>
+                  }
                   value={form.teamTag1}
                   onChange={(value) => update({ teamTag1: value })}
                   placeholder={locale.TeamTagPlaceholder}
@@ -327,7 +336,15 @@ const ElectronicQueueEntryModal = ({
               <div className="flex-1 min-w-0">
                 <Field
                   icon={User}
-                  label={locale.Participant}
+                  label={
+                    <>
+                      {locale.Participant}
+                      <HelpHint
+                        hint={locale.ParticipantNameHint}
+                        themeClasses={themeClasses}
+                      />
+                    </>
+                  }
                   value={form.participantName1}
                   onChange={(value) => update({ participantName1: value })}
                   placeholder={locale.ParticipantPlaceholder}
@@ -340,7 +357,15 @@ const ElectronicQueueEntryModal = ({
               <div className="w-64 shrink-0">
                 <Field
                   variant="combobox"
-                  label={locale.MatchFormat}
+                  label={
+                    <>
+                      {locale.MatchFormat}
+                      <HelpHint
+                        hint={locale.MatchFormatHint}
+                        themeClasses={themeClasses}
+                      />
+                    </>
+                  }
                   value={form.format}
                   onChange={(value) => update({ format: value })}
                   items={FORMAT_SELECT_OPTIONS}
@@ -392,7 +417,15 @@ const ElectronicQueueEntryModal = ({
           <div className="flex items-start justify-center gap-3 flex-wrap">
             <div className="w-44 flex-shrink-0">
             <Field
-              label={locale.TableIDLabel}
+              label={
+                <>
+                  {locale.TableIDLabel}
+                  <HelpHint
+                    hint={locale.TableIDHint}
+                    themeClasses={themeClasses}
+                  />
+                </>
+              }
               value={form.tableId}
               onChange={(value) => update({ tableId: value })}
               placeholder={locale.TableIDPlaceholder}
@@ -402,7 +435,15 @@ const ElectronicQueueEntryModal = ({
           </div>
           <div className="w-44 flex-shrink-0">
             <Field
-              label={locale.MatchIDLabel}
+              label={
+                <>
+                  {locale.MatchIDLabel}
+                  <HelpHint
+                    hint={locale.MatchIDHint}
+                    themeClasses={themeClasses}
+                  />
+                </>
+              }
               value={form.matchId}
               onChange={(value) => update({ matchId: value })}
               placeholder={locale.MatchIDPlaceholder}
@@ -459,7 +500,15 @@ const ElectronicQueueEntryModal = ({
           <div className="w-40 flex-shrink-0">
             <Field
               variant="combobox"
-              label={locale.MatchFormat}
+              label={
+                <>
+                  {locale.MatchFormat}
+                  <HelpHint
+                    hint={locale.MatchFormatHint}
+                    themeClasses={themeClasses}
+                  />
+                </>
+              }
               value={form.format}
               onChange={(value) => update({ format: value })}
               items={FORMAT_SELECT_OPTIONS}
@@ -473,7 +522,15 @@ const ElectronicQueueEntryModal = ({
           <div className="w-24 flex-shrink-0">
             <Field
               icon={Users}
-              label={locale.TeamTag1Label}
+              label={
+                <>
+                  {locale.TeamTag1Label}
+                  <HelpHint
+                    hint={locale.TeamTagHint}
+                    themeClasses={themeClasses}
+                  />
+                </>
+              }
               value={form.teamTag1}
               onChange={(value) => update({ teamTag1: value })}
               placeholder={locale.TeamTagPlaceholder}
@@ -483,7 +540,15 @@ const ElectronicQueueEntryModal = ({
           <div className="flex-1 min-w-0">
             <Field
               icon={User}
-              label={locale.ParticipantName1Label}
+              label={
+                <>
+                  {locale.ParticipantName1Label}
+                  <HelpHint
+                    hint={locale.ParticipantNameHint}
+                    themeClasses={themeClasses}
+                  />
+                </>
+              }
               value={form.participantName1}
               onChange={(value) => update({ participantName1: value })}
               placeholder={locale.ParticipantPlaceholder}
@@ -511,7 +576,15 @@ const ElectronicQueueEntryModal = ({
           <div className="flex-1 min-w-0">
             <Field
               icon={User}
-              label={locale.ParticipantName2Label}
+              label={
+                <>
+                  {locale.ParticipantName2Label}
+                  <HelpHint
+                    hint={locale.ParticipantNameHint}
+                    themeClasses={themeClasses}
+                  />
+                </>
+              }
               value={form.participantName2}
               onChange={(value) => update({ participantName2: value })}
               placeholder={locale.ParticipantPlaceholder}
@@ -521,7 +594,15 @@ const ElectronicQueueEntryModal = ({
           <div className="w-24 flex-shrink-0">
             <Field
               icon={Users}
-              label={locale.TeamTag2Label}
+              label={
+                <>
+                  {locale.TeamTag2Label}
+                  <HelpHint
+                    hint={locale.TeamTagHint}
+                    themeClasses={themeClasses}
+                  />
+                </>
+              }
               value={form.teamTag2}
               onChange={(value) => update({ teamTag2: value })}
               placeholder={locale.TeamTagPlaceholder}

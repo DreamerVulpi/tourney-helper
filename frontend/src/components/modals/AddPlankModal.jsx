@@ -167,6 +167,12 @@ const AddPlankModal = ({
             {recommendedWidth} × {recommendedHeight} px
           </p>
         )}
+
+        {locale.PlankSupportedFormats && (
+          <p className="text-[10px] font-bold opacity-60">
+            {locale.PlankSupportedFormats}
+          </p>
+        )}
       </div>
       </Modal>
 

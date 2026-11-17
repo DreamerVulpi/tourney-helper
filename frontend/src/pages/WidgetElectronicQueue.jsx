@@ -21,6 +21,7 @@ import PanelTemplate from "../components/layout/PanelTemplate.jsx";
 import { ActionButton } from "../components/ui/ActionButton.jsx";
 import { CompactStepper } from "../components/ui/CompactStepper.jsx";
 import { Field } from "../components/ui/Field.jsx";
+import { HelpHint } from "../components/ui/HelpHint.jsx";
 import { TableBody } from "../components/ui/TableBody.jsx";
 import { TableHeader } from "../components/ui/TableHeader.jsx";
 import { ToggleSwitch } from "../components/ui/ToggleSwitch.jsx";
@@ -1396,7 +1397,15 @@ const WidgetElectronicQueue = ({
             <ToggleSwitch
               compact
               dense
-              label={locale.ModeLabel}
+              label={
+                <>
+                  {locale.ModeLabel}
+                  <HelpHint
+                    hint={locale.ModeHint}
+                    themeClasses={themeClasses}
+                  />
+                </>
+              }
               value={mode}
               options={[
                 { value: "online", label: locale.OnlineMode },
@@ -1476,6 +1485,7 @@ const WidgetElectronicQueue = ({
                 solid
                 variant="copy"
                 icon={Link2}
+                iconHint={locale.LinkOfWidgetHint}
                 value={embedUrl}
                 height="2rem"
                 themeClasses={themeClasses}
@@ -1491,7 +1501,15 @@ const WidgetElectronicQueue = ({
               <Field
                 variant="select"
                 icon={Paintbrush}
-                label={locale.ListOfThemes}
+                label={
+                  <>
+                    {locale.ListOfThemes}
+                    <HelpHint
+                      hint={locale.ThemeHint}
+                      themeClasses={themeClasses}
+                    />
+                  </>
+                }
                 value={themeElectronicQueue}
                 onChange={handleThemeChange}
                 items={themeOptions}
@@ -1506,6 +1524,10 @@ const WidgetElectronicQueue = ({
                   className={`block whitespace-nowrap px-1 text-xs font-black uppercase italic ${themeClasses.label}`}
                 >
                   {locale.ScaleShortLabel}
+                  <HelpHint
+                    hint={locale.ScaleHint}
+                    themeClasses={themeClasses}
+                  />
                 </label>
                 <div
                   className={`flex items-center rounded-xl border px-3 ${themeClasses.field}`}
@@ -1583,21 +1605,28 @@ const WidgetElectronicQueue = ({
                     </div>
                   </>
                 )}
-                <button
-                  type="button"
-                  onClick={handleSummarizeTrial}
-                  disabled={trialSummarizing}
-                  className={`flex h-8 items-center gap-2 self-end whitespace-nowrap rounded-lg border px-3 text-[10px] font-black uppercase italic transition-colors disabled:opacity-50 ${
-                    trialRanked
-                      ? "border-green-500 bg-green-600 text-white"
-                      : themeClasses.field
-                  }`}
-                >
-                  <Trophy size={14} />
-                  {trialRanked
-                    ? locale.TrialCancelSummary
-                    : locale.TrialSummarize}
-                </button>
+                <div className="flex flex-col items-center gap-0.5 self-end shrink-0">
+                  <HelpHint
+                    hint={locale.TrialSummarizeHint}
+                    themeClasses={themeClasses}
+                    className=""
+                  />
+                  <button
+                    type="button"
+                    onClick={handleSummarizeTrial}
+                    disabled={trialSummarizing}
+                    className={`flex h-8 items-center gap-2 whitespace-nowrap rounded-lg border px-3 text-[10px] font-black uppercase italic transition-colors disabled:opacity-50 ${
+                      trialRanked
+                        ? "border-green-500 bg-green-600 text-white"
+                        : themeClasses.field
+                    }`}
+                  >
+                    <Trophy size={14} />
+                    {trialRanked
+                      ? locale.TrialCancelSummary
+                      : locale.TrialSummarize}
+                  </button>
+                </div>
               </>
             )}
           </div>
