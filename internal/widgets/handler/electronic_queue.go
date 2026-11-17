@@ -23,13 +23,16 @@ type ElectronicQueueHandler struct {
 func NewElectronicQueueHandler() *ElectronicQueueHandler {
 	return &ElectronicQueueHandler{
 		state: entity.ElectronicQueueState{
-			Theme:               "default",
-			Mode:                "online",
-			Scale:               150,
-			TrialPointValue:     1,
-			TrialFailPenalty:    1,
-			LobbyPointValue:     1,
-			LobbyWinStreakBonus: 1,
+			Theme:                "default",
+			Mode:                 "online",
+			Scale:                150,
+			TrialPointValue:      1,
+			TrialFailPenalty:     1,
+			LobbyPointValue:      1,
+			LobbyWinStreakBonus:  1,
+			LobbyRoundPointValue: 1,
+			LobbyWinStreakLimit:  3,
+			LobbyRoundCells:      5,
 		},
 	}
 }
@@ -51,22 +54,35 @@ func (h *ElectronicQueueHandler) SetState(state config.WidgetElectronicQueue) {
 		state.LobbyScale,
 	)
 	normalized.TrialPointValue = state.TrialPointValue
-	if normalized.TrialPointValue <= 0 {
-		normalized.TrialPointValue = 1
+	if normalized.TrialPointValue < 0 {
+		normalized.TrialPointValue = 0
 	}
 	normalized.TrialFailPenalty = state.TrialFailPenalty
-	if normalized.TrialFailPenalty <= 0 {
-		normalized.TrialFailPenalty = 1
+	if normalized.TrialFailPenalty < 0 {
+		normalized.TrialFailPenalty = 0
 	}
 	normalized.TrialRanked = false
 	normalized.LobbyPointValue = state.LobbyPointValue
-	if normalized.LobbyPointValue <= 0 {
-		normalized.LobbyPointValue = 1
+	if normalized.LobbyPointValue < 0 {
+		normalized.LobbyPointValue = 0
 	}
 	normalized.LobbyWinStreakBonus = state.LobbyWinStreakBonus
-	if normalized.LobbyWinStreakBonus <= 0 {
-		normalized.LobbyWinStreakBonus = 1
+	if normalized.LobbyWinStreakBonus < 0 {
+		normalized.LobbyWinStreakBonus = 0
 	}
+	normalized.LobbyRoundPointValue = state.LobbyRoundPointValue
+	if normalized.LobbyRoundPointValue < 0 {
+		normalized.LobbyRoundPointValue = 0
+	}
+	normalized.LobbyWinStreakLimit = state.LobbyWinStreakLimit
+	if normalized.LobbyWinStreakLimit <= 0 {
+		normalized.LobbyWinStreakLimit = 3
+	}
+	normalized.LobbyRoundCells = state.LobbyRoundCells
+	if normalized.LobbyRoundCells < 1 || normalized.LobbyRoundCells > 5 {
+		normalized.LobbyRoundCells = 5
+	}
+	normalized.Muted = state.Muted
 
 	h.stateMu.Lock()
 	h.state = normalized
@@ -88,6 +104,8 @@ func (h *ElectronicQueueHandler) SetPaused(paused bool) {
 func (h *ElectronicQueueHandler) RegisterRoutes(r *gin.RouterGroup) {
 	r.GET("/electronic-queue", h.GetElectronicQueue)
 	r.GET("/electronic-queue/data", h.GetElectronicQueueData)
+	r.GET("/electronic-queue/lobby-data", h.GetElectronicQueueLobbyData)
+	r.POST("/electronic-queue/lobby-reorder", h.ReorderElectronicQueueLobbyPlayers)
 	r.GET("/electronic-queue/state", h.GetElectronicQueueState)
 	r.POST("/electronic-queue/state", h.SetElectronicQueueState)
 	r.POST("/electronic-queue/alert", h.TriggerAlert)
@@ -119,13 +137,49 @@ func (h *ElectronicQueueHandler) GetElectronicQueueData(c *gin.Context) {
 		return
 	}
 
-	items, err := h.service.List(c.Request.Context())
+	state := h.GetState()
+	items, err := h.service.List(c.Request.Context(), state.Mode)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
 	c.JSON(http.StatusOK, items)
+}
+
+func (h *ElectronicQueueHandler) GetElectronicQueueLobbyData(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	if h.service == nil {
+		c.JSON(http.StatusOK, entity.ElectronicQueueLobbyData{})
+		return
+	}
+
+	data, err := h.service.LobbyData(c.Request.Context())
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, data)
+}
+
+func (h *ElectronicQueueHandler) ReorderElectronicQueueLobbyPlayers(c *gin.Context) {
+	var request struct {
+		IDs []int `json:"ids"`
+	}
+	if err := c.ShouldBindJSON(&request); err != nil || len(request.IDs) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid player order"})
+		return
+	}
+	if h.service == nil {
+		c.Status(http.StatusNoContent)
+		return
+	}
+	if err := h.service.ReorderLobbyPlayers(c.Request.Context(), request.IDs); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.Status(http.StatusNoContent)
 }
 
 func (h *ElectronicQueueHandler) GetElectronicQueueState(c *gin.Context) {
@@ -207,6 +261,8 @@ func normalizeElectronicQueueState(state entity.ElectronicQueueState) entity.Ele
 		state.Mode = "offline"
 	case "lobby":
 		state.Mode = "lobby"
+	case "matchmaking":
+		state.Mode = "matchmaking"
 	case "trial":
 		state.Mode = "trial"
 	default:
@@ -216,17 +272,26 @@ func normalizeElectronicQueueState(state entity.ElectronicQueueState) entity.Ele
 	if state.Scale <= 0 {
 		state.Scale = electronicQueueScaleForMode(state.Mode, 0, 0, 0)
 	}
-	if state.TrialPointValue <= 0 {
-		state.TrialPointValue = 1
+	if state.TrialPointValue < 0 {
+		state.TrialPointValue = 0
 	}
-	if state.TrialFailPenalty <= 0 {
-		state.TrialFailPenalty = 1
+	if state.TrialFailPenalty < 0 {
+		state.TrialFailPenalty = 0
 	}
-	if state.LobbyPointValue <= 0 {
-		state.LobbyPointValue = 1
+	if state.LobbyPointValue < 0 {
+		state.LobbyPointValue = 0
 	}
-	if state.LobbyWinStreakBonus <= 0 {
-		state.LobbyWinStreakBonus = 1
+	if state.LobbyWinStreakBonus < 0 {
+		state.LobbyWinStreakBonus = 0
+	}
+	if state.LobbyRoundPointValue < 0 {
+		state.LobbyRoundPointValue = 0
+	}
+	if state.LobbyWinStreakLimit <= 0 {
+		state.LobbyWinStreakLimit = 3
+	}
+	if state.LobbyRoundCells < 1 || state.LobbyRoundCells > 5 {
+		state.LobbyRoundCells = 5
 	}
 	return state
 }
@@ -238,7 +303,7 @@ func electronicQueueScaleForMode(mode string, online, offline, lobby int) int {
 			return offline
 		}
 		return 130
-	case "lobby":
+	case "lobby", "matchmaking":
 		if lobby > 0 {
 			return lobby
 		}

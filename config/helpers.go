@@ -115,15 +115,18 @@ func NewDefaultWidgets() WidgetsCfg {
 	}
 
 	electronicQueue := WidgetElectronicQueue{
-		Theme:               "default",
-		Mode:                "online",
-		OnlineScale:         150,
-		OfflineScale:        130,
-		LobbyScale:          180,
-		TrialPointValue:     1,
-		TrialFailPenalty:    1,
-		LobbyPointValue:     1,
-		LobbyWinStreakBonus: 1,
+		Theme:                "default",
+		Mode:                 "online",
+		OnlineScale:          150,
+		OfflineScale:         130,
+		LobbyScale:           180,
+		TrialPointValue:      1,
+		TrialFailPenalty:     1,
+		LobbyPointValue:      1,
+		LobbyWinStreakBonus:  1,
+		LobbyRoundPointValue: 1,
+		LobbyWinStreakLimit:  3,
+		LobbyRoundCells:      5,
 	}
 
 	scoreboard := WidgetScoreboard{

@@ -59,7 +59,10 @@ const normalizeScoreboard = (s) => ({
 const normalizeElectronicQueue = (e) => ({
   theme: e?.theme || "default",
   mode:
-    e?.mode === "offline" || e?.mode === "lobby" || e?.mode === "trial"
+    e?.mode === "offline" ||
+    e?.mode === "lobby" ||
+    e?.mode === "matchmaking" ||
+    e?.mode === "trial"
       ? e.mode
       : "online",
   onlineScale:
@@ -90,6 +93,21 @@ const normalizeElectronicQueue = (e) => ({
     typeof e?.lobbyWinStreakBonus === "number" && e.lobbyWinStreakBonus > 0
       ? e.lobbyWinStreakBonus
       : 1,
+  lobbyRoundPointValue:
+    typeof e?.lobbyRoundPointValue === "number" && e.lobbyRoundPointValue > 0
+      ? e.lobbyRoundPointValue
+      : 1,
+  lobbyWinStreakLimit:
+    typeof e?.lobbyWinStreakLimit === "number" && e.lobbyWinStreakLimit > 0
+      ? e.lobbyWinStreakLimit
+      : 3,
+  lobbyRoundCells:
+    typeof e?.lobbyRoundCells === "number" &&
+    e.lobbyRoundCells >= 1 &&
+    e.lobbyRoundCells <= 5
+      ? e.lobbyRoundCells
+      : 5,
+  muted: Boolean(e?.muted),
 });
 
 const SLOT_COUNT = 5;

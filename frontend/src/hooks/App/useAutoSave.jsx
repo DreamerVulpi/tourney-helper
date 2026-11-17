@@ -37,6 +37,22 @@ const serializeBracket = (b) => ({
   autoRefresh:     b?.autoRefresh     ?? false,
 });
 
+const serializeElectronicQueue = (e) => ({
+  theme: e?.theme || "default",
+  mode: e?.mode || "online",
+  onlineScale: e?.onlineScale ?? 150,
+  offlineScale: e?.offlineScale ?? 130,
+  lobbyScale: e?.lobbyScale ?? 180,
+  trialPointValue: e?.trialPointValue ?? 1,
+  trialFailPenalty: e?.trialFailPenalty ?? 1,
+  lobbyPointValue: e?.lobbyPointValue ?? 1,
+  lobbyWinStreakBonus: e?.lobbyWinStreakBonus ?? 1,
+  lobbyRoundPointValue: e?.lobbyRoundPointValue ?? 1,
+  lobbyWinStreakLimit: e?.lobbyWinStreakLimit ?? 3,
+  lobbyRoundCells: e?.lobbyRoundCells ?? 5,
+  muted: Boolean(e?.muted),
+});
+
 const serializeScoreboard = (s) => ({
   theme:           s?.theme           || "default",
   titleMatch:      s?.titleMatch      ?? "",
@@ -81,6 +97,7 @@ export function useAutoSave() {
           const dataToSend = {
             bracket: serializeBracket(cfg.bracket),
             scoreboard: serializeScoreboard(cfg.scoreboard),
+            electronicQueue: serializeElectronicQueue(cfg.electronicQueue),
             bracketSlots: Array.isArray(cfg.bracketSlots)
               ? cfg.bracketSlots.map(serializeBracket)
               : [],

@@ -34,11 +34,12 @@ func SaveSettings(profileName string, cfg SettingsApplicationCfg) error {
 func LoadWidgets(profileName string) (WidgetsCfg, error) {
 	var cfg WidgetsCfg
 	path := filepath.Join(GetProfileConfigsDir(profileName), WidgetsFile)
-	if _, err := toml.DecodeFile(path, &cfg); err != nil {
+	meta, err := toml.DecodeFile(path, &cfg)
+	if err != nil {
 		return WidgetsCfg{}, err
 	}
 
-	applyWidgetsDefaults(&cfg)
+	applyWidgetsDefaults(&cfg, &meta)
 	return cfg, nil
 }
 
@@ -48,7 +49,7 @@ func SaveWidgets(profileName string, cfg WidgetsCfg) error {
 	return writeTOML(path, cfg)
 }
 
-func applyWidgetsDefaults(cfg *WidgetsCfg) {
+func applyWidgetsDefaults(cfg *WidgetsCfg, meta *toml.MetaData) {
 	cfg.EnsureScoreboardDefaults()
 	if cfg.Scoreboard.SideGap <= 0 {
 		cfg.Scoreboard.SideGap = 480
@@ -66,7 +67,7 @@ func applyWidgetsDefaults(cfg *WidgetsCfg) {
 		cfg.ElectronicQueue.Theme = "default"
 	}
 	switch cfg.ElectronicQueue.Mode {
-	case "offline", "lobby", "trial":
+	case "offline", "lobby", "matchmaking", "trial":
 	default:
 		cfg.ElectronicQueue.Mode = "online"
 	}
@@ -79,17 +80,34 @@ func applyWidgetsDefaults(cfg *WidgetsCfg) {
 	if cfg.ElectronicQueue.LobbyScale <= 0 {
 		cfg.ElectronicQueue.LobbyScale = 180
 	}
-	if cfg.ElectronicQueue.TrialPointValue <= 0 {
-		cfg.ElectronicQueue.TrialPointValue = 1
+	defined := func(key string) bool {
+		return meta == nil || meta.IsDefined("electronicQueue", key)
 	}
-	if cfg.ElectronicQueue.TrialFailPenalty <= 0 {
-		cfg.ElectronicQueue.TrialFailPenalty = 1
+	setPoints := func(key string, value *int, fallback int) {
+		if !defined(key) {
+			*value = fallback
+			return
+		}
+		if *value < 0 {
+			*value = 0
+		}
 	}
-	if cfg.ElectronicQueue.LobbyPointValue <= 0 {
-		cfg.ElectronicQueue.LobbyPointValue = 1
+	setPoints("trialPointValue", &cfg.ElectronicQueue.TrialPointValue, 1)
+	setPoints("trialFailPenalty", &cfg.ElectronicQueue.TrialFailPenalty, 1)
+	setPoints("lobbyPointValue", &cfg.ElectronicQueue.LobbyPointValue, 1)
+	setPoints("lobbyWinStreakBonus", &cfg.ElectronicQueue.LobbyWinStreakBonus, 1)
+	setPoints("lobbyRoundPointValue", &cfg.ElectronicQueue.LobbyRoundPointValue, 1)
+	if !defined("lobbyWinStreakLimit") || cfg.ElectronicQueue.LobbyWinStreakLimit <= 0 {
+		cfg.ElectronicQueue.LobbyWinStreakLimit = 3
 	}
-	if cfg.ElectronicQueue.LobbyWinStreakBonus <= 0 {
-		cfg.ElectronicQueue.LobbyWinStreakBonus = 1
+	if !defined("lobbyRoundCells") {
+		cfg.ElectronicQueue.LobbyRoundCells = 5
+	}
+	if cfg.ElectronicQueue.LobbyRoundCells < 1 {
+		cfg.ElectronicQueue.LobbyRoundCells = 1
+	}
+	if cfg.ElectronicQueue.LobbyRoundCells > 5 {
+		cfg.ElectronicQueue.LobbyRoundCells = 5
 	}
 	cfg.EnsureSlots()
 }

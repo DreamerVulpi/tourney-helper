@@ -318,13 +318,14 @@ type WidgetElectronicQueuePanel struct {
 	SearchLabel string
 	AddField    string
 
-	BroadcastLabel string
-	ModeLabel      string
-	ModeHint       HelpQA
-	OnlineMode     string
-	OfflineMode    string
-	LobbyMode      string
-	TrialMode      string
+	BroadcastLabel  string
+	ModeLabel       string
+	ModeHint        HelpQA
+	OnlineMode      string
+	OfflineMode     string
+	LobbyMode       string
+	MatchmakingMode string
+	TrialMode       string
 
 	CreatedAt    string
 	TableID      string
@@ -338,31 +339,63 @@ type WidgetElectronicQueuePanel struct {
 	DQ           string
 	Options      string
 
-	WidgetNotRunning      string
-	ClickStartDescription string
-	LoadWidget            string
-	FetchData             string
-	ListOfThemes          string
-	ThemeHint             HelpQA
-	LinkOfWidgetHint      HelpQA
-	TableScaleLabel       string
-	ScaleShortLabel       string
-	ScaleHint             HelpQA
-	ScaleReset            string
-	TrialFlagsLabel       string
-	TrialPointValueLabel  string
-	TrialFailPenaltyLabel string
-	LobbyPointValueLabel  string
-	LobbyWinStreakLabel   string
-	TrialSummarize        string
-	TrialSummarizeHint    HelpQA
-	TrialCancelSummary    string
-	ResultsTableTitle     string
-	PlaceLabel            string
-	TotalPointsLabel      string
-	ResultsExportTitle    string
-	ResultsExportMessage  string
-	OpenResultsFolder     string
+	WidgetNotRunning          string
+	ClickStartDescription     string
+	LoadWidget                string
+	FetchData                 string
+	ListOfThemes              string
+	ThemeHint                 HelpQA
+	LinkOfWidgetHint          HelpQA
+	TableScaleLabel           string
+	ScaleShortLabel           string
+	ScaleHint                 HelpQA
+	ScaleReset                string
+	TrialFlagsLabel           string
+	TrialPointValueLabel      string
+	TrialFailPenaltyLabel     string
+	LobbyPointValueLabel      string
+	LobbyWinStreakLabel       string
+	LobbyRoundPointValueLabel string
+	LobbyWinStreakLimitLabel  string
+	LobbyRoundCellsLabel      string
+	LobbyRoundTitle           string
+	QueueIndexLabel           string
+	LobbyQueueFullError       string
+	ModeSettingsButton        string
+	ModeSettingsTitle         string
+	MuteSound                 string
+	UnmuteSound               string
+	AFKLabel                  string
+	TrialPointValueHint       HelpQA
+	TrialFailPenaltyHint      HelpQA
+	LobbyPointValueHint       HelpQA
+	LobbyRoundPointValueHint  HelpQA
+	LobbyWinStreakHint        HelpQA
+	LobbyWinStreakLimitHint   HelpQA
+	LobbyRoundCellsHint       HelpQA
+	CurrentMatchTitle         string
+	WaitingQueueTitle         string
+	QueuePointsLabel          string
+	StartMatch                string
+	FinishMatch               string
+	ResetMatch                string
+	AddPlayer                 string
+	AddLobbyPlayerTitle       string
+	EditLobbyPlayerTitle      string
+	MatchTieError             string
+	MatchNotFinishedError     string
+	NotEnoughPlayersError     string
+	DeleteLobbyPlayerTitle    string
+	DeleteLobbyPlayerMessage  string
+	TrialSummarize            string
+	TrialSummarizeHint        HelpQA
+	TrialCancelSummary        string
+	ResultsTableTitle         string
+	PlaceLabel                string
+	TotalPointsLabel          string
+	ResultsExportTitle        string
+	ResultsExportMessage      string
+	OpenResultsFolder         string
 
 	PauseTitle       string
 	PauseDescription string

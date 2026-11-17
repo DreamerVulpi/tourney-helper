@@ -24,19 +24,33 @@ type electronicQueueProvider struct {
 	db *dbManager.Database
 }
 
-func (p electronicQueueProvider) ListElectronicQueue(ctx context.Context) ([]entityWidgets.ElectronicQueueEntry, error) {
+func (p electronicQueueProvider) ListElectronicQueue(ctx context.Context, mode string) ([]entityWidgets.ElectronicQueueEntry, error) {
 	if p.db == nil {
 		return nil, fmt.Errorf("database is not initialized")
 	}
-	return p.db.ListElectronicQueue(ctx)
+	return p.db.ListElectronicQueue(ctx, mode)
 }
 
-func (a *App) GetElectronicQueueEntries() ([]entityWidgets.ElectronicQueueEntry, error) {
+func (p electronicQueueProvider) ListElectronicQueueLobbyData(ctx context.Context) (entityWidgets.ElectronicQueueLobbyData, error) {
+	if p.db == nil {
+		return entityWidgets.ElectronicQueueLobbyData{}, fmt.Errorf("database is not initialized")
+	}
+	return p.db.ListElectronicQueueLobbyData(ctx)
+}
+
+func (p electronicQueueProvider) ReorderElectronicQueueLobbyPlayers(ctx context.Context, ids []int) error {
+	if p.db == nil {
+		return fmt.Errorf("database is not initialized")
+	}
+	return p.db.ReorderElectronicQueueLobbyPlayers(ctx, ids)
+}
+
+func (a *App) GetElectronicQueueEntries(mode string) ([]entityWidgets.ElectronicQueueEntry, error) {
 	if a.Db == nil {
 		return nil, fmt.Errorf("database is not initialized")
 	}
 
-	items, err := a.Db.ListElectronicQueue(a.ctx)
+	items, err := a.Db.ListElectronicQueue(a.ctx, mode)
 	if err != nil {
 		logger.Log(entityLogger.Error, err.Error())
 		return nil, err
@@ -44,12 +58,12 @@ func (a *App) GetElectronicQueueEntries() ([]entityWidgets.ElectronicQueueEntry,
 	return items, nil
 }
 
-func (a *App) AddElectronicQueueEntry(entry entityWidgets.ElectronicQueueEntry) (entityWidgets.ElectronicQueueEntry, error) {
+func (a *App) AddElectronicQueueEntry(mode string, entry entityWidgets.ElectronicQueueEntry) (entityWidgets.ElectronicQueueEntry, error) {
 	if a.Db == nil {
 		return entityWidgets.ElectronicQueueEntry{}, fmt.Errorf("database is not initialized")
 	}
 
-	created, err := a.Db.AddElectronicQueueEntry(a.ctx, entry)
+	created, err := a.Db.AddElectronicQueueEntry(a.ctx, mode, entry)
 	if err != nil {
 		logger.Log(entityLogger.Error, err.Error())
 		return entityWidgets.ElectronicQueueEntry{}, err
@@ -58,12 +72,12 @@ func (a *App) AddElectronicQueueEntry(entry entityWidgets.ElectronicQueueEntry) 
 	return created, nil
 }
 
-func (a *App) EditElectronicQueueEntry(entry entityWidgets.ElectronicQueueEntry) error {
+func (a *App) EditElectronicQueueEntry(mode string, entry entityWidgets.ElectronicQueueEntry) error {
 	if a.Db == nil {
 		return fmt.Errorf("database is not initialized")
 	}
 
-	if err := a.Db.EditElectronicQueueEntry(a.ctx, entry); err != nil {
+	if err := a.Db.EditElectronicQueueEntry(a.ctx, mode, entry); err != nil {
 		logger.Log(entityLogger.Error, err.Error())
 		return err
 	}
@@ -71,17 +85,149 @@ func (a *App) EditElectronicQueueEntry(entry entityWidgets.ElectronicQueueEntry)
 	return nil
 }
 
-func (a *App) DeleteElectronicQueueEntry(id int) error {
+func (a *App) DeleteElectronicQueueEntry(mode string, id int) error {
 	if a.Db == nil {
 		return fmt.Errorf("database is not initialized")
 	}
 
-	if err := a.Db.DeleteElectronicQueueEntry(a.ctx, id); err != nil {
+	if err := a.Db.DeleteElectronicQueueEntry(a.ctx, mode, id); err != nil {
 		logger.Log(entityLogger.Error, err.Error())
 		return err
 	}
 	logger.Log(entityLogger.Success, fmt.Sprintf("Electronic queue entry (ID: %v) was deleted", id))
 	return nil
+}
+
+func (a *App) GetElectronicQueueLobbyData() (entityWidgets.ElectronicQueueLobbyData, error) {
+	if a.Db == nil {
+		return entityWidgets.ElectronicQueueLobbyData{}, fmt.Errorf("database is not initialized")
+	}
+
+	data, err := a.Db.ListElectronicQueueLobbyData(a.ctx)
+	if err != nil {
+		logger.Log(entityLogger.Error, err.Error())
+		return entityWidgets.ElectronicQueueLobbyData{}, err
+	}
+	return data, nil
+}
+
+func (a *App) AddElectronicQueueLobbyPlayer(player entityWidgets.ElectronicQueueLobbyPlayer) (entityWidgets.ElectronicQueueLobbyPlayer, error) {
+	if a.Db == nil {
+		return entityWidgets.ElectronicQueueLobbyPlayer{}, fmt.Errorf("database is not initialized")
+	}
+
+	created, err := a.Db.AddElectronicQueueLobbyPlayer(a.ctx, player)
+	if err != nil {
+		logger.Log(entityLogger.Error, err.Error())
+		return entityWidgets.ElectronicQueueLobbyPlayer{}, err
+	}
+	logger.Log(entityLogger.Success, fmt.Sprintf("Electronic queue lobby player (ID: %v) was added", created.ID))
+	return created, nil
+}
+
+func (a *App) UpdateElectronicQueueLobbyPlayer(player entityWidgets.ElectronicQueueLobbyPlayer) error {
+	if a.Db == nil {
+		return fmt.Errorf("database is not initialized")
+	}
+
+	if err := a.Db.UpdateElectronicQueueLobbyPlayer(a.ctx, player); err != nil {
+		logger.Log(entityLogger.Error, err.Error())
+		return err
+	}
+	logger.Log(entityLogger.Success, fmt.Sprintf("Electronic queue lobby player (ID: %v) was updated", player.ID))
+	return nil
+}
+
+func (a *App) ReorderElectronicQueueLobbyPlayers(ids []int) error {
+	if a.Db == nil {
+		return fmt.Errorf("database is not initialized")
+	}
+
+	if err := a.Db.ReorderElectronicQueueLobbyPlayers(a.ctx, ids); err != nil {
+		logger.Log(entityLogger.Error, err.Error())
+		return err
+	}
+	return nil
+}
+
+func (a *App) ResetElectronicQueueLobbyMatch() (entityWidgets.ElectronicQueueLobbyData, error) {
+	if a.Db == nil {
+		return entityWidgets.ElectronicQueueLobbyData{}, fmt.Errorf("database is not initialized")
+	}
+
+	data, err := a.Db.ResetElectronicQueueLobbyMatch(a.ctx)
+	if err != nil {
+		logger.Log(entityLogger.Error, err.Error())
+		return entityWidgets.ElectronicQueueLobbyData{}, err
+	}
+	logger.Log(entityLogger.Success, "Electronic queue lobby match reset")
+	return data, nil
+}
+
+func (a *App) SetElectronicQueueLobbyPlayerAFK(id int, afk bool) error {
+	if a.Db == nil {
+		return fmt.Errorf("database is not initialized")
+	}
+
+	if err := a.Db.SetElectronicQueueLobbyPlayerAFK(a.ctx, id, afk); err != nil {
+		logger.Log(entityLogger.Error, err.Error())
+		return err
+	}
+	logger.Log(entityLogger.Success, fmt.Sprintf("Electronic queue lobby player (ID: %v) AFK: %v", id, afk))
+	return nil
+}
+
+func (a *App) DeleteElectronicQueueLobbyPlayer(id int) error {
+	if a.Db == nil {
+		return fmt.Errorf("database is not initialized")
+	}
+
+	if err := a.Db.DeleteElectronicQueueLobbyPlayer(a.ctx, id); err != nil {
+		logger.Log(entityLogger.Error, err.Error())
+		return err
+	}
+	logger.Log(entityLogger.Success, fmt.Sprintf("Electronic queue lobby player (ID: %v) was deleted", id))
+	return nil
+}
+
+func (a *App) UpdateElectronicQueueLobbyCurrent(current entityWidgets.ElectronicQueueLobbyCurrent) error {
+	if a.Db == nil {
+		return fmt.Errorf("database is not initialized")
+	}
+
+	if err := a.Db.UpdateElectronicQueueLobbyCurrent(a.ctx, current); err != nil {
+		logger.Log(entityLogger.Error, err.Error())
+		return err
+	}
+	return nil
+}
+
+func (a *App) StartElectronicQueueLobbyMatch() (entityWidgets.ElectronicQueueLobbyData, error) {
+	if a.Db == nil {
+		return entityWidgets.ElectronicQueueLobbyData{}, fmt.Errorf("database is not initialized")
+	}
+
+	data, err := a.Db.StartElectronicQueueLobbyMatch(a.ctx)
+	if err != nil {
+		logger.Log(entityLogger.Error, err.Error())
+		return entityWidgets.ElectronicQueueLobbyData{}, err
+	}
+	logger.Log(entityLogger.Success, "Electronic queue lobby match started")
+	return data, nil
+}
+
+func (a *App) FinishElectronicQueueLobbyMatch(request entityWidgets.ElectronicQueueLobbyFinishRequest) (entityWidgets.ElectronicQueueLobbyData, error) {
+	if a.Db == nil {
+		return entityWidgets.ElectronicQueueLobbyData{}, fmt.Errorf("database is not initialized")
+	}
+
+	data, err := a.Db.FinishElectronicQueueLobbyMatch(a.ctx, request)
+	if err != nil {
+		logger.Log(entityLogger.Error, err.Error())
+		return entityWidgets.ElectronicQueueLobbyData{}, err
+	}
+	logger.Log(entityLogger.Success, "Electronic queue lobby match finished")
+	return data, nil
 }
 
 // GetListElectronicQueueThemes returns available electronic queue themes.
@@ -157,14 +303,14 @@ func (a *App) ExportElectronicQueueResults(pointValue, failPenalty int, lang str
 	if a.Db == nil {
 		return "", fmt.Errorf("database is not initialized")
 	}
-	if pointValue <= 0 {
-		pointValue = 1
+	if pointValue < 0 {
+		pointValue = 0
 	}
-	if failPenalty <= 0 {
-		failPenalty = 1
+	if failPenalty < 0 {
+		failPenalty = 0
 	}
 
-	entries, err := a.Db.ListElectronicQueue(a.ctx)
+	entries, err := a.Db.ListElectronicQueue(a.ctx, "trial")
 	if err != nil {
 		logger.Log(entityLogger.Error, err.Error())
 		return "", err
@@ -243,7 +389,7 @@ func (a *App) ExportElectronicQueueLobbyResults(pointValue, winStreakBonus int, 
 		winStreakBonus = 1
 	}
 
-	entries, err := a.Db.ListElectronicQueue(a.ctx)
+	entries, err := a.Db.ListElectronicQueue(a.ctx, "lobby")
 	if err != nil {
 		logger.Log(entityLogger.Error, err.Error())
 		return "", err
@@ -303,7 +449,7 @@ func (a *App) ExportElectronicQueueLobbyResults(pointValue, winStreakBonus int, 
 		case score1 > score2:
 			if first != nil {
 				streaks[first.key]++
-				if streaks[first.key] > 1 {
+				if winStreakBonus > 0 && streaks[first.key] > 1 {
 					first.score += winStreakBonus * (streaks[first.key] - 1)
 				}
 			}
@@ -313,7 +459,7 @@ func (a *App) ExportElectronicQueueLobbyResults(pointValue, winStreakBonus int, 
 		case score2 > score1:
 			if second != nil {
 				streaks[second.key]++
-				if streaks[second.key] > 1 {
+				if winStreakBonus > 0 && streaks[second.key] > 1 {
 					second.score += winStreakBonus * (streaks[second.key] - 1)
 				}
 			}
@@ -385,6 +531,62 @@ func formatParticipantLabel(tag, name string) string {
 		return tag
 	}
 	return name
+}
+
+// ExportElectronicQueueMatchmakingResults writes the lobby participant ranking
+// to a text file.
+func (a *App) ExportElectronicQueueMatchmakingResults(lang string) (string, error) {
+	if a.Db == nil {
+		return "", fmt.Errorf("database is not initialized")
+	}
+
+	data, err := a.Db.ListElectronicQueueLobbyData(a.ctx)
+	if err != nil {
+		logger.Log(entityLogger.Error, err.Error())
+		return "", err
+	}
+
+	players := append([]entityWidgets.ElectronicQueueLobbyPlayer(nil), data.Players...)
+	sort.SliceStable(players, func(i, j int) bool {
+		if players[i].Points != players[j].Points {
+			return players[i].Points > players[j].Points
+		}
+		return (players[i].Tag + " " + players[i].Name) <
+			(players[j].Tag + " " + players[j].Name)
+	})
+
+	dir := a.electronicQueueResultsDir()
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		logger.Log(entityLogger.Error, err.Error())
+		return "", fmt.Errorf("create results dir: %w", err)
+	}
+
+	fileName := fmt.Sprintf("matchmaking-%s.txt", time.Now().Format("2006-01-02_15-04-05"))
+	path := filepath.Join(dir, fileName)
+
+	header := "№\tИтоговое кол-во баллов\tУчастник\n"
+	if strings.EqualFold(strings.TrimSpace(lang), "EN") {
+		header = "№\tTotal points\tParticipant\n"
+	}
+
+	var builder strings.Builder
+	builder.WriteString(header)
+	for index, player := range players {
+		builder.WriteString(fmt.Sprintf(
+			"%d\t%d\t%s\n",
+			index+1,
+			player.Points,
+			formatParticipantLabel(player.Tag, player.Name),
+		))
+	}
+
+	if err := os.WriteFile(path, []byte(builder.String()), 0o644); err != nil {
+		logger.Log(entityLogger.Error, err.Error())
+		return "", fmt.Errorf("write results file: %w", err)
+	}
+
+	logger.Log(entityLogger.Success, "Electronic queue lobby results exported to "+path)
+	return path, nil
 }
 
 // OpenElectronicQueueResultsFolder opens the results directory in the file manager.

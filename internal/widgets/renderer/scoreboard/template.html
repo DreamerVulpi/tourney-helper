@@ -285,6 +285,7 @@
         /* Custom plate image replaces the built-in plate visuals. */
         .side.custom-plate {
             border-bottom: none;
+            box-shadow: none;
             background-color: transparent;
             background-size: 100% 100%;
             background-position: center;
@@ -691,12 +692,13 @@
         }
 
         const showLogo = !hideLogos && side.showLogo !== false && !!side.logoPath;
+        const flagEnabled = !hideFlags && side.showFlag !== false && !!side.flag;
         // Logo has priority over flag when both are enabled.
-        const showFlag = !hideFlags && side.showFlag !== false && !!side.flag && !showLogo;
+        const showFlag = flagEnabled && !showLogo;
 
         const teamEl = byId(prefix + '-team-tag');
         if (teamEl) {
-            const tagText = showFlag ? (teamTag || flagCountryCode(side.flag)) : teamTag;
+            const tagText = teamTag || (flagEnabled ? flagCountryCode(side.flag) : "");
             teamEl.textContent = tagText;
             // Show the separate team tag only when both name and tag are set.
             teamEl.classList.toggle('hidden', !tagText || !rawName);

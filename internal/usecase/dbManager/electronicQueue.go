@@ -174,23 +174,88 @@ func decodeParticipants(raw string) (tag1, name1, tag2, name2 string) {
 	return tag1, name1, tag2, name2
 }
 
-// ListElectronicQueue returns all electronic queue rows ordered by start time.
-func (db *Database) ListElectronicQueue(ctx context.Context) ([]entityWidgets.ElectronicQueueEntry, error) {
-	rows, err := db.Conn.QueryContext(ctx, `
-		SELECT
-			id,
-			COALESCE(strftime('%H:%M', created_at, 'localtime'), '') AS created_time,
-			table_id,
-			match_id,
-			start_at,
-			format,
-			participants,
-			status,
-			results,
-			trial_flags,
-			broadcast,
-			COALESCE(strftime('%s', completed_at), 0) AS completed_epoch
-		FROM electronic_queue
+const (
+	electronicQueueModeOnline  = "online"
+	electronicQueueModeOffline = "offline"
+	electronicQueueModeDuels   = "lobby"
+	electronicQueueModeTrial   = "trial"
+)
+
+func normalizeElectronicQueueMode(mode string) string {
+	switch strings.ToLower(strings.TrimSpace(mode)) {
+	case electronicQueueModeOffline:
+		return electronicQueueModeOffline
+	case electronicQueueModeDuels:
+		return electronicQueueModeDuels
+	case electronicQueueModeTrial:
+		return electronicQueueModeTrial
+	case "matchmaking":
+		return ""
+	default:
+		return electronicQueueModeOnline
+	}
+}
+
+func electronicQueueTableName(mode string) string {
+	switch mode {
+	case electronicQueueModeOffline:
+		return "electronic_queue_offline"
+	case electronicQueueModeDuels:
+		return "electronic_queue_duels"
+	case electronicQueueModeTrial:
+		return "electronic_queue_trial"
+	default:
+		return "electronic_queue_online"
+	}
+}
+
+func normalizeElectronicQueueEntryForMode(entry entityWidgets.ElectronicQueueEntry, mode string) entityWidgets.ElectronicQueueEntry {
+	entry = normalizeElectronicQueueEntry(entry)
+	switch mode {
+	case electronicQueueModeOnline:
+		entry.TableID = ""
+		entry.StartAt = ""
+		entry.TrialFlags = normalizeTrialFlags(nil)
+	case electronicQueueModeOffline:
+		entry.TrialFlags = normalizeTrialFlags(nil)
+	case electronicQueueModeDuels:
+		entry.TableID = ""
+		entry.MatchID = ""
+		entry.StartAt = ""
+		entry.TrialFlags = normalizeTrialFlags(nil)
+	case electronicQueueModeTrial:
+		entry.TableID = ""
+		entry.MatchID = ""
+		entry.StartAt = ""
+		entry.Result1 = ""
+		entry.Result2 = ""
+	}
+	return entry
+}
+
+func electronicQueueListSelection(mode string) string {
+	switch mode {
+	case electronicQueueModeOffline:
+		return `id, COALESCE(strftime('%H:%M', created_at, 'localtime'), '') AS created_time, table_id, match_id, start_at, format, participants, status, results, '[0,0,0,0,0]' AS trial_flags, broadcast, COALESCE(strftime('%s', completed_at), 0) AS completed_epoch`
+	case electronicQueueModeDuels:
+		return `id, COALESCE(strftime('%H:%M', created_at, 'localtime'), '') AS created_time, '' AS table_id, '' AS match_id, '' AS start_at, format, participants, status, results, '[0,0,0,0,0]' AS trial_flags, broadcast, COALESCE(strftime('%s', completed_at), 0) AS completed_epoch`
+	case electronicQueueModeTrial:
+		return `id, COALESCE(strftime('%H:%M', created_at, 'localtime'), '') AS created_time, '' AS table_id, '' AS match_id, '' AS start_at, format, participants, status, '["",""]' AS results, trial_flags, broadcast, COALESCE(strftime('%s', completed_at), 0) AS completed_epoch`
+	default:
+		return `id, COALESCE(strftime('%H:%M', created_at, 'localtime'), '') AS created_time, '' AS table_id, match_id, '' AS start_at, format, participants, status, results, '[0,0,0,0,0]' AS trial_flags, broadcast, COALESCE(strftime('%s', completed_at), 0) AS completed_epoch`
+	}
+}
+
+// ListElectronicQueue returns all electronic queue rows for the selected mode.
+func (db *Database) ListElectronicQueue(ctx context.Context, mode string) ([]entityWidgets.ElectronicQueueEntry, error) {
+	mode = normalizeElectronicQueueMode(mode)
+	if mode == "" {
+		return []entityWidgets.ElectronicQueueEntry{}, nil
+	}
+
+	query := fmt.Sprintf(`
+		SELECT %s
+		FROM %s
 		ORDER BY
 			CASE status
 				WHEN 'late' THEN 0
@@ -201,7 +266,9 @@ func (db *Database) ListElectronicQueue(ctx context.Context) ([]entityWidgets.El
 			END,
 			created_at DESC,
 			id DESC
-	`)
+	`, electronicQueueListSelection(mode), electronicQueueTableName(mode))
+
+	rows, err := db.Conn.QueryContext(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("db | failed to list electronic queue: %w", err)
 	}
@@ -252,8 +319,12 @@ func (db *Database) ListElectronicQueue(ctx context.Context) ([]entityWidgets.El
 }
 
 // AddElectronicQueueEntry inserts a queue row and returns it with the new ID.
-func (db *Database) AddElectronicQueueEntry(ctx context.Context, entry entityWidgets.ElectronicQueueEntry) (entityWidgets.ElectronicQueueEntry, error) {
-	entry = normalizeElectronicQueueEntry(entry)
+func (db *Database) AddElectronicQueueEntry(ctx context.Context, mode string, entry entityWidgets.ElectronicQueueEntry) (entityWidgets.ElectronicQueueEntry, error) {
+	mode = normalizeElectronicQueueMode(mode)
+	if mode == "" {
+		return entityWidgets.ElectronicQueueEntry{}, fmt.Errorf("electronic queue is not available in this mode")
+	}
+	entry = normalizeElectronicQueueEntryForMode(entry, mode)
 
 	participants, err := encodeParticipants(
 		entry.TeamTag1,
@@ -273,10 +344,32 @@ func (db *Database) AddElectronicQueueEntry(ctx context.Context, entry entityWid
 		return entityWidgets.ElectronicQueueEntry{}, fmt.Errorf("db | failed to encode trial flags: %w", err)
 	}
 
-	res, err := db.Conn.ExecContext(ctx, `
-		INSERT INTO electronic_queue (table_id, match_id, start_at, format, participants, status, results, trial_flags, broadcast, completed_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? = 'done' THEN CURRENT_TIMESTAMP ELSE NULL END, CURRENT_TIMESTAMP)
-	`, entry.TableID, entry.MatchID, entry.StartAt, entry.Format, participants, entry.Status, results, trialFlags, entry.Broadcast, entry.Status)
+	table := electronicQueueTableName(mode)
+	completedExpr := "CASE WHEN ? = 'done' THEN CURRENT_TIMESTAMP ELSE NULL END"
+	var res sql.Result
+
+	switch mode {
+	case electronicQueueModeOffline:
+		res, err = db.Conn.ExecContext(ctx, fmt.Sprintf(`
+			INSERT INTO %s (table_id, match_id, start_at, format, participants, status, results, broadcast, completed_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, %s, CURRENT_TIMESTAMP)
+		`, table, completedExpr), entry.TableID, entry.MatchID, entry.StartAt, entry.Format, participants, entry.Status, results, entry.Broadcast, entry.Status)
+	case electronicQueueModeDuels:
+		res, err = db.Conn.ExecContext(ctx, fmt.Sprintf(`
+			INSERT INTO %s (format, participants, status, results, broadcast, completed_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, %s, CURRENT_TIMESTAMP)
+		`, table, completedExpr), entry.Format, participants, entry.Status, results, entry.Broadcast, entry.Status)
+	case electronicQueueModeTrial:
+		res, err = db.Conn.ExecContext(ctx, fmt.Sprintf(`
+			INSERT INTO %s (format, participants, status, trial_flags, broadcast, completed_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, %s, CURRENT_TIMESTAMP)
+		`, table, completedExpr), entry.Format, participants, entry.Status, trialFlags, entry.Broadcast, entry.Status)
+	default:
+		res, err = db.Conn.ExecContext(ctx, fmt.Sprintf(`
+			INSERT INTO %s (match_id, format, participants, status, results, broadcast, completed_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, %s, CURRENT_TIMESTAMP)
+		`, table, completedExpr), entry.MatchID, entry.Format, participants, entry.Status, results, entry.Broadcast, entry.Status)
+	}
 	if err != nil {
 		return entityWidgets.ElectronicQueueEntry{}, fmt.Errorf("db | failed to add electronic queue row: %w", err)
 	}
@@ -291,8 +384,13 @@ func (db *Database) AddElectronicQueueEntry(ctx context.Context, entry entityWid
 }
 
 // EditElectronicQueueEntry updates an existing queue row.
-func (db *Database) EditElectronicQueueEntry(ctx context.Context, entry entityWidgets.ElectronicQueueEntry) error {
-	entry = normalizeElectronicQueueEntry(entry)
+func (db *Database) EditElectronicQueueEntry(ctx context.Context, mode string, entry entityWidgets.ElectronicQueueEntry) error {
+	mode = normalizeElectronicQueueMode(mode)
+	if mode == "" {
+		return fmt.Errorf("electronic queue is not available in this mode")
+	}
+	entry = normalizeElectronicQueueEntryForMode(entry, mode)
+	table := electronicQueueTableName(mode)
 
 	participants, err := encodeParticipants(
 		entry.TeamTag1,
@@ -316,7 +414,7 @@ func (db *Database) EditElectronicQueueEntry(ctx context.Context, entry entityWi
 	var currentCompleted sql.NullString
 	if err := db.Conn.QueryRowContext(
 		ctx,
-		`SELECT status, completed_at FROM electronic_queue WHERE id = ?`,
+		fmt.Sprintf(`SELECT status, completed_at FROM %s WHERE id = ?`, table),
 		entry.ID,
 	).Scan(&currentStatus, &currentCompleted); err != nil {
 		return fmt.Errorf("db | failed to load electronic queue row: %w", err)
@@ -333,11 +431,33 @@ func (db *Database) EditElectronicQueueEntry(ctx context.Context, entry entityWi
 		}
 	}
 
-	res, err := db.Conn.ExecContext(ctx, `
-		UPDATE electronic_queue
-		SET table_id = ?, match_id = ?, start_at = ?, format = ?, participants = ?, status = ?, results = ?, trial_flags = ?, broadcast = ?, completed_at = ?, updated_at = CURRENT_TIMESTAMP
-		WHERE id = ?
-	`, entry.TableID, entry.MatchID, entry.StartAt, entry.Format, participants, entry.Status, results, trialFlags, entry.Broadcast, completedAtArg, entry.ID)
+	var res sql.Result
+	switch mode {
+	case electronicQueueModeOffline:
+		res, err = db.Conn.ExecContext(ctx, fmt.Sprintf(`
+			UPDATE %s
+			SET table_id = ?, match_id = ?, start_at = ?, format = ?, participants = ?, status = ?, results = ?, broadcast = ?, completed_at = ?, updated_at = CURRENT_TIMESTAMP
+			WHERE id = ?
+		`, table), entry.TableID, entry.MatchID, entry.StartAt, entry.Format, participants, entry.Status, results, entry.Broadcast, completedAtArg, entry.ID)
+	case electronicQueueModeDuels:
+		res, err = db.Conn.ExecContext(ctx, fmt.Sprintf(`
+			UPDATE %s
+			SET format = ?, participants = ?, status = ?, results = ?, broadcast = ?, completed_at = ?, updated_at = CURRENT_TIMESTAMP
+			WHERE id = ?
+		`, table), entry.Format, participants, entry.Status, results, entry.Broadcast, completedAtArg, entry.ID)
+	case electronicQueueModeTrial:
+		res, err = db.Conn.ExecContext(ctx, fmt.Sprintf(`
+			UPDATE %s
+			SET format = ?, participants = ?, status = ?, trial_flags = ?, broadcast = ?, completed_at = ?, updated_at = CURRENT_TIMESTAMP
+			WHERE id = ?
+		`, table), entry.Format, participants, entry.Status, trialFlags, entry.Broadcast, completedAtArg, entry.ID)
+	default:
+		res, err = db.Conn.ExecContext(ctx, fmt.Sprintf(`
+			UPDATE %s
+			SET match_id = ?, format = ?, participants = ?, status = ?, results = ?, broadcast = ?, completed_at = ?, updated_at = CURRENT_TIMESTAMP
+			WHERE id = ?
+		`, table), entry.MatchID, entry.Format, participants, entry.Status, results, entry.Broadcast, completedAtArg, entry.ID)
+	}
 	if err != nil {
 		return fmt.Errorf("db | failed to edit electronic queue row: %w", err)
 	}
@@ -354,8 +474,14 @@ func (db *Database) EditElectronicQueueEntry(ctx context.Context, entry entityWi
 }
 
 // DeleteElectronicQueueEntry removes a queue row by ID.
-func (db *Database) DeleteElectronicQueueEntry(ctx context.Context, id int) error {
-	res, err := db.Conn.ExecContext(ctx, `DELETE FROM electronic_queue WHERE id = ?`, id)
+func (db *Database) DeleteElectronicQueueEntry(ctx context.Context, mode string, id int) error {
+	mode = normalizeElectronicQueueMode(mode)
+	if mode == "" {
+		return fmt.Errorf("electronic queue is not available in this mode")
+	}
+	table := electronicQueueTableName(mode)
+
+	res, err := db.Conn.ExecContext(ctx, fmt.Sprintf(`DELETE FROM %s WHERE id = ?`, table), id)
 	if err != nil {
 		return fmt.Errorf("db | failed to delete electronic queue row: %w", err)
 	}

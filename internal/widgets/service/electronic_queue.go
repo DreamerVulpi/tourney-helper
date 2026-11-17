@@ -32,11 +32,11 @@ func (s *ElectronicQueueService) Render(state entity.ElectronicQueueState, lang 
 	return html, nil
 }
 
-func (s *ElectronicQueueService) List(ctx context.Context) ([]entity.ElectronicQueueEntry, error) {
+func (s *ElectronicQueueService) List(ctx context.Context, mode string) ([]entity.ElectronicQueueEntry, error) {
 	if s.provider == nil {
 		return []entity.ElectronicQueueEntry{}, nil
 	}
-	items, err := s.provider.ListElectronicQueue(ctx)
+	items, err := s.provider.ListElectronicQueue(ctx, mode)
 	if err != nil {
 		return nil, fmt.Errorf("list electronic queue: %w", err)
 	}
@@ -44,6 +44,27 @@ func (s *ElectronicQueueService) List(ctx context.Context) ([]entity.ElectronicQ
 		items = []entity.ElectronicQueueEntry{}
 	}
 	return items, nil
+}
+
+func (s *ElectronicQueueService) LobbyData(ctx context.Context) (entity.ElectronicQueueLobbyData, error) {
+	if s.provider == nil {
+		return entity.ElectronicQueueLobbyData{}, nil
+	}
+	data, err := s.provider.ListElectronicQueueLobbyData(ctx)
+	if err != nil {
+		return entity.ElectronicQueueLobbyData{}, fmt.Errorf("list electronic queue lobby: %w", err)
+	}
+	return data, nil
+}
+
+func (s *ElectronicQueueService) ReorderLobbyPlayers(ctx context.Context, ids []int) error {
+	if s.provider == nil {
+		return nil
+	}
+	if err := s.provider.ReorderElectronicQueueLobbyPlayers(ctx, ids); err != nil {
+		return fmt.Errorf("reorder electronic queue lobby: %w", err)
+	}
+	return nil
 }
 
 func (s *ElectronicQueueService) GetThemeCSS(name string) (string, error) {

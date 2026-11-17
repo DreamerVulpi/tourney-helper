@@ -92,6 +92,20 @@ const ResultStepper = ({ label, value, onChange, dqLabel, themeClasses }) => {
 
   return (
     <div className="space-y-1.5">
+      <div className="flex items-center justify-center gap-1">
+        <button
+          type="button"
+          onClick={() => onChange(isDQ ? "" : "DQ")}
+          className={`rounded border px-1.5 py-0.5 text-[9px] font-black uppercase italic transition-colors ${
+            isDQ
+              ? "border-blue-500 bg-blue-600 text-white"
+              : "border-white/10 text-slate-400 hover:bg-white/5"
+          }`}
+        >
+          {dqLabel}
+        </button>
+      </div>
+
       <label
         className={`text-xs font-black uppercase italic px-1 ${themeClasses.label}`}
       >
@@ -122,20 +136,6 @@ const ResultStepper = ({ label, value, onChange, dqLabel, themeClasses }) => {
           <Plus size={12} />
         </button>
       </div>
-
-      <div className="flex items-center justify-center gap-1">
-        <button
-          type="button"
-          onClick={() => onChange(isDQ ? "" : "DQ")}
-          className={`rounded border px-1.5 py-0.5 text-[9px] font-black uppercase italic transition-colors ${
-            isDQ
-              ? "border-blue-500 bg-blue-600 text-white"
-              : "border-white/10 text-slate-400 hover:bg-white/5"
-          }`}
-        >
-          {dqLabel}
-        </button>
-      </div>
     </div>
   );
 };
@@ -152,6 +152,9 @@ const ElectronicQueueEntryModal = ({
 }) => {
   const isEdit = !!entry?.id;
   const isTrial = mode === "trial";
+  const isMatchmaking = mode === "matchmaking";
+  const isOnline = mode === "online";
+  const isDuels = mode === "lobby";
   const [form, setForm] = useState(emptyEntry);
   const [timeFormat, setTimeFormat] = useState("24h");
   const [timeValue, setTimeValue] = useState("");
@@ -168,8 +171,8 @@ const ElectronicQueueEntryModal = ({
       format: entry?.id
         ? String(entry?.format ?? "").trim()
         : String(entry?.format ?? "").trim() || "FT2",
-      teamTag1: entry?.teamTag1 ?? "",
-      participantName1: entry?.participantName1 ?? "",
+      teamTag1: entry?.teamTag1 ?? entry?.tag ?? "",
+      participantName1: entry?.participantName1 ?? entry?.name ?? "",
       teamTag2: entry?.teamTag2 ?? "",
       participantName2: entry?.participantName2 ?? "",
       status: normalizeStatus(entry?.status),
@@ -241,7 +244,7 @@ const ElectronicQueueEntryModal = ({
   };
 
   const handleSave = () => {
-    if (isTrial) {
+    if (isTrial || isMatchmaking) {
       const participantFilled =
         String(form.participantName1 ?? "").trim() ||
         String(form.teamTag1 ?? "").trim();
@@ -274,9 +277,18 @@ const ElectronicQueueEntryModal = ({
           : trimmedTime;
     }
 
+    const payload = { ...form };
+    if (isOnline) {
+      payload.tableId = "";
+    }
+    if (isDuels) {
+      payload.tableId = "";
+      payload.matchId = "";
+    }
+
     onSave({
       ...(entry?.id ? { id: entry.id } : {}),
-      ...form,
+      ...payload,
       startAt,
     });
   };
@@ -304,14 +316,69 @@ const ElectronicQueueEntryModal = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={isEdit ? locale.EditEntryTitle : locale.AddEntryTitle}
+      title={
+        isMatchmaking
+          ? isEdit
+            ? locale.EditLobbyPlayerTitle
+            : locale.AddLobbyPlayerTitle
+          : isEdit
+            ? locale.EditEntryTitle
+            : locale.AddEntryTitle
+      }
       icon={isEdit ? Save : Plus}
       iconColor="blue"
       themeClasses={themeClasses}
       footer={footer}
-      width="max-w-5xl"
+      width={
+        isMatchmaking
+          ? "max-w-lg"
+          : isTrial
+            ? "max-w-xl"
+            : "max-w-5xl"
+      }
     >
       <div className="p-6 space-y-3 max-h-[68vh] overflow-y-auto custom-scrollbar">
+        {isMatchmaking && (
+          <div className="flex flex-wrap items-end justify-center gap-3">
+            <div className="w-28 shrink-0">
+              <Field
+                icon={Users}
+                label={
+                  <>
+                    {locale.TeamTagPlaceholder}
+                    <HelpHint
+                      hint={locale.TeamTagHint}
+                      themeClasses={themeClasses}
+                    />
+                  </>
+                }
+                value={form.teamTag1}
+                onChange={(value) => update({ teamTag1: value })}
+                placeholder={locale.TeamTagPlaceholder}
+                themeClasses={themeClasses}
+              />
+            </div>
+            <div className="flex-1 min-w-0">
+              <Field
+                icon={User}
+                label={
+                  <>
+                    {locale.Participant}
+                    <HelpHint
+                      hint={locale.ParticipantNameHint}
+                      themeClasses={themeClasses}
+                    />
+                  </>
+                }
+                value={form.participantName1}
+                onChange={(value) => update({ participantName1: value })}
+                placeholder={locale.ParticipantPlaceholder}
+                themeClasses={themeClasses}
+              />
+            </div>
+          </div>
+        )}
+
         {isTrial && (
           <div className="space-y-3">
             <div className="flex flex-wrap items-end justify-center gap-3">
@@ -333,7 +400,7 @@ const ElectronicQueueEntryModal = ({
                   themeClasses={themeClasses}
                 />
               </div>
-              <div className="flex-1 min-w-0">
+              <div className="w-64 shrink-0">
                 <Field
                   icon={User}
                   label={
@@ -413,44 +480,48 @@ const ElectronicQueueEntryModal = ({
           </div>
         )}
 
-        <div className={isTrial ? "hidden" : "space-y-3"}>
+        <div className={isTrial || isMatchmaking ? "hidden" : "space-y-3"}>
           <div className="flex items-start justify-center gap-3 flex-wrap">
-            <div className="w-44 flex-shrink-0">
-            <Field
-              label={
-                <>
-                  {locale.TableIDLabel}
-                  <HelpHint
-                    hint={locale.TableIDHint}
-                    themeClasses={themeClasses}
-                  />
-                </>
-              }
-              value={form.tableId}
-              onChange={(value) => update({ tableId: value })}
-              placeholder={locale.TableIDPlaceholder}
-              themeClasses={themeClasses}
-              icon={Monitor}
-            />
-          </div>
-          <div className="w-44 flex-shrink-0">
-            <Field
-              label={
-                <>
-                  {locale.MatchIDLabel}
-                  <HelpHint
-                    hint={locale.MatchIDHint}
-                    themeClasses={themeClasses}
-                  />
-                </>
-              }
-              value={form.matchId}
-              onChange={(value) => update({ matchId: value })}
-              placeholder={locale.MatchIDPlaceholder}
-              themeClasses={themeClasses}
-              icon={Key}
-            />
-          </div>
+            {mode === "offline" && (
+              <div className="w-44 flex-shrink-0">
+                <Field
+                  label={
+                    <>
+                      {locale.TableIDLabel}
+                      <HelpHint
+                        hint={locale.TableIDHint}
+                        themeClasses={themeClasses}
+                      />
+                    </>
+                  }
+                  value={form.tableId}
+                  onChange={(value) => update({ tableId: value })}
+                  placeholder={locale.TableIDPlaceholder}
+                  themeClasses={themeClasses}
+                  icon={Monitor}
+                />
+              </div>
+            )}
+            {!isDuels && !isTrial && !isMatchmaking && (
+              <div className="w-44 flex-shrink-0">
+                <Field
+                  label={
+                    <>
+                      {locale.MatchIDLabel}
+                      <HelpHint
+                        hint={locale.MatchIDHint}
+                        themeClasses={themeClasses}
+                      />
+                    </>
+                  }
+                  value={form.matchId}
+                  onChange={(value) => update({ matchId: value })}
+                  placeholder={locale.MatchIDPlaceholder}
+                  themeClasses={themeClasses}
+                  icon={Key}
+                />
+              </div>
+            )}
           <div className="w-80 flex-shrink-0 space-y-1.5">
             <label
               className={`text-xs font-black uppercase italic px-1 ${themeClasses.label}`}

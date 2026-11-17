@@ -9,6 +9,10 @@ function TableBodyBase({
   onRowClick,
   rowClassName,
   rowKey,
+  compactEmpty = false,
+  dense = false,
+  rowProps,
+  emptyPaddingClass = "p-12",
 }) {
   const totalSize = columns.reduce(
     (sum, column) => sum + column.size,
@@ -26,6 +30,7 @@ function TableBodyBase({
         players.map((player, index) => (
           <tr
             key={getRowKey(player, index)}
+            {...(rowProps ? rowProps(player, index) : {})}
             onClick={onRowClick ? () => onRowClick(player) : undefined}
             className={`
               hover:bg-blue-600/5
@@ -43,7 +48,7 @@ function TableBodyBase({
             {columns.map((column) => (
               <td
                 key={column.key}
-                className={`p-1 ${column.tdClassName || ""}`}
+                className={`${dense ? "p-0.5" : "p-1"} ${column.tdClassName || ""}`}
                 style={{
                   width: `${(column.size / totalSize) * 100}%`,
                   ...(column.tdStyle || {}),
@@ -56,12 +61,23 @@ function TableBodyBase({
         ))
       ) : (
         <tr>
-            <td colSpan={columns.length} className="p-12 text-center">
-                <EmptyState
-                    icon={Search}
-                    title={locale.Table.NoData}
-                    description={locale.Table.NoDataAccordingFilters}
-                />
+            <td
+                colSpan={columns.length}
+                className={
+                    compactEmpty
+                        ? "p-2 text-center text-[10px] font-black uppercase italic text-slate-500"
+                        : `${emptyPaddingClass} text-center`
+                }
+            >
+                {compactEmpty ? (
+                    locale.Table.NoData
+                ) : (
+                    <EmptyState
+                        icon={Search}
+                        title={locale.Table.NoData}
+                        description={locale.Table.NoDataAccordingFilters}
+                    />
+                )}
             </td>
         </tr>
       )}

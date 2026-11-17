@@ -134,15 +134,19 @@ type WidgetScoreboard struct {
 }
 
 type WidgetElectronicQueue struct {
-	Theme               string `toml:"theme" json:"theme"`
-	Mode                string `toml:"mode" json:"mode"`
-	OnlineScale         int    `toml:"onlineScale" json:"onlineScale"`
-	OfflineScale        int    `toml:"offlineScale" json:"offlineScale"`
-	LobbyScale          int    `toml:"lobbyScale" json:"lobbyScale"`
-	TrialPointValue     int    `toml:"trialPointValue" json:"trialPointValue"`
-	TrialFailPenalty    int    `toml:"trialFailPenalty" json:"trialFailPenalty"`
-	LobbyPointValue     int    `toml:"lobbyPointValue" json:"lobbyPointValue"`
-	LobbyWinStreakBonus int    `toml:"lobbyWinStreakBonus" json:"lobbyWinStreakBonus"`
+	Theme                string `toml:"theme" json:"theme"`
+	Mode                 string `toml:"mode" json:"mode"`
+	OnlineScale          int    `toml:"onlineScale" json:"onlineScale"`
+	OfflineScale         int    `toml:"offlineScale" json:"offlineScale"`
+	LobbyScale           int    `toml:"lobbyScale" json:"lobbyScale"`
+	TrialPointValue      int    `toml:"trialPointValue" json:"trialPointValue"`
+	TrialFailPenalty     int    `toml:"trialFailPenalty" json:"trialFailPenalty"`
+	LobbyPointValue      int    `toml:"lobbyPointValue" json:"lobbyPointValue"`
+	LobbyWinStreakBonus  int    `toml:"lobbyWinStreakBonus" json:"lobbyWinStreakBonus"`
+	LobbyRoundPointValue int    `toml:"lobbyRoundPointValue" json:"lobbyRoundPointValue"`
+	LobbyWinStreakLimit  int    `toml:"lobbyWinStreakLimit" json:"lobbyWinStreakLimit"`
+	LobbyRoundCells      int    `toml:"lobbyRoundCells" json:"lobbyRoundCells"`
+	Muted                bool   `toml:"muted" json:"muted"`
 }
 
 type WidgetsCfg struct {
