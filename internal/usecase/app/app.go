@@ -99,7 +99,7 @@ func (a *App) OpenImportImage() (string, error) {
 		Filters: []runtime.FileFilter{
 			{
 				DisplayName: "Images",
-				Pattern:     "*.png; *.jpg; *.jpeg; *.webp; *.gif; *.bmp",
+				Pattern:     "*.png; *.jpg; *.jpeg; *.webp; *.gif; *.bmp; *.svg; *.avif; *.webm",
 			},
 		},
 	})

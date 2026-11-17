@@ -481,6 +481,7 @@ var En = Ui{
 		CropTitle:         "Crop image",
 		EditImageTitle:    "Edit image",
 		CropZoomLabel:     "Zoom",
+		CropFrameLabel:    "Frame",
 		CropHint:          "Drag the image to move it. Use the slider to zoom.",
 		CropApplyButton:   "Apply",
 		CropCancelButton:  "Back",

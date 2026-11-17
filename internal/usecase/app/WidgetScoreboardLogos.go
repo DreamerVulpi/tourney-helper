@@ -226,9 +226,16 @@ func logoExtension(data []byte, sourceName string) (string, error) {
 		return ".bmp", nil
 	case strings.HasPrefix(ct, "image/webp"):
 		return ".webp", nil
+	case strings.HasPrefix(ct, "image/svg+xml"):
+		return ".svg", nil
+	case strings.HasPrefix(ct, "image/avif"):
+		return ".avif", nil
 	}
 
 	ext := strings.ToLower(filepath.Ext(sourceName))
+	if ext == ".svg" || ext == ".avif" {
+		return ext, nil
+	}
 	if widgetlogos.IsImageName(ext) {
 		return ext, nil
 	}

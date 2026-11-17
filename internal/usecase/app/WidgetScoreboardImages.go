@@ -1,11 +1,14 @@
 package application
 
 import (
+	"bytes"
 	"encoding/base64"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -29,7 +32,7 @@ func (a *App) LoadImageDataURL(source string) (string, error) {
 		return "", err
 	}
 
-	if strings.HasPrefix(source, "data:image/") {
+	if strings.HasPrefix(source, "data:image/") || strings.HasPrefix(source, "data:video/webm") {
 		return source, nil
 	}
 
@@ -70,7 +73,7 @@ func (a *App) LoadImageDataURL(source string) (string, error) {
 		return "", err
 	}
 
-	return imageDataURL(data)
+	return mediaDataURL(data, source)
 }
 
 // SaveLogoImage saves a cropped image from the editor as a logo.
@@ -128,11 +131,48 @@ func decodeImageDataURL(dataURL string) ([]byte, error) {
 	return data, nil
 }
 
-func imageDataURL(data []byte) (string, error) {
+func mediaDataURL(data []byte, source string) (string, error) {
 	contentType := http.DetectContentType(data)
-	if !strings.HasPrefix(contentType, "image/") {
-		return "", fmt.Errorf("unsupported image type: %s", contentType)
+
+	switch sourceExtension(source) {
+	case ".svg":
+		if !strings.HasPrefix(contentType, "image/") {
+			contentType = "image/svg+xml"
+		}
+	case ".avif":
+		if !strings.HasPrefix(contentType, "image/") {
+			contentType = "image/avif"
+		}
+	case ".webm":
+		if contentType == "application/octet-stream" {
+			contentType = "video/webm"
+		}
+	}
+
+	trimmed := bytes.TrimSpace(data)
+	if bytes.HasPrefix(trimmed, []byte("<svg")) ||
+		(bytes.HasPrefix(trimmed, []byte("<?xml")) && bytes.Contains(trimmed, []byte("<svg"))) {
+		contentType = "image/svg+xml"
+	}
+	if len(data) >= 12 && string(data[4:8]) == "ftyp" {
+		brand := string(data[8:12])
+		if brand == "avif" || brand == "avis" {
+			contentType = "image/avif"
+		}
+	}
+
+	if !strings.HasPrefix(contentType, "image/") && contentType != "video/webm" {
+		return "", fmt.Errorf("unsupported image or video type: %s", contentType)
 	}
 
 	return "data:" + contentType + ";base64," + base64.StdEncoding.EncodeToString(data), nil
+}
+
+func sourceExtension(source string) string {
+	if strings.HasPrefix(source, "http://") || strings.HasPrefix(source, "https://") {
+		if parsed, err := url.Parse(source); err == nil {
+			return strings.ToLower(filepath.Ext(parsed.Path))
+		}
+	}
+	return strings.ToLower(filepath.Ext(source))
 }

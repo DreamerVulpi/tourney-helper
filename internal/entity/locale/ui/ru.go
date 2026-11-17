@@ -519,6 +519,7 @@ var Ru = Ui{
 		CropTitle:         "Кадрирование",
 		EditImageTitle:    "Изменить изображение",
 		CropZoomLabel:     "Масштаб",
+		CropFrameLabel:    "Кадр",
 		CropHint:          "Перетащите изображение для перемещения. Используйте ползунок для масштаба.",
 		CropApplyButton:   "Применить",
 		CropCancelButton:  "Назад",

@@ -215,9 +215,12 @@
             color: var(--sb-team-tag-color, #6fb3ff);
         }
 
-        .side-content .name,
-        .side-content .team-tag {
-            align-self: baseline;
+        .text-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1 1 auto;
+            min-width: 0;
         }
 
         .score {
@@ -321,8 +324,10 @@
                 <div class="side-content">
                     <div class="flag hidden" id="p1-flag"><img id="p1-flag-img" alt=""></div>
                     <div class="logo hidden" id="p1-logo"><img id="p1-logo-img" alt=""></div>
-                    <div class="team-tag" id="p1-team-tag">{{ .Scoreboard.P1.TeamTag }}</div>
-                    <div class="name" id="p1-name">{{ .Scoreboard.P1.Name }}</div>
+                    <div class="text-group">
+                        <div class="team-tag" id="p1-team-tag">{{ .Scoreboard.P1.TeamTag }}</div>
+                        <div class="name" id="p1-name">{{ .Scoreboard.P1.Name }}</div>
+                    </div>
                     <div class="reset-icon hidden" id="p1-reset">
                         <span class="reset-icon-mask" id="p1-reset-mask"></span>
                         <img id="p1-reset-img" alt="">
@@ -343,8 +348,10 @@
                         <span class="reset-icon-mask" id="p2-reset-mask"></span>
                         <img id="p2-reset-img" alt="">
                     </div>
-                    <div class="name" id="p2-name">{{ .Scoreboard.P2.Name }}</div>
-                    <div class="team-tag" id="p2-team-tag">{{ .Scoreboard.P2.TeamTag }}</div>
+                    <div class="text-group">
+                        <div class="name" id="p2-name">{{ .Scoreboard.P2.Name }}</div>
+                        <div class="team-tag" id="p2-team-tag">{{ .Scoreboard.P2.TeamTag }}</div>
+                    </div>
                     <div class="flag hidden" id="p2-flag"><img id="p2-flag-img" alt=""></div>
                     <div class="logo hidden" id="p2-logo"><img id="p2-logo-img" alt=""></div>
                 </div>

@@ -22,10 +22,13 @@ const ImageCropModal = ({
   const canvasRef = useRef(null);
   const dragRef = useRef(null);
 
-  const [image, setImage] = useState(null);
+  const [source, setSource] = useState(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [videoDuration, setVideoDuration] = useState(0);
+  const [videoTime, setVideoTime] = useState(0);
+  const [frameVersion, setFrameVersion] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -33,20 +36,101 @@ const ImageCropModal = ({
     if (!isOpen) return;
     setZoom(1);
     setPan({ x: 0, y: 0 });
+    setVideoDuration(0);
+    setVideoTime(0);
+    setFrameVersion(0);
     setSaving(false);
     setError("");
-    setImage(null);
+    setSource(null);
   }, [isOpen, imageSrc]);
 
   useEffect(() => {
     if (!isOpen || !imageSrc) return;
 
+    let cancelled = false;
+
+    if (imageSrc.startsWith("data:video/")) {
+      const video = document.createElement("video");
+      video.src = imageSrc;
+      video.muted = true;
+      video.playsInline = true;
+      video.preload = "auto";
+      video.style.position = "fixed";
+      video.style.width = "1px";
+      video.style.height = "1px";
+      video.style.opacity = "0";
+      video.style.pointerEvents = "none";
+      document.body.appendChild(video);
+
+      const markReady = () => {
+        if (cancelled || !video.videoWidth || !video.videoHeight) return;
+        setSource({
+          el: video,
+          width: video.videoWidth,
+          height: video.videoHeight,
+          isVideo: true,
+        });
+        setVideoDuration(Number(video.duration) || 0);
+        setFrameVersion((value) => value + 1);
+      };
+
+      video.onloadeddata = markReady;
+      video.onloadedmetadata = () => {
+        if (cancelled) return;
+        setVideoDuration(Number(video.duration) || 0);
+        markReady();
+        try {
+          video.currentTime = 0;
+        } catch {
+          // ignore
+        }
+      };
+      video.onseeked = () => {
+        if (cancelled) return;
+        setVideoTime(Number(video.currentTime) || 0);
+        markReady();
+        setFrameVersion((value) => value + 1);
+      };
+      video.onerror = () => {
+        if (!cancelled) setError("Unable to load the video");
+      };
+      video.load();
+
+      return () => {
+        cancelled = true;
+        video.onloadeddata = null;
+        video.onloadedmetadata = null;
+        video.onseeked = null;
+        video.onerror = null;
+        video.pause();
+        video.removeAttribute("src");
+        try {
+          video.load();
+        } catch {
+          // ignore
+        }
+        video.remove();
+      };
+    }
+
     const img = new Image();
-    img.onload = () => setImage(img);
-    img.onerror = () => setError("Unable to load the image");
+    img.onload = () => {
+      if (!cancelled) {
+        setSource({
+          el: img,
+          width: img.naturalWidth || 300,
+          height: img.naturalHeight || 150,
+          isVideo: false,
+        });
+      }
+    };
+    img.onerror = () => {
+      if (!cancelled) setError("Unable to load the image");
+    };
     img.src = imageSrc;
 
     return () => {
+      cancelled = true;
       img.onload = null;
       img.onerror = null;
     };
@@ -69,15 +153,15 @@ const ImageCropModal = ({
   }, [isOpen, aspectRatio]);
 
   const geometry = useMemo(() => {
-    if (!image || size.width <= 0 || size.height <= 0) return null;
+    if (!source || size.width <= 0 || size.height <= 0) return null;
 
     const baseScale = Math.max(
-      size.width / image.naturalWidth,
-      size.height / image.naturalHeight,
+      size.width / source.width,
+      size.height / source.height,
     );
     const scale = baseScale * zoom;
-    const displayWidth = image.naturalWidth * scale;
-    const displayHeight = image.naturalHeight * scale;
+    const displayWidth = source.width * scale;
+    const displayHeight = source.height * scale;
     const maxPanX = Math.abs(displayWidth - size.width) / 2;
     const maxPanY = Math.abs(displayHeight - size.height) / 2;
     const panX = clamp(pan.x, -maxPanX, maxPanX);
@@ -94,11 +178,11 @@ const ImageCropModal = ({
       maxPanX,
       maxPanY,
     };
-  }, [image, size, zoom, pan]);
+  }, [source, size, zoom, pan]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !image || !geometry || size.width <= 0 || size.height <= 0) {
+    if (!canvas || !source || !geometry || size.width <= 0 || size.height <= 0) {
       return;
     }
 
@@ -112,13 +196,13 @@ const ImageCropModal = ({
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, size.width, size.height);
     ctx.drawImage(
-      image,
+      source.el,
       geometry.left,
       geometry.top,
       geometry.displayWidth,
       geometry.displayHeight,
     );
-  }, [image, geometry, size]);
+  }, [source, geometry, size, frameVersion]);
 
   const handlePointerDown = useCallback(
     (event) => {
@@ -156,8 +240,24 @@ const ImageCropModal = ({
     }
   }, []);
 
+  const handleVideoTimeChange = useCallback(
+    (value) => {
+      const time = parseFloat(value);
+      if (!Number.isFinite(time)) return;
+      setVideoTime(time);
+      if (source?.isVideo && source.el) {
+        try {
+          source.el.currentTime = time;
+        } catch {
+          // ignore
+        }
+      }
+    },
+    [source],
+  );
+
   const handleApply = useCallback(async () => {
-    if (!image || !geometry || saving) return;
+    if (!source || !geometry || saving) return;
 
     setSaving(true);
     setError("");
@@ -174,7 +274,7 @@ const ImageCropModal = ({
       const scaleY = canvas.height / size.height;
 
       ctx.drawImage(
-        image,
+        source.el,
         geometry.left * scaleX,
         geometry.top * scaleY,
         geometry.displayWidth * scaleX,
@@ -188,7 +288,7 @@ const ImageCropModal = ({
     } finally {
       setSaving(false);
     }
-  }, [image, geometry, size, outputWidth, outputHeight, onApply, saving]);
+  }, [source, geometry, size, outputWidth, outputHeight, onApply, saving]);
 
   if (!isOpen) return null;
 
@@ -207,9 +307,9 @@ const ImageCropModal = ({
       <button
         type="button"
         onClick={handleApply}
-        disabled={!image || saving}
+        disabled={!source || saving}
         className={`flex-1 h-[48px] rounded-xl font-black uppercase italic tracking-wider text-[11px] text-white bg-blue-600 hover:bg-blue-500 ${
-          !image || saving ? "opacity-50 cursor-not-allowed" : ""
+          !source || saving ? "opacity-50 cursor-not-allowed" : ""
         }`}
       >
         {saving ? "..." : locale.CropApplyButton}
@@ -245,6 +345,26 @@ const ImageCropModal = ({
           />
         </div>
 
+        {source?.isVideo && (
+          <div className="flex flex-col gap-1">
+            <span className={`text-[10px] font-black uppercase italic px-1 ${themeClasses.label}`}>
+              {locale.CropFrameLabel}
+            </span>
+            <Field
+              variant="range"
+              solid
+              min={0}
+              max={Math.max(0.01, videoDuration)}
+              step={0.01}
+              value={Math.min(videoTime, Math.max(0.01, videoDuration))}
+              onChange={handleVideoTimeChange}
+              resetValue={0}
+              formatValue={(value) => `${parseFloat(value).toFixed(2)}s`}
+              themeClasses={themeClasses}
+            />
+          </div>
+        )}
+
         <div className="flex flex-col gap-1">
           <span className={`text-[10px] font-black uppercase italic px-1 ${themeClasses.label}`}>
             {locale.CropZoomLabel}
@@ -263,9 +383,7 @@ const ImageCropModal = ({
           />
         </div>
 
-        <p className="text-[10px] leading-relaxed opacity-50">
-          {locale.CropHint}
-        </p>
+        <p className="text-[10px] leading-relaxed opacity-50">{locale.CropHint}</p>
 
         {error && (
           <div className="text-xs font-bold text-red-500 break-words">

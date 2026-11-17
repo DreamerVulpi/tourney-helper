@@ -171,6 +171,10 @@ func logoContentType(name string) string {
 		return "image/gif"
 	case ".bmp":
 		return "image/bmp"
+	case ".svg":
+		return "image/svg+xml"
+	case ".avif":
+		return "image/avif"
 	default:
 		return "application/octet-stream"
 	}

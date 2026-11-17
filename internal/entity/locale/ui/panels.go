@@ -261,6 +261,7 @@ type WidgetScoreboardPanel struct {
 	CropTitle         string
 	EditImageTitle    string
 	CropZoomLabel     string
+	CropFrameLabel    string
 	CropHint          string
 	CropApplyButton   string
 	CropCancelButton  string
