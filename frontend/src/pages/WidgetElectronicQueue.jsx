@@ -85,7 +85,7 @@ const ToolbarButton = ({ icon, label, onClick, className = "" }) => (
   <button
     type="button"
     onClick={onClick}
-    className={`flex shrink-0 items-center justify-center gap-2 h-11 px-4 rounded-xl
+    className={`flex shrink-0 items-center justify-center gap-2 min-h-11 px-4 rounded-xl
       text-[10px] font-black uppercase italic tracking-wider whitespace-nowrap
       transition-colors ${className}`}
   >
@@ -592,6 +592,8 @@ const WidgetElectronicQueue = ({
   const [entrySaving, setEntrySaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [clearTarget, setClearTarget] = useState(null);
+  const [clearLoading, setClearLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [errorOpen, setErrorOpen] = useState(false);
 
@@ -1027,6 +1029,117 @@ const WidgetElectronicQueue = ({
     },
     [loadEntries, loadLobbyData, mode, showError],
   );
+
+  const handleImportParticipants = useCallback(
+    async (participants) => {
+      const names = (Array.isArray(participants) ? participants : [])
+        .map((name) => String(name ?? "").trim())
+        .filter(Boolean);
+
+      if (names.length === 0) return;
+
+      if (mode === "matchmaking") {
+        const existing = (lobbyData.players || []).length;
+        if (existing + names.length > 18) {
+          throw new Error(locale.LobbyQueueFullError);
+        }
+
+        for (const name of names) {
+          await AddElectronicQueueLobbyPlayer({
+            id: 0,
+            tag: "",
+            name,
+            status: "waiting",
+          });
+        }
+
+        await loadLobbyData();
+        return;
+      }
+
+      if (mode === "trial") {
+        for (const name of names) {
+          await AddElectronicQueueEntry("trial", {
+            tableId: "",
+            matchId: "",
+            startAt: "",
+            format: "FT2",
+            teamTag1: "",
+            participantName1: name,
+            teamTag2: "",
+            participantName2: "",
+            status: "waiting",
+            result1: "0",
+            result2: "0",
+            trialFlags: Array(5).fill(0),
+          });
+        }
+
+        await loadEntries();
+      }
+    },
+    [
+      mode,
+      lobbyData.players,
+      loadLobbyData,
+      loadEntries,
+      locale.LobbyQueueFullError,
+    ],
+  );
+
+  const handleClearList = useCallback(async () => {
+    if (!clearTarget || clearLoading) return;
+
+    setClearLoading(true);
+    try {
+      if (clearTarget === "lobbyQueue") {
+        const waiting = (lobbyData.players || []).filter(
+          (player) => player.status !== "in_progress",
+        );
+        for (const player of waiting) {
+          await DeleteElectronicQueueLobbyPlayer(player.id);
+        }
+        await loadLobbyData();
+      } else if (clearTarget === "trialParticipants") {
+        const list = [...entries];
+        for (const entry of list) {
+          await DeleteElectronicQueueEntry("trial", entry.id);
+        }
+        setTrialRanked(false);
+        await loadEntries();
+      } else if (clearTarget === "trialDefinitions") {
+        const list = [...trialDefinitions];
+        for (const definition of list) {
+          await DeleteElectronicQueueTrialDefinition(definition.id);
+        }
+        await loadTrialDefinitions();
+      } else if (clearTarget === "modeQueue") {
+        const list = [...entries];
+        for (const entry of list) {
+          await DeleteElectronicQueueEntry(mode, entry.id);
+        }
+        setTrialRanked(false);
+        await loadEntries();
+      }
+
+      setClearTarget(null);
+    } catch (err) {
+      showError(err?.message ?? err);
+    } finally {
+      setClearLoading(false);
+    }
+  }, [
+    clearTarget,
+    clearLoading,
+    mode,
+    lobbyData.players,
+    entries,
+    trialDefinitions,
+    loadLobbyData,
+    loadEntries,
+    loadTrialDefinitions,
+    showError,
+  ]);
 
   const handleDeleteEntry = useCallback(async () => {
     if (!deleteTarget?.id) return;
@@ -2405,39 +2518,40 @@ const WidgetElectronicQueue = ({
     [handleDeleteTrialDefinition, locale],
   );
 
-  const trialResultColumns = useMemo(
-    () => [
-      {
-        key: "place",
-        size: 0.6,
-        header: locale.PlaceLabel,
-        thClassName: "text-center",
-        tdClassName: "text-center font-black tabular-nums",
-        render: (row) => row.place,
-      },
-      {
-        key: "score",
-        size: 1.4,
-        header: locale.TotalPointsLabel,
-        thClassName: "text-center",
-        tdClassName: "text-center font-mono font-black tabular-nums",
-        render: (row) => row.score,
-      },
-      {
-        key: "participant",
-        size: 3,
-        header: locale.Participant,
-        render: (row) => (
-          <ParticipantLabel
-            tag={row.tag}
-            name={row.name}
-            theme={theme}
-          />
-        ),
-      },
-    ],
-    [locale, theme],
-  );
+  const trialResultColumns = useMemo(() => {
+    const place = {
+      key: "place",
+      size: 0.6,
+      header: locale.PlaceLabel,
+      thClassName: "text-center",
+      tdClassName: "text-center font-black tabular-nums",
+      render: (row) => row.place,
+    };
+    const score = {
+      key: "score",
+      size: 1.4,
+      header: locale.TotalPointsLabel,
+      thClassName: "text-center",
+      tdClassName: "text-center font-mono font-black tabular-nums",
+      render: (row) => row.score,
+    };
+    const participant = {
+      key: "participant",
+      size: 3,
+      header: locale.Participant,
+      render: (row) => (
+        <ParticipantLabel
+          tag={row.tag}
+          name={row.name}
+          theme={theme}
+        />
+      ),
+    };
+
+    return mode === "trial"
+      ? [place, participant, score]
+      : [place, score, participant];
+  }, [locale, mode, theme]);
 
   const emptyTableLocale = useMemo(
     () => ({
@@ -2605,11 +2719,39 @@ const WidgetElectronicQueue = ({
     );
   }, [locale.DeleteEntryMessage, deleteTarget]);
 
+  const clearModal = useMemo(() => {
+    if (clearTarget === "lobbyQueue") {
+      return {
+        title: locale.ClearLobbyQueueTitle,
+        message: locale.ClearLobbyQueueMessage,
+      };
+    }
+    if (clearTarget === "trialParticipants") {
+      return {
+        title: locale.ClearTrialParticipantsTitle,
+        message: locale.ClearTrialParticipantsMessage,
+      };
+    }
+    if (clearTarget === "trialDefinitions") {
+      return {
+        title: locale.ClearTrialDefinitionsTitle,
+        message: locale.ClearTrialDefinitionsMessage,
+      };
+    }
+    if (clearTarget === "modeQueue") {
+      return {
+        title: locale.ClearModeQueueTitle,
+        message: locale.ClearModeQueueMessage,
+      };
+    }
+    return null;
+  }, [clearTarget, locale]);
+
   return (
     <PanelTemplate themeClasses={themeClasses}>
       <div className="w-full flex-1 min-h-0 flex flex-col gap-4">
         {/* Toolbar */}
-        <div className="flex flex-col lg:flex-row lg:flex-nowrap items-center gap-2 w-full">
+        <div className="flex flex-col lg:flex-row lg:flex-nowrap items-stretch gap-2 w-full">
           <ToolbarButton
             icon={<Plus size={16} />}
             label={mode === "matchmaking" ? locale.AddPlayer : locale.AddField}
@@ -2636,7 +2778,7 @@ const WidgetElectronicQueue = ({
               onChange={(e) => setSearchQuery(e.target.value)}
               type="text"
               placeholder={locale.SearchLabel}
-              className={`w-full pl-12 pr-6 h-11 rounded-xl border text-[12px] font-bold outline-none focus:ring-2 focus:ring-blue-600/20 ${
+              className={`w-full pl-12 pr-6 h-full min-h-11 rounded-xl border text-[12px] font-bold outline-none focus:ring-2 focus:ring-blue-600/20 ${
                 theme === "dark"
                   ? "bg-black/40 border-white/10 text-white"
                   : "bg-white border-slate-200"
@@ -2689,14 +2831,14 @@ const WidgetElectronicQueue = ({
               <div
                 className={`${
                   theme === "dark" ? "bg-[#111]" : "bg-slate-100"
-                } border-b border-white/5 overflow-hidden shrink-0`}
+                } border-b border-white/5 overflow-hidden shrink-0 pr-[6px]`}
               >
                 <table className="w-full text-left text-[11px] table-fixed">
                   <TableHeader columns={trialResultColumns} theme={theme} />
                 </table>
               </div>
 
-              <div className="flex-1 min-h-0 overflow-auto custom-scrollbar pb-16">
+              <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar [scrollbar-gutter:stable] pb-16">
                 <table className="w-full text-left text-[11px] table-fixed border-collapse">
                   <TableBody
                     players={summaryRows}
@@ -2785,6 +2927,15 @@ const WidgetElectronicQueue = ({
                   <span className="text-sm font-black uppercase italic tracking-wider">
                     {locale.WaitingQueueTitle}
                   </span>
+                  <button
+                    type="button"
+                    onClick={() => setClearTarget("lobbyQueue")}
+                    disabled={lobbyQueueAll.length === 0}
+                    className="flex h-8 items-center gap-2 whitespace-nowrap rounded-lg border border-red-500/30 bg-red-600/10 px-3 text-[10px] font-black uppercase italic text-red-500 transition-colors hover:bg-red-600 hover:text-white disabled:opacity-40"
+                  >
+                    <Trash2 size={14} />
+                    {locale.ClearQueue}
+                  </button>
                 </div>
 
                 <div className="flex flex-1 min-h-0 gap-2">
@@ -2809,7 +2960,7 @@ const WidgetElectronicQueue = ({
                       <div
                         className={`flex-1 min-h-0 ${
                           group.length > 0
-                            ? "overflow-auto custom-scrollbar [scrollbar-gutter:stable]"
+                            ? "overflow-y-auto overflow-x-hidden custom-scrollbar [scrollbar-gutter:stable]"
                             : "overflow-hidden"
                         }`}
                       >
@@ -2859,17 +3010,26 @@ const WidgetElectronicQueue = ({
                   <span className="text-sm font-black uppercase italic tracking-wider">
                     {locale.TrialParticipantsTitle}
                   </span>
+                  <button
+                    type="button"
+                    onClick={() => setClearTarget("trialParticipants")}
+                    disabled={entries.length === 0}
+                    className="flex h-8 items-center gap-2 whitespace-nowrap rounded-lg border border-red-500/30 bg-red-600/10 px-3 text-[10px] font-black uppercase italic text-red-500 transition-colors hover:bg-red-600 hover:text-white disabled:opacity-40"
+                  >
+                    <Trash2 size={14} />
+                    {locale.ClearList}
+                  </button>
                 </div>
                 <div
                   className={`${
                     theme === "dark" ? "bg-[#111]" : "bg-slate-100"
-                  } border-b border-white/5 overflow-hidden shrink-0`}
+                  } border-b border-white/5 overflow-hidden shrink-0 pr-[6px]`}
                 >
                   <table className="w-full text-left text-[11px] table-fixed">
                     <TableHeader columns={columns} theme={theme} />
                   </table>
                 </div>
-                <div className="flex-1 min-h-0 overflow-auto custom-scrollbar">
+                <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar [scrollbar-gutter:stable]">
                   <table className="w-full text-left text-[11px] table-fixed border-collapse">
                     <TableBody
                       players={filteredEntries}
@@ -2887,26 +3047,37 @@ const WidgetElectronicQueue = ({
                   <span className="text-sm font-black uppercase italic tracking-wider">
                     {locale.TrialDefinitionsTitle}
                   </span>
-                  {trialDefinitions.length < 5 && (
+                  <div className="flex items-center gap-2">
+                    {trialDefinitions.length < 5 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setTrialDefinitionModal({
+                            open: true,
+                            definition: null,
+                          })
+                        }
+                        className={`flex h-8 items-center gap-2 whitespace-nowrap rounded-lg border px-3 text-[10px] font-black uppercase italic transition-colors ${themeClasses.field}`}
+                      >
+                        <Plus size={14} />
+                        {locale.TrialDefinitionAdd}
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={() =>
-                        setTrialDefinitionModal({
-                          open: true,
-                          definition: null,
-                        })
-                      }
-                      className={`flex h-8 items-center gap-2 whitespace-nowrap rounded-lg border px-3 text-[10px] font-black uppercase italic transition-colors ${themeClasses.field}`}
+                      onClick={() => setClearTarget("trialDefinitions")}
+                      disabled={trialDefinitions.length === 0}
+                      className="flex h-8 items-center gap-2 whitespace-nowrap rounded-lg border border-red-500/30 bg-red-600/10 px-3 text-[10px] font-black uppercase italic text-red-500 transition-colors hover:bg-red-600 hover:text-white disabled:opacity-40"
                     >
-                      <Plus size={14} />
-                      {locale.TrialDefinitionAdd}
+                      <Trash2 size={14} />
+                      {locale.ClearList}
                     </button>
-                  )}
+                  </div>
                 </div>
                 <div
                   className={`${
                     theme === "dark" ? "bg-[#111]" : "bg-slate-100"
-                  } border-b border-white/5 overflow-hidden shrink-0`}
+                  } border-b border-white/5 overflow-hidden shrink-0 pr-[6px]`}
                 >
                   <table className="w-full text-left text-[11px] table-fixed">
                     <TableHeader
@@ -2915,7 +3086,7 @@ const WidgetElectronicQueue = ({
                     />
                   </table>
                 </div>
-                <div className="flex-1 min-h-0 overflow-auto custom-scrollbar">
+                <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar [scrollbar-gutter:stable]">
                   <table className="w-full text-left text-[11px] table-fixed border-collapse">
                     <TableBody
                       players={trialDefinitions}
@@ -2929,11 +3100,30 @@ const WidgetElectronicQueue = ({
             </div>
           ) : (
             <>
+              <div className="flex shrink-0 items-center justify-between gap-2 py-1">
+                <span className="text-sm font-black uppercase italic tracking-wider">
+                  {mode === "online"
+                    ? locale.OnlineQueueTitle
+                    : mode === "offline"
+                      ? locale.OfflineQueueTitle
+                      : locale.DuelsQueueTitle}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setClearTarget("modeQueue")}
+                  disabled={entries.length === 0}
+                  className="flex h-8 items-center gap-2 whitespace-nowrap rounded-lg border border-red-500/30 bg-red-600/10 px-3 text-[10px] font-black uppercase italic text-red-500 transition-colors hover:bg-red-600 hover:text-white disabled:opacity-40"
+                >
+                  <Trash2 size={14} />
+                  {locale.ClearQueue}
+                </button>
+              </div>
+
               {/* Header table */}
               <div
                 className={`${
                   theme === "dark" ? "bg-[#111]" : "bg-slate-100"
-                } border-b border-white/5 overflow-hidden shrink-0`}
+                } border-b border-white/5 overflow-hidden shrink-0 pr-[6px]`}
               >
                 <table className="w-full text-left text-[11px] table-fixed">
                   <TableHeader columns={columns} theme={theme} />
@@ -2942,7 +3132,7 @@ const WidgetElectronicQueue = ({
 
               {/* Body table */}
               <div
-                className={`flex-1 min-h-0 overflow-auto custom-scrollbar ${
+                className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar [scrollbar-gutter:stable] ${
                   filteredEntries.length > 0 ? "pb-16" : ""
                 }`}
               >
@@ -3142,6 +3332,7 @@ const WidgetElectronicQueue = ({
         themeClasses={themeClasses}
         mode={mode}
         trialDefinitions={trialDefinitions}
+        onImportParticipants={handleImportParticipants}
       />
 
       <ElectronicQueueModeSettingsModal
@@ -3223,6 +3414,22 @@ const WidgetElectronicQueue = ({
         title={locale.DeleteLobbyPlayerTitle}
         message={lobbyDeleteMessage}
         confirmLabel={locale.DeleteEntryConfirm}
+        icon={Trash2}
+        iconColor="red"
+        iconColorClass="text-red-500"
+        danger
+        theme={theme}
+        themeClasses={themeClasses}
+      />
+
+      <ConfirmModal
+        isOpen={!!clearTarget}
+        onClose={() => setClearTarget(null)}
+        onConfirm={handleClearList}
+        loading={clearLoading}
+        title={clearModal?.title}
+        message={clearModal?.message ?? ""}
+        confirmLabel={locale.ClearConfirm}
         icon={Trash2}
         iconColor="red"
         iconColorClass="text-red-500"

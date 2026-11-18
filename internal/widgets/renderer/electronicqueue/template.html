@@ -622,7 +622,7 @@
                 noCurrentMatch: 'Нет активного матча',
                 noQueue: 'Очередь ожидания пуста',
                 afk: 'АФК',
-                queuePoints: 'Количество баллов',
+                queuePoints: 'Кол-во баллов',
                 queueIndex: '№',
                 place: 'Место',
                 totalPoints: 'Итоговое кол-во баллов',
@@ -1575,11 +1575,18 @@
         head.textContent = '';
         body.textContent = '';
 
-        const columns = [
-            { key: 'place', label: texts.headers.place },
-            { key: 'score', label: texts.headers.totalPoints },
-            { key: 'participant', label: texts.headers.trialParticipant },
-        ];
+        const columns =
+            mode === 'trial'
+                ? [
+                      { key: 'place', label: texts.headers.place },
+                      { key: 'participant', label: texts.headers.trialParticipant },
+                      { key: 'score', label: texts.headers.totalPoints },
+                  ]
+                : [
+                      { key: 'place', label: texts.headers.place },
+                      { key: 'score', label: texts.headers.totalPoints },
+                      { key: 'participant', label: texts.headers.trialParticipant },
+                  ];
 
         columns.forEach(function (column) {
             const th = document.createElement('th');
@@ -1641,9 +1648,8 @@
 
         rows.forEach(function (item, index) {
             const row = document.createElement('tr');
-            row.appendChild(cell(String(index + 1)));
-            row.appendChild(cell(String(item.score)));
-
+            const placeTd = cell(String(index + 1));
+            const scoreTd = cell(String(item.score));
             const participantTd = document.createElement('td');
             participantTd.className = 'eq-col-participants';
             const participant = makeParticipant(
@@ -1654,7 +1660,16 @@
             );
             if (participant) participantTd.appendChild(participant);
             else participantTd.textContent = texts.empty;
-            row.appendChild(participantTd);
+
+            columns.forEach(function (column) {
+                if (column.key === 'place') {
+                    row.appendChild(placeTd);
+                } else if (column.key === 'score') {
+                    row.appendChild(scoreTd);
+                } else if (column.key === 'participant') {
+                    row.appendChild(participantTd);
+                }
+            });
 
             body.appendChild(row);
         });

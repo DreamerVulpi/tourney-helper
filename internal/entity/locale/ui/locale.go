@@ -318,6 +318,8 @@ type MultiSelectClient struct {
 	ChooseClient        string
 	DeliveryMethodLabel string
 	TourneyLabel        string
+	DeliveryMethodHint  HelpQA
+	TourneyHint         HelpQA
 }
 
 type AuthorizeStatePlatform struct {
@@ -403,6 +405,16 @@ type HelpPageWidgetScoreboard struct {
 	Slots      HelpQA
 }
 
+type HelpPageWidgetElectronicQueue struct {
+	HowIsWorks     HelpQA
+	GeneralActions HelpQA
+	Online         HelpQA
+	Offline        HelpQA
+	Duels          HelpQA
+	Lobby          HelpQA
+	Trial          HelpQA
+}
+
 type HelpPageIntegrations struct {
 	HowIsWorks           HelpQA
 	WhatIsThis           HelpQA
@@ -429,13 +441,14 @@ type HelpPageDatabase struct {
 }
 
 type HelpModal struct {
-	Label                      string
-	Title                      string
-	CloseButtonLabel           string
-	HelpPageNotificationSystem HelpPageNotificationSystem
-	HelpPageDatabase           HelpPageDatabase
-	HelpPageWidgetBracket      HelpPageWidgetBracket
-	HelpPageWidgetScoreboard   HelpPageWidgetScoreboard
-	HelpPageIntegrations       HelpPageIntegrations
-	HelpPageProfiles           HelpPageProfiles
+	Label                         string
+	Title                         string
+	CloseButtonLabel              string
+	HelpPageNotificationSystem    HelpPageNotificationSystem
+	HelpPageDatabase              HelpPageDatabase
+	HelpPageWidgetBracket         HelpPageWidgetBracket
+	HelpPageWidgetScoreboard      HelpPageWidgetScoreboard
+	HelpPageWidgetElectronicQueue HelpPageWidgetElectronicQueue
+	HelpPageIntegrations          HelpPageIntegrations
+	HelpPageProfiles              HelpPageProfiles
 }

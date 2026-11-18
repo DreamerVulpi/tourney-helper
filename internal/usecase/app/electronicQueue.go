@@ -2,6 +2,7 @@ package application
 
 import (
 	"context"
+	"encoding/csv"
 	"fmt"
 	"os"
 	"os/exec"
@@ -372,6 +373,33 @@ func (a *App) electronicQueueResultsDir() string {
 	return config.GetAbsPath(filepath.Join("widgets", "electronicqueue", "results"))
 }
 
+func electronicQueueResultPaths(txtPath, csvPath string) string {
+	return txtPath + "\n" + csvPath
+}
+
+func writeElectronicQueueCSV(path string, header []string, rows [][]string) error {
+	file, err := os.Create(path)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+
+	if _, err := file.Write([]byte{0xEF, 0xBB, 0xBF}); err != nil {
+		return err
+	}
+
+	writer := csv.NewWriter(file)
+	writer.UseCRLF = true
+	if err := writer.Write(header); err != nil {
+		return err
+	}
+	if err := writer.WriteAll(rows); err != nil {
+		return err
+	}
+	writer.Flush()
+	return writer.Error()
+}
+
 // ExportElectronicQueueResults writes the trial ranking to a text file.
 func (a *App) ExportElectronicQueueResults(lang string) (string, error) {
 	if a.Db == nil {
@@ -443,8 +471,26 @@ func (a *App) ExportElectronicQueueResults(lang string) (string, error) {
 		return "", fmt.Errorf("write results file: %w", err)
 	}
 
-	logger.Log(entityLogger.Success, "Electronic queue trial results exported to "+path)
-	return path, nil
+	csvHeader := []string{"№", "Кол-во баллов", "Участник/и"}
+	if strings.EqualFold(strings.TrimSpace(lang), "EN") {
+		csvHeader = []string{"№", "Points", "Participant(s)"}
+	}
+	csvRows := make([][]string, 0, len(scored))
+	for index, item := range scored {
+		csvRows = append(csvRows, []string{
+			strconv.Itoa(index + 1),
+			strconv.Itoa(item.score),
+			electronicQueueTrialParticipant(item.entry),
+		})
+	}
+	csvPath := strings.TrimSuffix(path, ".txt") + ".csv"
+	if err := writeElectronicQueueCSV(csvPath, csvHeader, csvRows); err != nil {
+		logger.Log(entityLogger.Error, err.Error())
+		return "", fmt.Errorf("write results csv file: %w", err)
+	}
+
+	logger.Log(entityLogger.Success, "Electronic queue trial results exported to "+path+" and "+csvPath)
+	return path + "\n" + csvPath, nil
 }
 
 // ExportElectronicQueueLobbyResults writes the lobby ranking to a text file.
@@ -581,8 +627,26 @@ func (a *App) ExportElectronicQueueLobbyResults(pointValue, winStreakBonus int, 
 		return "", fmt.Errorf("write results file: %w", err)
 	}
 
-	logger.Log(entityLogger.Success, "Electronic queue lobby results exported to "+path)
-	return path, nil
+	csvHeader := []string{"№", "Итоговое кол-во баллов", "Участник"}
+	if strings.EqualFold(strings.TrimSpace(lang), "EN") {
+		csvHeader = []string{"№", "Total points", "Participant"}
+	}
+	csvRows := make([][]string, 0, len(rows))
+	for index, row := range rows {
+		csvRows = append(csvRows, []string{
+			strconv.Itoa(index + 1),
+			strconv.Itoa(row.score),
+			formatParticipantLabel(row.tag, row.name),
+		})
+	}
+	csvPath := strings.TrimSuffix(path, ".txt") + ".csv"
+	if err := writeElectronicQueueCSV(csvPath, csvHeader, csvRows); err != nil {
+		logger.Log(entityLogger.Error, err.Error())
+		return "", fmt.Errorf("write results csv file: %w", err)
+	}
+
+	logger.Log(entityLogger.Success, "Electronic queue lobby results exported to "+path+" and "+csvPath)
+	return electronicQueueResultPaths(path, csvPath), nil
 }
 
 func parseElectronicQueueResult(value string) int {
@@ -655,8 +719,26 @@ func (a *App) ExportElectronicQueueMatchmakingResults(lang string) (string, erro
 		return "", fmt.Errorf("write results file: %w", err)
 	}
 
-	logger.Log(entityLogger.Success, "Electronic queue lobby results exported to "+path)
-	return path, nil
+	csvHeader := []string{"№", "Итоговое кол-во баллов", "Участник"}
+	if strings.EqualFold(strings.TrimSpace(lang), "EN") {
+		csvHeader = []string{"№", "Total points", "Participant"}
+	}
+	csvRows := make([][]string, 0, len(players))
+	for index, player := range players {
+		csvRows = append(csvRows, []string{
+			strconv.Itoa(index + 1),
+			strconv.Itoa(player.Points),
+			formatParticipantLabel(player.Tag, player.Name),
+		})
+	}
+	csvPath := strings.TrimSuffix(path, ".txt") + ".csv"
+	if err := writeElectronicQueueCSV(csvPath, csvHeader, csvRows); err != nil {
+		logger.Log(entityLogger.Error, err.Error())
+		return "", fmt.Errorf("write results csv file: %w", err)
+	}
+
+	logger.Log(entityLogger.Success, "Electronic queue lobby results exported to "+path+" and "+csvPath)
+	return electronicQueueResultPaths(path, csvPath), nil
 }
 
 // OpenElectronicQueueResultsFolder opens the results directory in the file manager.

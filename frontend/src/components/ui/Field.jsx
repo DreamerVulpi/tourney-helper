@@ -16,6 +16,7 @@ function FieldBase({
   icon: Icon,
   iconHint,
   valueHint,
+  labelHint,
 
   variant = "input", // input | password | select | copy | button | textarea | mono | combobox
   type = "text",
@@ -392,25 +393,61 @@ function FieldBase({
       style={{ width }}
     >
       {label && (
-        <label
-          style={
-            isLeftLabel
-              ? { width: labelWidth }
-              : undefined
-          }
-          className={`
-            text-xs
-            font-black
-            uppercase
-            italic
-            px-1
-            shrink-0
-            ${themeClasses.label}
-            ${labelClassName}
-          `}
-        >
-          {label}
-        </label>
+        labelHint ? (
+          <span
+            className={
+              isLeftLabel
+                ? "inline-flex items-center gap-1 shrink-0"
+                : "inline-flex items-center gap-1"
+            }
+          >
+            <label
+              style={
+                isLeftLabel
+                  ? { width: labelWidth }
+                  : undefined
+              }
+              className={`
+                text-xs
+                font-black
+                uppercase
+                italic
+                px-1
+                shrink-0
+                ${themeClasses.label}
+                ${labelClassName}
+              `}
+            >
+              {label}
+            </label>
+
+            <HelpHint
+              hint={labelHint}
+              themeClasses={themeClasses}
+              className="ml-0"
+            />
+          </span>
+        ) : (
+          <label
+            style={
+              isLeftLabel
+                ? { width: labelWidth }
+                : undefined
+            }
+            className={`
+              text-xs
+              font-black
+              uppercase
+              italic
+              px-1
+              shrink-0
+              ${themeClasses.label}
+              ${labelClassName}
+            `}
+          >
+            {label}
+          </label>
+        )
       )}
 
       <div

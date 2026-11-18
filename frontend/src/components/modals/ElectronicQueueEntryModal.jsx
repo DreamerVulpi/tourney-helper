@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from "react";
-import { Check, Clock, Key, Minus, Monitor, Plus, Save, User, Users, X } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { Check, Clock, FileText, Key, Minus, Monitor, Plus, Save, User, UserSearch, Users, X } from "lucide-react";
 
 import { Modal } from "./Modal.jsx";
+import ElectronicQueueParticipantPickerModal from "./ElectronicQueueParticipantPickerModal.jsx";
 import { Field } from "../ui/Field.jsx";
 import { HelpHint } from "../ui/HelpHint.jsx";
 import { FORMAT_OPTIONS } from "../../utils/formatMatches.js";
@@ -140,6 +141,14 @@ const ResultStepper = ({ label, value, onChange, dqLabel, themeClasses }) => {
   );
 };
 
+const ParticipantOrDivider = ({ label }) => (
+  <div className="flex items-center gap-3 text-[10px] font-black uppercase opacity-40">
+    <div className="flex-1 h-px bg-current/20" />
+    {label}
+    <div className="flex-1 h-px bg-current/20" />
+  </div>
+);
+
 const ElectronicQueueEntryModal = ({
   isOpen,
   onClose,
@@ -150,6 +159,7 @@ const ElectronicQueueEntryModal = ({
   themeClasses,
   mode,
   trialDefinitions = [],
+  onImportParticipants,
 }) => {
   const isEdit = !!entry?.id;
   const isTrial = mode === "trial";
@@ -165,6 +175,8 @@ const ElectronicQueueEntryModal = ({
   const [timeValue, setTimeValue] = useState("");
   const [meridiem, setMeridiem] = useState("PM");
   const [error, setError] = useState(null);
+  const [pickerTarget, setPickerTarget] = useState(null);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -192,6 +204,7 @@ const ElectronicQueueEntryModal = ({
     setTimeValue(time.time);
     setMeridiem(time.meridiem);
     setError(null);
+    setPickerTarget(null);
   }, [isOpen, entry]);
 
   if (!isOpen) return null;
@@ -214,7 +227,50 @@ const ElectronicQueueEntryModal = ({
     if (error) setError(null);
   };
 
+  const handleParticipantPicked = (player) => {
+    const name = String(
+      player?.gameNickname ||
+        player?.nickname ||
+        player?.messengerLogin ||
+        "",
+    ).trim();
 
+    if (!name || !pickerTarget) return;
+
+    update(
+      pickerTarget === 2
+        ? { participantName2: name }
+        : { participantName1: name },
+    );
+    setPickerTarget(null);
+  };
+
+
+
+  const handleTextFile = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+
+    if (!file) return;
+
+    try {
+      const text = (await file.text()).replace(/^\uFEFF/, "");
+      const participants = text
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+
+      if (participants.length === 0) {
+        setError(locale.PickParticipantFileEmpty);
+        return;
+      }
+
+      await onImportParticipants?.(participants);
+      onClose();
+    } catch (err) {
+      setError(String(err?.message ?? err) || locale.PickParticipantFileError);
+    }
+  };
 
   const handleTimeFormatChange = (next) => {
     if (next === timeFormat) return;
@@ -318,6 +374,7 @@ const ElectronicQueueEntryModal = ({
   );
 
   return (
+    <>
     <Modal
       isOpen={isOpen}
       onClose={onClose}
@@ -343,49 +400,16 @@ const ElectronicQueueEntryModal = ({
       }
     >
       <div className="p-6 space-y-3 max-h-[68vh] overflow-y-auto custom-scrollbar">
-        {isMatchmaking && (
-          <div className="flex flex-wrap items-end justify-center gap-3">
-            <div className="w-28 shrink-0">
-              <Field
-                icon={Users}
-                label={
-                  <>
-                    {locale.TeamTagPlaceholder}
-                    <HelpHint
-                      hint={locale.TeamTagHint}
-                      themeClasses={themeClasses}
-                    />
-                  </>
-                }
-                value={form.teamTag1}
-                onChange={(value) => update({ teamTag1: value })}
-                placeholder={locale.TeamTagPlaceholder}
-                themeClasses={themeClasses}
-              />
-            </div>
-            <div className="flex-1 min-w-0">
-              <Field
-                icon={User}
-                label={
-                  <>
-                    {locale.Participant}
-                    <HelpHint
-                      hint={locale.ParticipantNameHint}
-                      themeClasses={themeClasses}
-                    />
-                  </>
-                }
-                value={form.participantName1}
-                onChange={(value) => update({ participantName1: value })}
-                placeholder={locale.ParticipantPlaceholder}
-                themeClasses={themeClasses}
-              />
-            </div>
-          </div>
-        )}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".txt,text/plain"
+          className="hidden"
+          onChange={handleTextFile}
+        />
 
-        {isTrial && (
-          <div className="space-y-3">
+        {isMatchmaking && (
+          <div className="space-y-2">
             <div className="flex flex-wrap items-end justify-center gap-3">
               <div className="w-28 shrink-0">
                 <Field
@@ -405,7 +429,7 @@ const ElectronicQueueEntryModal = ({
                   themeClasses={themeClasses}
                 />
               </div>
-              <div className="w-64 shrink-0">
+              <div className="flex-1 min-w-0">
                 <Field
                   icon={User}
                   label={
@@ -423,6 +447,105 @@ const ElectronicQueueEntryModal = ({
                   themeClasses={themeClasses}
                 />
               </div>
+            </div>
+
+            <ParticipantOrDivider label={locale.PickParticipantOrLabel} />
+
+            <Field
+              variant="button"
+              icon={UserSearch}
+              labelButton={locale.PickParticipantButton}
+              height="2.4rem"
+              themeClasses={themeClasses}
+              onClick={() => setPickerTarget(1)}
+            />
+
+            {!isEdit && (
+              <>
+                <ParticipantOrDivider
+                  label={locale.PickParticipantOrLabel}
+                />
+                <Field
+                  variant="button"
+                  icon={FileText}
+                  labelButton={locale.PickParticipantFromFile}
+                  height="2.4rem"
+                  themeClasses={themeClasses}
+                  onClick={() => fileInputRef.current?.click()}
+                />
+              </>
+            )}
+          </div>
+        )}
+
+        {isTrial && (
+          <div className="space-y-3">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-end justify-center gap-3">
+                <div className="w-28 shrink-0">
+                  <Field
+                    icon={Users}
+                    label={
+                      <>
+                        {locale.TeamTagPlaceholder}
+                        <HelpHint
+                          hint={locale.TeamTagHint}
+                          themeClasses={themeClasses}
+                        />
+                      </>
+                    }
+                    value={form.teamTag1}
+                    onChange={(value) => update({ teamTag1: value })}
+                    placeholder={locale.TeamTagPlaceholder}
+                    themeClasses={themeClasses}
+                  />
+                </div>
+                <div className="w-64 shrink-0">
+                  <Field
+                    icon={User}
+                    label={
+                      <>
+                        {locale.Participant}
+                        <HelpHint
+                          hint={locale.ParticipantNameHint}
+                          themeClasses={themeClasses}
+                        />
+                      </>
+                    }
+                    value={form.participantName1}
+                    onChange={(value) => update({ participantName1: value })}
+                    placeholder={locale.ParticipantPlaceholder}
+                    themeClasses={themeClasses}
+                  />
+                </div>
+              </div>
+
+              <ParticipantOrDivider label={locale.PickParticipantOrLabel} />
+
+              <Field
+                variant="button"
+                icon={UserSearch}
+                labelButton={locale.PickParticipantButton}
+                height="2.4rem"
+                themeClasses={themeClasses}
+                onClick={() => setPickerTarget(1)}
+              />
+
+              {!isEdit && (
+                <>
+                  <ParticipantOrDivider
+                    label={locale.PickParticipantOrLabel}
+                  />
+                  <Field
+                    variant="button"
+                    icon={FileText}
+                    labelButton={locale.PickParticipantFromFile}
+                    height="2.4rem"
+                    themeClasses={themeClasses}
+                    onClick={() => fileInputRef.current?.click()}
+                  />
+                </>
+              )}
             </div>
 
             <div className="flex flex-wrap items-end justify-center gap-3">
@@ -575,43 +698,45 @@ const ElectronicQueueEntryModal = ({
           </div>
         </div>
 
-        <div className="flex items-end gap-2">
-          <div className="w-24 flex-shrink-0">
-            <Field
-              icon={Users}
-              label={
-                <>
-                  {locale.TeamTag1Label}
-                  <HelpHint
-                    hint={locale.TeamTagHint}
-                    themeClasses={themeClasses}
-                  />
-                </>
-              }
-              value={form.teamTag1}
-              onChange={(value) => update({ teamTag1: value })}
-              placeholder={locale.TeamTagPlaceholder}
-              themeClasses={themeClasses}
-            />
-          </div>
-          <div className="flex-1 min-w-0">
-            <Field
-              icon={User}
-              label={
-                <>
-                  {locale.ParticipantName1Label}
-                  <HelpHint
-                    hint={locale.ParticipantNameHint}
-                    themeClasses={themeClasses}
-                  />
-                </>
-              }
-              value={form.participantName1}
-              onChange={(value) => update({ participantName1: value })}
-              placeholder={locale.ParticipantPlaceholder}
-              themeClasses={themeClasses}
-            />
-          </div>
+        <div className="flex items-start gap-3">
+          <div className="flex-1 min-w-0 space-y-2">
+            <div className="flex items-end gap-2">
+              <div className="w-24 flex-shrink-0">
+                <Field
+                  icon={Users}
+                  label={
+                    <>
+                      {locale.TeamTag1Label}
+                      <HelpHint
+                        hint={locale.TeamTagHint}
+                        themeClasses={themeClasses}
+                      />
+                    </>
+                  }
+                  value={form.teamTag1}
+                  onChange={(value) => update({ teamTag1: value })}
+                  placeholder={locale.TeamTagPlaceholder}
+                  themeClasses={themeClasses}
+                />
+              </div>
+              <div className="flex-1 min-w-0">
+                <Field
+                  icon={User}
+                  label={
+                    <>
+                      {locale.ParticipantName1Label}
+                      <HelpHint
+                        hint={locale.ParticipantNameHint}
+                        themeClasses={themeClasses}
+                      />
+                    </>
+                  }
+                  value={form.participantName1}
+                  onChange={(value) => update({ participantName1: value })}
+                  placeholder={locale.ParticipantPlaceholder}
+                  themeClasses={themeClasses}
+                />
+              </div>
           <div className="w-24 flex-shrink-0">
             <ResultStepper
               label={locale.Result1Label}
@@ -621,49 +746,78 @@ const ElectronicQueueEntryModal = ({
               themeClasses={themeClasses}
             />
           </div>
-          <div className="w-24 flex-shrink-0">
-            <ResultStepper
-              label={locale.Result2Label}
-              value={form.result2}
-              onChange={(value) => update({ result2: value })}
-              dqLabel={locale.DQ}
+            </div>
+
+            <ParticipantOrDivider label={locale.PickParticipantOrLabel} />
+
+            <Field
+              variant="button"
+              icon={UserSearch}
+              labelButton={locale.PickParticipantButton}
+              height="2.4rem"
               themeClasses={themeClasses}
+              onClick={() => setPickerTarget(1)}
             />
           </div>
-          <div className="flex-1 min-w-0">
+
+          <div className="flex-1 min-w-0 space-y-2">
+            <div className="flex items-end gap-2">
+              <div className="w-24 flex-shrink-0">
+                <ResultStepper
+                  label={locale.Result2Label}
+                  value={form.result2}
+                  onChange={(value) => update({ result2: value })}
+                  dqLabel={locale.DQ}
+                  themeClasses={themeClasses}
+                />
+              </div>
+              <div className="flex-1 min-w-0">
+                <Field
+                  icon={User}
+                  label={
+                    <>
+                      {locale.ParticipantName2Label}
+                      <HelpHint
+                        hint={locale.ParticipantNameHint}
+                        themeClasses={themeClasses}
+                      />
+                    </>
+                  }
+                  value={form.participantName2}
+                  onChange={(value) => update({ participantName2: value })}
+                  placeholder={locale.ParticipantPlaceholder}
+                  themeClasses={themeClasses}
+                />
+              </div>
+              <div className="w-24 flex-shrink-0">
+                <Field
+                  icon={Users}
+                  label={
+                    <>
+                      {locale.TeamTag2Label}
+                      <HelpHint
+                        hint={locale.TeamTagHint}
+                        themeClasses={themeClasses}
+                      />
+                    </>
+                  }
+                  value={form.teamTag2}
+                  onChange={(value) => update({ teamTag2: value })}
+                  placeholder={locale.TeamTagPlaceholder}
+                  themeClasses={themeClasses}
+                />
+              </div>
+            </div>
+
+            <ParticipantOrDivider label={locale.PickParticipantOrLabel} />
+
             <Field
-              icon={User}
-              label={
-                <>
-                  {locale.ParticipantName2Label}
-                  <HelpHint
-                    hint={locale.ParticipantNameHint}
-                    themeClasses={themeClasses}
-                  />
-                </>
-              }
-              value={form.participantName2}
-              onChange={(value) => update({ participantName2: value })}
-              placeholder={locale.ParticipantPlaceholder}
+              variant="button"
+              icon={UserSearch}
+              labelButton={locale.PickParticipantButton}
+              height="2.4rem"
               themeClasses={themeClasses}
-            />
-          </div>
-          <div className="w-24 flex-shrink-0">
-            <Field
-              icon={Users}
-              label={
-                <>
-                  {locale.TeamTag2Label}
-                  <HelpHint
-                    hint={locale.TeamTagHint}
-                    themeClasses={themeClasses}
-                  />
-                </>
-              }
-              value={form.teamTag2}
-              onChange={(value) => update({ teamTag2: value })}
-              placeholder={locale.TeamTagPlaceholder}
-              themeClasses={themeClasses}
+              onClick={() => setPickerTarget(2)}
             />
           </div>
         </div>
@@ -674,6 +828,14 @@ const ElectronicQueueEntryModal = ({
         )}
       </div>
     </Modal>
+      <ElectronicQueueParticipantPickerModal
+        isOpen={isOpen && pickerTarget !== null}
+        onClose={() => setPickerTarget(null)}
+        onSelect={handleParticipantPicked}
+        locale={locale}
+        themeClasses={themeClasses}
+      />
+    </>
   );
 };
 

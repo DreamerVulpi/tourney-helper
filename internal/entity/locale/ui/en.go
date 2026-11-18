@@ -19,6 +19,14 @@ var multiSelectClientEN = MultiSelectClient{
 	ChooseClient:        "Select an OAuth client",
 	DeliveryMethodLabel: DeliveryMethodLabelEN,
 	TourneyLabel:        TourneyLabelEN,
+	TourneyHint: HelpQA{
+		Question: "Tournament platform",
+		Answer:   "An OAuth client is an authorized app connection used to access the tournament platform (for example start.gg). Create or enable a client in the Integrations section and select it here.",
+	},
+	DeliveryMethodHint: HelpQA{
+		Question: "Delivery method",
+		Answer:   "An OAuth client is an authorized app connection used to send messages (for example Discord). Create or enable a client in the Integrations section and select it here.",
+	},
 }
 
 var (
@@ -588,6 +596,33 @@ Switch between slots to change the appearance and data without reconfiguring eve
 		SearchLabel: "Search by any column...",
 		AddField:    "New field",
 
+		PickParticipantButton:      "Add from player database",
+		PickParticipantOrLabel:     "OR",
+		PickParticipantFromFile:    "Add from text file",
+		PickParticipantFileEmpty:   "No participants found in the file",
+		PickParticipantFileError:   "Could not read the file",
+		PickParticipantTitle:       "Select participant",
+		PickParticipantSearch:      "Search the player database...",
+		PickParticipantEmpty:       "No players found",
+		PickParticipantLoadMore:    "Load more",
+		PickParticipantIdLabel:     "ID",
+		PickParticipantRatingLabel: "Rating",
+
+		ClearQueue:                    "Clear queue",
+		ClearList:                     "Clear list",
+		ClearConfirm:                  "Clear",
+		ClearLobbyQueueTitle:          "Clear queue",
+		ClearLobbyQueueMessage:        "Remove all participants from the waiting queue? This action cannot be undone.",
+		ClearTrialParticipantsTitle:   "Clear participant list",
+		ClearTrialParticipantsMessage: "Remove all participants from the list? This action cannot be undone.",
+		ClearTrialDefinitionsTitle:    "Clear trial list",
+		ClearTrialDefinitionsMessage:  "Remove all trials? This action cannot be undone.",
+		OnlineQueueTitle:              "Online match queue",
+		OfflineQueueTitle:             "Offline match queue",
+		DuelsQueueTitle:               "Duel queue",
+		ClearModeQueueTitle:           "Clear queue",
+		ClearModeQueueMessage:         "Remove all fields from the queue? This action cannot be undone.",
+
 		BroadcastLabel: "Broadcast",
 		ModeLabel:      "Mode",
 		ModeHint: HelpQA{
@@ -694,6 +729,7 @@ Switch between slots to change the appearance and data without reconfiguring eve
 		QueuePointsLabel:         "Points",
 		StartMatch:               "Start match",
 		FinishMatch:              "Finish match",
+		ResetMatch:               "Reset match",
 		AddPlayer:                "Add participant",
 		AddLobbyPlayerTitle:      "Add participant",
 		EditLobbyPlayerTitle:     "Edit participant",
@@ -712,7 +748,7 @@ Switch between slots to change the appearance and data without reconfiguring eve
 		PlaceLabel:           "Place",
 		TotalPointsLabel:     "Total points",
 		ResultsExportTitle:   "Results saved",
-		ResultsExportMessage: "Results text file has been created:\n%v",
+		ResultsExportMessage: "TXT and CSV files have been created:\n%v",
 		OpenResultsFolder:    "Open folder",
 
 		PauseTitle:       "Organizer is away",
@@ -934,6 +970,50 @@ Switch between slots to change the appearance and data without reconfiguring eve
 				Slots: HelpQA{
 					Question: "What are widget slots?",
 					Answer:   `Each widget has 5 independent slots. In each slot you can separately configure all parameters and the display theme, rename or reset the slot, and switch between them without reconfiguring the widget. Each slot keeps its own settings and its own widget link.`,
+				},
+			},
+			HelpPageWidgetElectronicQueue: HelpPageWidgetElectronicQueue{
+				HowIsWorks: HelpQA{
+					Question: "How does it work?",
+					Answer:   `The program launches a local server with widgets that can be accessed via links. The electronic queue widget displays the data you add on the panel and updates in real time. No OAuth client is required — the queue is managed manually. For the Trial mode, two separate links are available: "Participant List" and "Trial List".`,
+				},
+				GeneralActions: HelpQA{
+					Question: "How do I use it?",
+					Answer: `Common actions:
+• "Start" launches the widget, "Pause"/"Resume" temporarily stops the display, and "Stop" turns the widget off.
+• "New field"/"Add participant" creates a record. Each record has "Broadcast" (shows it in the broadcast block), "Alert" (plays a sound), "Edit" and "Delete" actions.
+• "Widget settings" lets you choose the theme, scale and points for the current mode.
+• Copy the widget link and add it to OBS or a browser. The search field filters records by any column.
+• Each mode has its own separate queue, so records are not mixed when you switch modes.`,
+				},
+				Online: HelpQA{
+					Question: "How do I use Online mode?",
+					Answer: `• A queue of online matches. Specify the match ID, format, participants, results and status. A table ID is not used.
+• Statuses help mark waiting, late, in-progress and completed matches.`,
+				},
+				Offline: HelpQA{
+					Question: "How do I use Offline mode?",
+					Answer: `• A queue of matches at the venue. Additionally specify the table ID and start time so participants know where and when to come.
+• Match ID, format, participants, results and status are also available.`,
+				},
+				Duels: HelpQA{
+					Question: "How do I use Duels mode?",
+					Answer: `• A table of duel matches: participants, format, results and status. Rows can be dragged to change their order.
+• "Summarize" totals each participant's points from duel results using "Points per win" and shows the final table in the widget. Results are saved as TXT and CSV.`,
+				},
+				Lobby: HelpQA{
+					Question: "How do I use Lobby mode?",
+					Answer: `• Two tables: "Current match" and "Waiting queue". The queue holds up to 18 participants; if there are more than 9, it is shown as two tables.
+• Participants can be dragged, marked as AFK or deleted. "Start match" moves the first participants from the queue into the current match; "Finish match" awards points and returns them to the queue; "Reset match" clears the current match.
+• In the current match you mark round (bout) wins, round cells and DQ. The "Points per round", "Win streak bonus", "Win streak limit" and "Cells per round" settings define the scoring rules.
+• "Summarize" sorts participants by accumulated points, shows the results in the widget and saves them as TXT and CSV.`,
+				},
+				Trial: HelpQA{
+					Question: "How do I use Trial mode?",
+					Answer: `• On the left is the "Participant List" and on the right the "Trial List". You can add up to 5 trials, each with a name, description and reward points.
+• Mark completed trials in each participant's row. A participant's total is the sum of rewards for the marked trials.
+• "Summarize" sorts participants by points and shows the results in the widget; results are saved as TXT and CSV.
+• Trial mode has two widget links: one for the "Participant List" and one for the "Trial List".`,
 				},
 			},
 			HelpPageIntegrations: HelpPageIntegrations{

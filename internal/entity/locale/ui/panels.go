@@ -318,6 +318,33 @@ type WidgetElectronicQueuePanel struct {
 	SearchLabel string
 	AddField    string
 
+	PickParticipantButton      string
+	PickParticipantOrLabel     string
+	PickParticipantFromFile    string
+	PickParticipantFileEmpty   string
+	PickParticipantFileError   string
+	PickParticipantTitle       string
+	PickParticipantSearch      string
+	PickParticipantEmpty       string
+	PickParticipantLoadMore    string
+	PickParticipantIdLabel     string
+	PickParticipantRatingLabel string
+
+	ClearQueue                    string
+	ClearList                     string
+	ClearConfirm                  string
+	ClearLobbyQueueTitle          string
+	ClearLobbyQueueMessage        string
+	ClearTrialParticipantsTitle   string
+	ClearTrialParticipantsMessage string
+	ClearTrialDefinitionsTitle    string
+	ClearTrialDefinitionsMessage  string
+	OnlineQueueTitle              string
+	OfflineQueueTitle             string
+	DuelsQueueTitle               string
+	ClearModeQueueTitle           string
+	ClearModeQueueMessage         string
+
 	BroadcastLabel  string
 	ModeLabel       string
 	ModeHint        HelpQA

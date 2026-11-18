@@ -96,19 +96,23 @@ const HeaderPlate = ({
         fieldKey: "tourney",
         label: locale.MultiSelectClient.TourneyLabel,
         labelWidth: "6rem",
+        width: "22.2rem",
         items: itemsByField.tourney,
         icon: Trophy,
         maxVisible: 2,
         single: true,
+        hint: locale.MultiSelectClient.TourneyHint,
       },
       {
         fieldKey: "delivery",
         label: locale.MultiSelectClient.DeliveryMethodLabel,
         labelWidth: "5rem",
+        width: "21.2rem",
         items: itemsByField.delivery,
         icon: Mail,
         maxVisible: 2,
         single: true,
+        hint: locale.MultiSelectClient.DeliveryMethodHint,
       },
     ],
 
@@ -117,10 +121,12 @@ const HeaderPlate = ({
         fieldKey: "tourney",
         label: locale.MultiSelectClient.TourneyLabel,
         labelWidth: "6rem",
+        width: "22.2rem",
         items: itemsByField.tourney,
         icon: Trophy,
         maxVisible: 2,
         single: false,
+        hint: locale.MultiSelectClient.TourneyHint,
       },
     ],
 
@@ -129,10 +135,12 @@ const HeaderPlate = ({
         fieldKey: "tourney",
         label: locale.MultiSelectClient.TourneyLabel,
         labelWidth: "6rem",
+        width: "22.2rem",
         items: itemsByField.tourney,
         icon: Trophy,
         maxVisible: 2,
         single: true,
+        hint: locale.MultiSelectClient.TourneyHint,
       },
     ],
   }), [locale, itemsByField]);
@@ -160,6 +168,7 @@ const HeaderPlate = ({
                 label={cfg.label}
                 labelPosition="left"
                 labelWidth={cfg.labelWidth}
+                labelHint={cfg.hint}
                 value={currentValue}
                 onChange={(ids) => {
                   const nextSelections = {
@@ -175,7 +184,7 @@ const HeaderPlate = ({
                   });
                 }}
                 items={cfg.items}
-                width="21rem"
+                width={cfg.width}
                 icon={cfg.icon}
                 placeholder={locale.MultiSelectClient.ChooseClient}
                 searchable

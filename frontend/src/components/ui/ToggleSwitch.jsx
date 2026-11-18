@@ -156,7 +156,7 @@ function ToggleSwitchBase({
         )}
 
         {label && (
-          <span className="text-[10px] font-black uppercase italic leading-none truncate">
+          <span className="text-[10px] font-black uppercase italic leading-none truncate translate-y-[1px]">
             {label}
           </span>
         )}
