@@ -557,6 +557,7 @@
     const URL_PARAMS = new URLSearchParams(location.search);
     const PAGE_MODE_PARAM = URL_PARAMS.get('mode');
     const queryMode = PAGE_MODE_PARAM ? normalizeMode(PAGE_MODE_PARAM) : null;
+    const PAGE_VIEW = URL_PARAMS.get('view') || '';
     const TEXTS = {
         EN: {
             pauseTitle: 'Organizer is away',
@@ -952,6 +953,31 @@
     function applyState(next) {
         if (!next) return;
 
+        if (queryMode) {
+            const serverMode = normalizeMode(next.mode);
+            const pinnedMismatch = serverMode !== queryMode;
+            const pinnedScale =
+                queryMode === 'offline'
+                    ? (Number(next.offlineScale) ||
+                          Number(state.offlineScale) ||
+                          state.scale)
+                    : queryMode === 'lobby' ||
+                        queryMode === 'matchmaking'
+                      ? (Number(next.lobbyScale) ||
+                            Number(state.lobbyScale) ||
+                            state.scale)
+                      : (Number(next.onlineScale) ||
+                            Number(state.onlineScale) ||
+                            state.scale);
+            next = Object.assign({}, next, {
+                mode: queryMode,
+                scale: pinnedScale,
+            });
+            if (pinnedMismatch) {
+                next.trialRanked = state.trialRanked;
+            }
+        }
+
         const previousMode = normalizeMode(state.mode);
         const previousTrialRanked = Boolean(state.trialRanked);
         const previousTrialPointValue = numberOr(state.trialPointValue, 1);
@@ -1309,6 +1335,10 @@
             table.style.display = 'none';
             return;
         }
+        if (normalizeMode(state.mode) === 'trial' && PAGE_VIEW === 'trial-definitions') {
+            table.style.display = 'none';
+            return;
+        }
 
         const mode = normalizeMode(state.mode);
         const broadcastList = (Array.isArray(items) ? items : []).filter(
@@ -1514,6 +1544,10 @@
         if (!resultsTable || !head || !body) return;
 
         const mode = normalizeMode(state.mode);
+        if (mode === 'trial' && PAGE_VIEW === 'trial-definitions') {
+            resultsTable.style.display = 'none';
+            return;
+        }
         const currentMatchTable = byId('eq-lobby-current-table');
         const queueGrid = byId('eq-lobby-queue-grid');
         const trialGrid = byId('eq-trial-grid');
@@ -1671,7 +1705,10 @@
         fetch('/widgets/electronic-queue/reorder', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ids: ids }),
+            body: JSON.stringify({
+                ids: ids,
+                mode: queryMode || state.mode,
+            }),
         })
             .then(function () {
                 fetchData();
@@ -1711,9 +1748,16 @@
             return;
         }
 
+        const showParticipants = PAGE_VIEW !== 'trial-definitions';
+        const showDefinitions = PAGE_VIEW !== 'trial-participants';
+        if (!showParticipants && !showDefinitions) {
+            grid.style.display = 'none';
+            return;
+        }
+
         grid.style.display = '';
-        table.style.display = '';
-        definitionsTable.style.display = '';
+        table.style.display = showParticipants ? '' : 'none';
+        definitionsTable.style.display = showDefinitions ? '' : 'none';
 
         if (caption) {
             caption.textContent = texts.headers.trialParticipantsTitle;
@@ -2174,7 +2218,11 @@
 
     async function fetchData() {
         try {
-            const res = await fetch('/widgets/electronic-queue/data', { cache: 'no-store' });
+            const dataMode = queryMode || state.mode;
+            const res = await fetch(
+                '/widgets/electronic-queue/data?mode=' + encodeURIComponent(dataMode),
+                { cache: 'no-store' },
+            );
             if (!res.ok) return;
             const data = await res.json();
             const list = Array.isArray(data)

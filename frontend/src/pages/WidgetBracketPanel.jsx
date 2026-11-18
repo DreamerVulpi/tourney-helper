@@ -712,7 +712,6 @@ const WidgetBracketPanel = ({
                 icon={isWidgetBracketRunning ? Square : Play}
                 loading={isProcessing}
                 disabled={isWidgetBracketRunning ? isStopDisabled : isStartDisabled}
-                expandOnHover={isWidgetBracketRunning && !isProcessing}
                 className={getButtonStyle}
                 iconClassName="fill-white"
                 onClick={handleWidgetBracketToggle}

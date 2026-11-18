@@ -616,6 +616,7 @@ const WidgetElectronicQueue = ({
     definition: null,
   });
   const [trialDefinitionSaving, setTrialDefinitionSaving] = useState(false);
+  const [trialLinkIndex, setTrialLinkIndex] = useState(0);
   const lobbyCurrentRef = useRef(emptyLobbyCurrent);
 
   const themeOptions = useGetListElectronicQueueThemes();
@@ -2450,15 +2451,29 @@ const WidgetElectronicQueue = ({
 
   const widgetCacheKey = useMemo(() => Date.now().toString(36), []);
 
-  const embedUrl = useMemo(() => {
-    if (!widgetBaseUrl) return "";
-    const params = new URLSearchParams();
-    params.set("theme", themeElectronicQueue);
-    params.set("mode", mode);
-    if (lang) params.set("lang", lang);
-    params.set("v", widgetCacheKey);
-    return `${widgetBaseUrl}/widgets/electronic-queue?${params.toString()}`;
-  }, [widgetBaseUrl, themeElectronicQueue, mode, lang, widgetCacheKey]);
+  const buildWidgetUrl = useCallback(
+    (view) => {
+      if (!widgetBaseUrl) return "";
+      const params = new URLSearchParams();
+      params.set("theme", themeElectronicQueue);
+      params.set("mode", mode);
+      if (lang) params.set("lang", lang);
+      if (view) params.set("view", view);
+      params.set("v", widgetCacheKey);
+      return `${widgetBaseUrl}/widgets/electronic-queue?${params.toString()}`;
+    },
+    [widgetBaseUrl, themeElectronicQueue, mode, lang, widgetCacheKey],
+  );
+
+  const embedUrl = useMemo(() => buildWidgetUrl(), [buildWidgetUrl]);
+  const trialParticipantsUrl = useMemo(
+    () => (mode === "trial" ? buildWidgetUrl("trial-participants") : ""),
+    [buildWidgetUrl, mode],
+  );
+  const trialDefinitionsUrl = useMemo(
+    () => (mode === "trial" ? buildWidgetUrl("trial-definitions") : ""),
+    [buildWidgetUrl, mode],
+  );
 
   const widgetState = useMemo(
     () => ({
@@ -2466,6 +2481,9 @@ const WidgetElectronicQueue = ({
       mode,
       paused,
       scale: tableScale,
+      onlineScale,
+      offlineScale,
+      lobbyScale,
       lang,
       trialPointValue,
       trialFailPenalty,
@@ -2483,6 +2501,9 @@ const WidgetElectronicQueue = ({
       mode,
       paused,
       tableScale,
+      onlineScale,
+      offlineScale,
+      lobbyScale,
       lang,
       trialPointValue,
       trialFailPenalty,
@@ -2971,8 +2992,8 @@ const WidgetElectronicQueue = ({
 
         </div>
 
-        <div className="relative z-20 flex shrink-0 items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+        <div className="relative z-20 flex shrink-0 items-end justify-between gap-2">
+          <div className="flex items-end gap-2">
             <button
               type="button"
               onClick={() =>
@@ -3013,22 +3034,66 @@ const WidgetElectronicQueue = ({
                   : locale.TrialSummarize}
               </button>
             )}
-            {isWidgetElectronicQueueRunning && embedUrl && (
-              <div className="w-80 min-w-0 shrink-0">
-                <Field
-                  solid
-                  variant="copy"
-                  icon={Link2}
-                  iconHint={locale.LinkOfWidgetHint}
-                  value={embedUrl}
-                  height="2rem"
-                  themeClasses={themeClasses}
-                />
+            {isWidgetElectronicQueueRunning && mode === "trial" ? (
+              <div className="flex w-96 min-w-0 shrink-0 items-end gap-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setTrialLinkIndex((prev) => (prev + 1) % 2)
+                  }
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors ${themeClasses.field}`}
+                >
+                  <ChevronLeft size={16} />
+                </button>
+                <div className="min-w-0 flex-1">
+                  <Field
+                    solid
+                    variant="copy"
+                    icon={Link2}
+                    label={
+                      trialLinkIndex === 0
+                        ? locale.TrialParticipantsTitle
+                        : locale.TrialDefinitionsTitle
+                    }
+                    iconHint={locale.LinkOfWidgetHint}
+                    value={
+                      trialLinkIndex === 0
+                        ? trialParticipantsUrl
+                        : trialDefinitionsUrl
+                    }
+                    height="2rem"
+                    themeClasses={themeClasses}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setTrialLinkIndex((prev) => (prev + 1) % 2)
+                  }
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors ${themeClasses.field}`}
+                >
+                  <ChevronRight size={16} />
+                </button>
               </div>
+            ) : (
+              isWidgetElectronicQueueRunning &&
+              embedUrl && (
+                <div className="w-80 min-w-0 shrink-0">
+                  <Field
+                    solid
+                    variant="copy"
+                    icon={Link2}
+                    iconHint={locale.LinkOfWidgetHint}
+                    value={embedUrl}
+                    height="2rem"
+                    themeClasses={themeClasses}
+                  />
+                </div>
+              )
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-end gap-2">
             {isWidgetElectronicQueueRunning && (
               <ActionButton
                 compact

@@ -1583,7 +1583,6 @@ const WidgetScoreboardPlate = ({
                   disabled={
                     isWidgetScoreboardRunning ? isStopDisabled : isStartDisabled
                   }
-                  expandOnHover={isWidgetScoreboardRunning && !isProcessing}
                   className={`${getButtonStyle} ${
                     isWidgetScoreboardRunning ? "" : "w-full"
                   }`}

@@ -37,6 +37,9 @@ type ElectronicQueueState struct {
 	Mode                 string `json:"mode"`
 	Paused               bool   `json:"paused"`
 	Scale                int    `json:"scale"`
+	OnlineScale          int    `json:"onlineScale"`
+	OfflineScale         int    `json:"offlineScale"`
+	LobbyScale           int    `json:"lobbyScale"`
 	Lang                 string `json:"lang"`
 	AlertID              int    `json:"alertId"`
 	AlertSeq             int    `json:"alertSeq"`

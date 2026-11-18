@@ -49,7 +49,6 @@ export const NotificationButton = React.memo(
           }
           loading={isProcessing}
           disabled={!isReadyToStart}
-          expandOnHover={isStartedSending && !isProcessing}
           onClick={handleStartedSendingToggle}
           className={getButtonStyle}
           iconClassName="fill-white"

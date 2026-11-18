@@ -26,6 +26,9 @@ func NewElectronicQueueHandler() *ElectronicQueueHandler {
 			Theme:                "default",
 			Mode:                 "online",
 			Scale:                150,
+			OnlineScale:          150,
+			OfflineScale:         130,
+			LobbyScale:           180,
 			TrialPointValue:      1,
 			TrialFailPenalty:     1,
 			TrialWinStreakBonus:  1,
@@ -48,11 +51,23 @@ func (h *ElectronicQueueHandler) SetState(state config.WidgetElectronicQueue) {
 		Mode:  state.Mode,
 	})
 
+	normalized.OnlineScale = state.OnlineScale
+	if normalized.OnlineScale <= 0 {
+		normalized.OnlineScale = 150
+	}
+	normalized.OfflineScale = state.OfflineScale
+	if normalized.OfflineScale <= 0 {
+		normalized.OfflineScale = 130
+	}
+	normalized.LobbyScale = state.LobbyScale
+	if normalized.LobbyScale <= 0 {
+		normalized.LobbyScale = 180
+	}
 	normalized.Scale = electronicQueueScaleForMode(
 		normalized.Mode,
-		state.OnlineScale,
-		state.OfflineScale,
-		state.LobbyScale,
+		normalized.OnlineScale,
+		normalized.OfflineScale,
+		normalized.LobbyScale,
 	)
 	normalized.TrialPointValue = state.TrialPointValue
 	if normalized.TrialPointValue < 0 {
@@ -144,8 +159,11 @@ func (h *ElectronicQueueHandler) GetElectronicQueueData(c *gin.Context) {
 		return
 	}
 
-	state := h.GetState()
-	items, err := h.service.List(c.Request.Context(), state.Mode)
+	mode := strings.TrimSpace(c.Query("mode"))
+	if mode == "" {
+		mode = h.GetState().Mode
+	}
+	items, err := h.service.List(c.Request.Context(), mode)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -191,7 +209,8 @@ func (h *ElectronicQueueHandler) ReorderElectronicQueueLobbyPlayers(c *gin.Conte
 
 func (h *ElectronicQueueHandler) ReorderElectronicQueueEntries(c *gin.Context) {
 	var request struct {
-		IDs []int `json:"ids"`
+		IDs  []int  `json:"ids"`
+		Mode string `json:"mode"`
 	}
 	if err := c.ShouldBindJSON(&request); err != nil || len(request.IDs) == 0 {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid entry order"})
@@ -201,8 +220,11 @@ func (h *ElectronicQueueHandler) ReorderElectronicQueueEntries(c *gin.Context) {
 		c.Status(http.StatusNoContent)
 		return
 	}
-	state := h.GetState()
-	if err := h.service.ReorderEntries(c.Request.Context(), state.Mode, request.IDs); err != nil {
+	mode := strings.TrimSpace(request.Mode)
+	if mode == "" {
+		mode = h.GetState().Mode
+	}
+	if err := h.service.ReorderEntries(c.Request.Context(), mode, request.IDs); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -310,8 +332,22 @@ func normalizeElectronicQueueState(state entity.ElectronicQueueState) entity.Ele
 		state.Mode = "online"
 	}
 	state.Lang = strings.ToUpper(strings.TrimSpace(state.Lang))
+	if state.OnlineScale <= 0 {
+		state.OnlineScale = 150
+	}
+	if state.OfflineScale <= 0 {
+		state.OfflineScale = 130
+	}
+	if state.LobbyScale <= 0 {
+		state.LobbyScale = 180
+	}
 	if state.Scale <= 0 {
-		state.Scale = electronicQueueScaleForMode(state.Mode, 0, 0, 0)
+		state.Scale = electronicQueueScaleForMode(
+			state.Mode,
+			state.OnlineScale,
+			state.OfflineScale,
+			state.LobbyScale,
+		)
 	}
 	if state.TrialPointValue < 0 {
 		state.TrialPointValue = 0
