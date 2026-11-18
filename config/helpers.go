@@ -122,6 +122,7 @@ func NewDefaultWidgets() WidgetsCfg {
 		LobbyScale:           180,
 		TrialPointValue:      1,
 		TrialFailPenalty:     1,
+		TrialWinStreakBonus:  1,
 		LobbyPointValue:      1,
 		LobbyWinStreakBonus:  1,
 		LobbyRoundPointValue: 1,

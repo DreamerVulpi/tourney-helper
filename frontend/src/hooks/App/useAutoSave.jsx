@@ -45,6 +45,7 @@ const serializeElectronicQueue = (e) => ({
   lobbyScale: e?.lobbyScale ?? 180,
   trialPointValue: e?.trialPointValue ?? 1,
   trialFailPenalty: e?.trialFailPenalty ?? 1,
+  trialWinStreakBonus: e?.trialWinStreakBonus ?? 1,
   lobbyPointValue: e?.lobbyPointValue ?? 1,
   lobbyWinStreakBonus: e?.lobbyWinStreakBonus ?? 1,
   lobbyRoundPointValue: e?.lobbyRoundPointValue ?? 1,

@@ -236,13 +236,13 @@ func normalizeElectronicQueueEntryForMode(entry entityWidgets.ElectronicQueueEnt
 func electronicQueueListSelection(mode string) string {
 	switch mode {
 	case electronicQueueModeOffline:
-		return `id, COALESCE(strftime('%H:%M', created_at, 'localtime'), '') AS created_time, table_id, match_id, start_at, format, participants, status, results, '[0,0,0,0,0]' AS trial_flags, broadcast, COALESCE(strftime('%s', completed_at), 0) AS completed_epoch`
+		return `id, COALESCE(strftime('%H:%M', created_at, 'localtime'), '') AS created_time, table_id, match_id, start_at, format, participants, status, results, '[0,0,0,0,0]' AS trial_flags, broadcast, COALESCE(strftime('%s', completed_at), 0) AS completed_epoch, 0 AS position`
 	case electronicQueueModeDuels:
-		return `id, COALESCE(strftime('%H:%M', created_at, 'localtime'), '') AS created_time, '' AS table_id, '' AS match_id, '' AS start_at, format, participants, status, results, '[0,0,0,0,0]' AS trial_flags, broadcast, COALESCE(strftime('%s', completed_at), 0) AS completed_epoch`
+		return `id, COALESCE(strftime('%H:%M', created_at, 'localtime'), '') AS created_time, '' AS table_id, '' AS match_id, '' AS start_at, format, participants, status, results, '[0,0,0,0,0]' AS trial_flags, broadcast, COALESCE(strftime('%s', completed_at), 0) AS completed_epoch, position`
 	case electronicQueueModeTrial:
-		return `id, COALESCE(strftime('%H:%M', created_at, 'localtime'), '') AS created_time, '' AS table_id, '' AS match_id, '' AS start_at, format, participants, status, '["",""]' AS results, trial_flags, broadcast, COALESCE(strftime('%s', completed_at), 0) AS completed_epoch`
+		return `id, COALESCE(strftime('%H:%M', created_at, 'localtime'), '') AS created_time, '' AS table_id, '' AS match_id, '' AS start_at, format, participants, status, '["",""]' AS results, trial_flags, broadcast, COALESCE(strftime('%s', completed_at), 0) AS completed_epoch, 0 AS position`
 	default:
-		return `id, COALESCE(strftime('%H:%M', created_at, 'localtime'), '') AS created_time, '' AS table_id, match_id, '' AS start_at, format, participants, status, results, '[0,0,0,0,0]' AS trial_flags, broadcast, COALESCE(strftime('%s', completed_at), 0) AS completed_epoch`
+		return `id, COALESCE(strftime('%H:%M', created_at, 'localtime'), '') AS created_time, '' AS table_id, match_id, '' AS start_at, format, participants, status, results, '[0,0,0,0,0]' AS trial_flags, broadcast, COALESCE(strftime('%s', completed_at), 0) AS completed_epoch, 0 AS position`
 	}
 }
 
@@ -253,10 +253,7 @@ func (db *Database) ListElectronicQueue(ctx context.Context, mode string) ([]ent
 		return []entityWidgets.ElectronicQueueEntry{}, nil
 	}
 
-	query := fmt.Sprintf(`
-		SELECT %s
-		FROM %s
-		ORDER BY
+	orderBy := `
 			CASE status
 				WHEN 'late' THEN 0
 				WHEN 'in_progress' THEN 1
@@ -265,8 +262,16 @@ func (db *Database) ListElectronicQueue(ctx context.Context, mode string) ([]ent
 				ELSE 4
 			END,
 			created_at DESC,
-			id DESC
-	`, electronicQueueListSelection(mode), electronicQueueTableName(mode))
+			id DESC`
+	if mode == electronicQueueModeDuels {
+		orderBy = `position ASC, created_at DESC, id DESC`
+	}
+
+	query := fmt.Sprintf(`
+		SELECT %s
+		FROM %s
+		ORDER BY %s
+	`, electronicQueueListSelection(mode), electronicQueueTableName(mode), orderBy)
 
 	rows, err := db.Conn.QueryContext(ctx, query)
 	if err != nil {
@@ -296,6 +301,7 @@ func (db *Database) ListElectronicQueue(ctx context.Context, mode string) ([]ent
 			&trialFlags,
 			&broadcast,
 			&entry.CompletedAt,
+			&entry.Position,
 		); err != nil {
 			return nil, fmt.Errorf("db | failed to scan electronic queue row: %w", err)
 		}
@@ -355,10 +361,16 @@ func (db *Database) AddElectronicQueueEntry(ctx context.Context, mode string, en
 			VALUES (?, ?, ?, ?, ?, ?, ?, ?, %s, CURRENT_TIMESTAMP)
 		`, table, completedExpr), entry.TableID, entry.MatchID, entry.StartAt, entry.Format, participants, entry.Status, results, entry.Broadcast, entry.Status)
 	case electronicQueueModeDuels:
+		var position int
+		if err := db.Conn.QueryRowContext(ctx, fmt.Sprintf(`
+			SELECT COALESCE(MAX(position), 0) + 1 FROM %s
+		`, table)).Scan(&position); err != nil {
+			return entityWidgets.ElectronicQueueEntry{}, fmt.Errorf("db | failed to compute duels position: %w", err)
+		}
 		res, err = db.Conn.ExecContext(ctx, fmt.Sprintf(`
-			INSERT INTO %s (format, participants, status, results, broadcast, completed_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, %s, CURRENT_TIMESTAMP)
-		`, table, completedExpr), entry.Format, participants, entry.Status, results, entry.Broadcast, entry.Status)
+			INSERT INTO %s (format, participants, status, results, broadcast, position, completed_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, %s, CURRENT_TIMESTAMP)
+		`, table, completedExpr), entry.Format, participants, entry.Status, results, entry.Broadcast, position, entry.Status)
 	case electronicQueueModeTrial:
 		res, err = db.Conn.ExecContext(ctx, fmt.Sprintf(`
 			INSERT INTO %s (format, participants, status, trial_flags, broadcast, completed_at, updated_at)
@@ -494,5 +506,34 @@ func (db *Database) DeleteElectronicQueueEntry(ctx context.Context, mode string,
 		return fmt.Errorf("db | electronic queue row %d not found", id)
 	}
 
+	return nil
+}
+
+// ReorderElectronicQueueEntries persists a manual order for duels entries.
+func (db *Database) ReorderElectronicQueueEntries(ctx context.Context, mode string, ids []int) error {
+	mode = normalizeElectronicQueueMode(mode)
+	if mode != electronicQueueModeDuels || len(ids) == 0 {
+		return nil
+	}
+
+	tx, err := db.Conn.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("db | failed to begin queue reorder: %w", err)
+	}
+	defer tx.Rollback()
+
+	for index, id := range ids {
+		if _, err := tx.ExecContext(ctx, `
+			UPDATE electronic_queue_duels
+			SET position = ?, updated_at = CURRENT_TIMESTAMP
+			WHERE id = ?
+		`, index+1, id); err != nil {
+			return fmt.Errorf("db | failed to reorder queue entry: %w", err)
+		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("db | failed to commit queue reorder: %w", err)
+	}
 	return nil
 }

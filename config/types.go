@@ -141,6 +141,7 @@ type WidgetElectronicQueue struct {
 	LobbyScale           int    `toml:"lobbyScale" json:"lobbyScale"`
 	TrialPointValue      int    `toml:"trialPointValue" json:"trialPointValue"`
 	TrialFailPenalty     int    `toml:"trialFailPenalty" json:"trialFailPenalty"`
+	TrialWinStreakBonus  int    `toml:"trialWinStreakBonus" json:"trialWinStreakBonus"`
 	LobbyPointValue      int    `toml:"lobbyPointValue" json:"lobbyPointValue"`
 	LobbyWinStreakBonus  int    `toml:"lobbyWinStreakBonus" json:"lobbyWinStreakBonus"`
 	LobbyRoundPointValue int    `toml:"lobbyRoundPointValue" json:"lobbyRoundPointValue"`

@@ -85,6 +85,11 @@ const normalizeElectronicQueue = (e) => ({
     typeof e?.trialFailPenalty === "number" && e.trialFailPenalty > 0
       ? e.trialFailPenalty
       : 1,
+  trialWinStreakBonus:
+    typeof e?.trialWinStreakBonus === "number" &&
+    e.trialWinStreakBonus >= 0
+      ? e.trialWinStreakBonus
+      : 1,
   lobbyPointValue:
     typeof e?.lobbyPointValue === "number" && e.lobbyPointValue > 0
       ? e.lobbyPointValue

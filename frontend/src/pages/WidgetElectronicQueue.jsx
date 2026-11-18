@@ -40,6 +40,7 @@ import { ToggleSwitch } from "../components/ui/ToggleSwitch.jsx";
 import ConfirmModal from "../components/modals/ConfirmModal.jsx";
 import ElectronicQueueEntryModal from "../components/modals/ElectronicQueueEntryModal.jsx";
 import ElectronicQueueModeSettingsModal from "../components/modals/ElectronicQueueModeSettingsModal.jsx";
+import ElectronicQueueTrialDefinitionModal from "../components/modals/ElectronicQueueTrialDefinitionModal.jsx";
 import ResultsExportModal from "../components/modals/ResultsExportModal.jsx";
 import { ValidationModal } from "../components/ValidationModal.jsx";
 import { useGetListElectronicQueueThemes } from "../hooks/WidgetElectronicQueuePanel/useGetListElectronicQueueThemes.jsx";
@@ -52,16 +53,21 @@ import { debounce } from "../utils/debounce.jsx";
 import {
   AddElectronicQueueEntry,
   AddElectronicQueueLobbyPlayer,
+  AddElectronicQueueTrialDefinition,
   DeleteElectronicQueueEntry,
   DeleteElectronicQueueLobbyPlayer,
+  DeleteElectronicQueueTrialDefinition,
   EditElectronicQueueEntry,
+  EditElectronicQueueTrialDefinition,
   ExportElectronicQueueLobbyResults,
   ExportElectronicQueueMatchmakingResults,
   ExportElectronicQueueResults,
   FinishElectronicQueueLobbyMatch,
   GetElectronicQueueEntries,
   GetElectronicQueueLobbyData,
+  GetElectronicQueueTrialDefinitions,
   OpenElectronicQueueResultsFolder,
+  ReorderElectronicQueueEntries,
   ReorderElectronicQueueLobbyPlayers,
   ResetElectronicQueueLobbyMatch,
   SetElectronicQueueLobbyPlayerAFK,
@@ -244,9 +250,9 @@ const truncateParticipantName = (value) => {
   return text.length > 10 ? `${text.slice(0, 10)}...` : text;
 };
 
-const TrialFlagsView = ({ flags, onToggle }) => (
-  <div className="flex items-center gap-1">
-    {Array.from({ length: 5 }, (_, index) => {
+const TrialFlagsView = ({ flags, onToggle, length = 5 }) => (
+  <div className="flex shrink-0 items-center gap-1">
+    {Array.from({ length }, (_, index) => {
       const state = Number(flags?.[index]) || 0;
       const colorClass =
         state === 1
@@ -260,7 +266,7 @@ const TrialFlagsView = ({ flags, onToggle }) => (
           key={index}
           type="button"
           onClick={() => onToggle?.(index)}
-          className={`flex h-5 w-5 items-center justify-center rounded border transition-colors ${colorClass}`}
+          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border transition-colors ${colorClass}`}
         >
           {state === 1 ? (
             <Check size={12} />
@@ -553,6 +559,10 @@ const WidgetElectronicQueue = ({
     electronicQueue.trialFailPenalty,
     1,
   );
+  const trialWinStreakBonus = nonNegativeNumber(
+    electronicQueue.trialWinStreakBonus,
+    1,
+  );
   const lobbyPointValue = nonNegativeNumber(
     electronicQueue.lobbyPointValue,
     1,
@@ -597,6 +607,15 @@ const WidgetElectronicQueue = ({
   const [lobbyDeleteLoading, setLobbyDeleteLoading] = useState(false);
   const [lobbyDragId, setLobbyDragId] = useState(null);
   const [lobbyDragOverId, setLobbyDragOverId] = useState(null);
+  const [duelDragId, setDuelDragId] = useState(null);
+  const [duelDragOverId, setDuelDragOverId] = useState(null);
+  const [trialDefinitions, setTrialDefinitions] = useState([]);
+  const [trialDefinitionsLoading, setTrialDefinitionsLoading] = useState(false);
+  const [trialDefinitionModal, setTrialDefinitionModal] = useState({
+    open: false,
+    definition: null,
+  });
+  const [trialDefinitionSaving, setTrialDefinitionSaving] = useState(false);
   const lobbyCurrentRef = useRef(emptyLobbyCurrent);
 
   const themeOptions = useGetListElectronicQueueThemes();
@@ -622,6 +641,14 @@ const WidgetElectronicQueue = ({
     loadEntries();
   }, [loadEntries]);
 
+  useEffect(() => {
+    if (mode !== "lobby") return;
+    const timer = setInterval(() => {
+      loadEntries();
+    }, 2000);
+    return () => clearInterval(timer);
+  }, [mode, loadEntries]);
+
   const loadLobbyData = useCallback(async () => {
     setLobbyLoading(true);
     try {
@@ -634,11 +661,26 @@ const WidgetElectronicQueue = ({
     }
   }, [showError]);
 
+  const loadTrialDefinitions = useCallback(async () => {
+    setTrialDefinitionsLoading(true);
+    try {
+      const items = await GetElectronicQueueTrialDefinitions();
+      setTrialDefinitions(Array.isArray(items) ? items : []);
+    } catch (err) {
+      showError(err?.message ?? err);
+    } finally {
+      setTrialDefinitionsLoading(false);
+    }
+  }, [showError]);
+
   useEffect(() => {
     if (mode === "matchmaking") {
       loadLobbyData();
     }
-  }, [mode, loadLobbyData]);
+    if (mode === "trial") {
+      loadTrialDefinitions();
+    }
+  }, [mode, loadLobbyData, loadTrialDefinitions]);
 
   useEffect(() => {
     if (mode !== "matchmaking") return;
@@ -726,7 +768,7 @@ const WidgetElectronicQueue = ({
     [updateConfig],
   );
 
-  const handleTrialFailPenaltyChange = useCallback(
+  const handleTrialWinStreakBonusChange = useCallback(
     (value) => {
       const parsed = parseInt(value, 10);
       const next = Number.isFinite(parsed)
@@ -734,7 +776,7 @@ const WidgetElectronicQueue = ({
         : 1;
 
       updateConfig("widgets", {
-        electronicQueue: { trialFailPenalty: next },
+        electronicQueue: { trialWinStreakBonus: next },
       });
     },
     [updateConfig],
@@ -810,16 +852,30 @@ const WidgetElectronicQueue = ({
     [updateConfig],
   );
 
+  const trialPointValues = useMemo(
+    () =>
+      trialDefinitions.map((definition) =>
+        Math.max(0, Number(definition.points) || 0),
+      ),
+    [trialDefinitions],
+  );
+
+  const trialSlotCount = useMemo(
+    () => Math.min(5, trialDefinitions.length),
+    [trialDefinitions],
+  );
+
   const trialScore = useCallback(
     (entry) => {
       const flags = Array.isArray(entry?.trialFlags)
         ? entry.trialFlags
         : [];
-      const checks = flags.filter((value) => Number(value) === 1).length;
-      const fails = flags.filter((value) => Number(value) === -1).length;
-      return checks * trialPointValue - fails * trialFailPenalty;
+      return flags.reduce((total, value, index) => {
+        if (Number(value) !== 1) return total;
+        return total + (trialPointValues[index] || 0);
+      }, 0);
     },
-    [trialPointValue, trialFailPenalty],
+    [trialPointValues],
   );
 
   const trialResultsRows = useMemo(() => {
@@ -1233,6 +1289,63 @@ const WidgetElectronicQueue = ({
     [lobbyDragId, lobbyQueueAll, loadLobbyData, showError],
   );
 
+  const handleDuelDragStart = useCallback((event, entry) => {
+    if (!entry?.id) return;
+    setDuelDragId(entry.id);
+    setDuelDragOverId(entry.id);
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", String(entry.id));
+    }
+  }, []);
+
+  const handleDuelDragOver = useCallback((event, entry) => {
+    event.preventDefault();
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = "move";
+    }
+    if (entry?.id) setDuelDragOverId(entry.id);
+  }, []);
+
+  const handleDuelDragEnd = useCallback(() => {
+    setDuelDragId(null);
+    setDuelDragOverId(null);
+  }, []);
+
+  const handleDuelDrop = useCallback(
+    async (event, target) => {
+      event.preventDefault();
+      const sourceId = duelDragId;
+      setDuelDragId(null);
+      setDuelDragOverId(null);
+      if (!sourceId || !target?.id || sourceId === target.id) return;
+
+      const ordered = [...entries].sort(
+        (a, b) =>
+          (Number(a.position) || 0) - (Number(b.position) || 0) ||
+          Number(a.id) - Number(b.id),
+      );
+      const from = ordered.findIndex((entry) => entry.id === sourceId);
+      const to = ordered.findIndex((entry) => entry.id === target.id);
+      if (from < 0 || to < 0) return;
+
+      const [moved] = ordered.splice(from, 1);
+      ordered.splice(to, 0, moved);
+
+      try {
+        await ReorderElectronicQueueEntries(
+          "lobby",
+          ordered.map((entry) => entry.id),
+        );
+        await loadEntries();
+      } catch (err) {
+        showError(err?.message ?? err);
+        loadEntries();
+      }
+    },
+    [duelDragId, entries, loadEntries, showError],
+  );
+
   const handleLobbyStart = useCallback(async () => {
     if (lobbyBusy) return;
     setLobbyBusy(true);
@@ -1309,6 +1422,39 @@ const WidgetElectronicQueue = ({
       setLobbyDeleteLoading(false);
     }
   }, [lobbyDeleteTarget, loadLobbyData, showError]);
+
+  const handleSaveTrialDefinition = useCallback(
+    async (definition) => {
+      setTrialDefinitionSaving(true);
+      try {
+        if (definition?.id) {
+          await EditElectronicQueueTrialDefinition(definition);
+        } else {
+          await AddElectronicQueueTrialDefinition(definition);
+        }
+        setTrialDefinitionModal({ open: false, definition: null });
+        await loadTrialDefinitions();
+      } catch (err) {
+        showError(err?.message ?? err);
+      } finally {
+        setTrialDefinitionSaving(false);
+      }
+    },
+    [loadTrialDefinitions, showError],
+  );
+
+  const handleDeleteTrialDefinition = useCallback(
+    async (definition) => {
+      if (!definition?.id) return;
+      try {
+        await DeleteElectronicQueueTrialDefinition(definition.id);
+        await loadTrialDefinitions();
+      } catch (err) {
+        showError(err?.message ?? err);
+      }
+    },
+    [loadTrialDefinitions, showError],
+  );
 
   const handleAlert = useCallback(
     async (entry) => {
@@ -1522,11 +1668,7 @@ const WidgetElectronicQueue = ({
                 0,
                 lang,
               )
-            : await ExportElectronicQueueResults(
-                trialPointValue,
-                trialFailPenalty,
-                lang,
-              );
+            : await ExportElectronicQueueResults(lang);
       setResultsExport({ open: true, path: path || "" });
     } catch (err) {
       showError(err?.message ?? err);
@@ -1537,8 +1679,6 @@ const WidgetElectronicQueue = ({
     trialRanked,
     trialSummarizing,
     mode,
-    trialPointValue,
-    trialFailPenalty,
     lobbyPointValue,
     lang,
     showError,
@@ -1615,20 +1755,27 @@ const WidgetElectronicQueue = ({
     });
 
     if (mode === "lobby") {
-      weights.format = 9;
+      weights.format = 7;
       weights.results = 8;
-      weights.status = 14;
+      weights.status = 12;
       weights.options = 9;
     } else if (mode === "online") {
       weights.participants = Math.max(weights.participants + 8, 28);
       weights.results = 11;
-      weights.status = 16;
-      weights.options = 11;
+      weights.status = 24;
+      weights.options = 15;
     } else if (mode === "offline") {
       weights.results = 11;
       weights.status = 20;
       weights.options = 14;
     } else {
+      if (mode === "trial") {
+        weights.participants = Math.max(
+          12,
+          Math.round(weights.participants * (2 / 3)),
+        );
+        weights.trial = 6;
+      }
       weights.options = 7;
     }
 
@@ -1672,6 +1819,12 @@ const WidgetElectronicQueue = ({
           String(b.createdAt).localeCompare(String(a.createdAt)) ||
           Number(b.id) - Number(a.id),
       );
+    } else if (mode === "lobby") {
+      list.sort(
+        (a, b) =>
+          (Number(a.position) || 0) - (Number(b.position) || 0) ||
+          Number(a.id) - Number(b.id),
+      );
     } else {
       list.sort(
         (a, b) =>
@@ -1693,6 +1846,14 @@ const WidgetElectronicQueue = ({
 
   const columns = useMemo(() => {
     const allColumns = [
+      {
+        key: "queueIndex",
+        size: 1.0,
+        header: locale.QueueIndexLabel,
+        thClassName: "text-center",
+        tdClassName: "text-center font-mono font-black tabular-nums",
+        render: (entry) => entry.position || "—",
+      },
       {
         key: "tableId",
         size: columnWeights.tableId,
@@ -1739,13 +1900,18 @@ const WidgetElectronicQueue = ({
         key: "trial",
         size: columnWeights.trial,
         header: locale.TrialMode,
-        thStyle: { paddingLeft: 0 },
-        render: (entry) => (
-          <TrialFlagsView
-            flags={entry.trialFlags}
-            onToggle={(index) => handleTrialFlagToggle(entry, index)}
-          />
-        ),
+        thStyle: { paddingLeft: 0, paddingRight: 0 },
+        tdStyle: { paddingRight: 0 },
+        render: (entry) =>
+          trialSlotCount > 0 ? (
+            <TrialFlagsView
+              flags={entry.trialFlags}
+              length={trialSlotCount}
+              onToggle={(index) => handleTrialFlagToggle(entry, index)}
+            />
+          ) : (
+            <span className="text-[11px] opacity-50">—</span>
+          ),
       },
       {
         key: "participants",
@@ -1790,6 +1956,14 @@ const WidgetElectronicQueue = ({
 
           return (
             <div className="flex min-w-0 flex-nowrap items-center gap-1.5 whitespace-nowrap text-[11px] font-bold leading-snug">
+              {mode === "lobby" && (
+                <span
+                  className="cursor-grab text-slate-500"
+                  title={locale.Options}
+                >
+                  <GripVertical size={13} />
+                </span>
+              )}
               <ParticipantLabel
                 tag={entry.teamTag1}
                 name={entry.participantName1}
@@ -1919,6 +2093,7 @@ const WidgetElectronicQueue = ({
     const visibleKeys = new Set(["format", "participants", "options"]);
 
     if (mode === "trial") {
+      visibleKeys.delete("format");
       visibleKeys.add("trial");
     } else {
       visibleKeys.add("status");
@@ -1932,6 +2107,7 @@ const WidgetElectronicQueue = ({
         visibleKeys.add("matchId");
         visibleKeys.add("results");
       } else if (mode === "lobby") {
+        visibleKeys.add("queueIndex");
         visibleKeys.add("results");
       }
     }
@@ -1941,7 +2117,19 @@ const WidgetElectronicQueue = ({
     );
 
     if (mode === "trial") {
-      const order = ["participants", "format", "trial", "options"];
+      const order = ["participants", "trial", "options"];
+      filtered.sort(
+        (a, b) => order.indexOf(a.key) - order.indexOf(b.key),
+      );
+    } else if (mode === "lobby") {
+      const order = [
+        "queueIndex",
+        "participants",
+        "format",
+        "results",
+        "status",
+        "options",
+      ];
       filtered.sort(
         (a, b) => order.indexOf(a.key) - order.indexOf(b.key),
       );
@@ -1962,6 +2150,7 @@ const WidgetElectronicQueue = ({
     isWidgetElectronicQueueRunning,
     columnWeights,
     mode,
+    trialSlotCount,
   ]);
 
   const lobbyCurrentStatusOptions = useMemo(
@@ -2154,6 +2343,67 @@ const WidgetElectronicQueue = ({
     ],
   );
 
+  const trialDefinitionColumns = useMemo(
+    () => [
+      {
+        key: "name",
+        size: 2,
+        header: locale.TrialDefinitionNameLabel,
+        render: (definition) => (
+          <span className="font-black text-[11px] uppercase italic">
+            {definition.name || "—"}
+          </span>
+        ),
+      },
+      {
+        key: "description",
+        size: 4,
+        header: locale.TrialDefinitionDescriptionLabel,
+        render: (definition) => (
+          <div className="whitespace-normal break-words text-[10px] font-bold leading-snug opacity-80">
+            {definition.description || "—"}
+          </div>
+        ),
+      },
+      {
+        key: "points",
+        size: 1,
+        header: locale.TrialDefinitionPointsLabel,
+        thClassName: "text-center",
+        tdClassName: "text-center font-mono font-black tabular-nums",
+        render: (definition) => definition.points ?? 0,
+      },
+      {
+        key: "options",
+        size: 1.2,
+        header: locale.Options,
+        thStyle: { paddingLeft: 0 },
+        render: (definition) => (
+          <div className="flex items-center justify-end gap-1">
+            <IconAction
+              icon={<Pencil size={13} />}
+              label={locale.Edit}
+              onClick={() =>
+                setTrialDefinitionModal({
+                  open: true,
+                  definition,
+                })
+              }
+              className="bg-blue-600/10 text-blue-500 border-blue-500/20 hover:bg-blue-600 hover:text-white"
+            />
+            <IconAction
+              icon={<Trash2 size={13} />}
+              label={locale.Delete}
+              onClick={() => handleDeleteTrialDefinition(definition)}
+              className="bg-red-600/10 text-red-500 border-red-500/20 hover:bg-red-600 hover:text-white"
+            />
+          </div>
+        ),
+      },
+    ],
+    [handleDeleteTrialDefinition, locale],
+  );
+
   const trialResultColumns = useMemo(
     () => [
       {
@@ -2219,6 +2469,7 @@ const WidgetElectronicQueue = ({
       lang,
       trialPointValue,
       trialFailPenalty,
+      trialWinStreakBonus,
       trialRanked,
       lobbyPointValue,
       lobbyWinStreakBonus,
@@ -2235,6 +2486,7 @@ const WidgetElectronicQueue = ({
       lang,
       trialPointValue,
       trialFailPenalty,
+      trialWinStreakBonus,
       trialRanked,
       lobbyPointValue,
       lobbyWinStreakBonus,
@@ -2579,6 +2831,81 @@ const WidgetElectronicQueue = ({
                 </div>
               </div>
             </div>
+          ) : mode === "trial" ? (
+            <div className="flex flex-1 min-h-0 gap-3">
+              <div className="flex flex-1 min-w-0 min-h-0 flex-col">
+                <div className="flex shrink-0 items-center justify-between gap-2 py-1">
+                  <span className="text-sm font-black uppercase italic tracking-wider">
+                    {locale.TrialParticipantsTitle}
+                  </span>
+                </div>
+                <div
+                  className={`${
+                    theme === "dark" ? "bg-[#111]" : "bg-slate-100"
+                  } border-b border-white/5 overflow-hidden shrink-0`}
+                >
+                  <table className="w-full text-left text-[11px] table-fixed">
+                    <TableHeader columns={columns} theme={theme} />
+                  </table>
+                </div>
+                <div className="flex-1 min-h-0 overflow-auto custom-scrollbar">
+                  <table className="w-full text-left text-[11px] table-fixed border-collapse">
+                    <TableBody
+                      players={filteredEntries}
+                      columns={columns}
+                      locale={emptyTableLocale}
+                      loading={loading}
+                      rowClassName={statusRowClass}
+                    />
+                  </table>
+                </div>
+              </div>
+
+              <div className="flex flex-1 min-w-0 min-h-0 flex-col">
+                <div className="flex shrink-0 items-center justify-between gap-2 py-1">
+                  <span className="text-sm font-black uppercase italic tracking-wider">
+                    {locale.TrialDefinitionsTitle}
+                  </span>
+                  {trialDefinitions.length < 5 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setTrialDefinitionModal({
+                          open: true,
+                          definition: null,
+                        })
+                      }
+                      className={`flex h-8 items-center gap-2 whitespace-nowrap rounded-lg border px-3 text-[10px] font-black uppercase italic transition-colors ${themeClasses.field}`}
+                    >
+                      <Plus size={14} />
+                      {locale.TrialDefinitionAdd}
+                    </button>
+                  )}
+                </div>
+                <div
+                  className={`${
+                    theme === "dark" ? "bg-[#111]" : "bg-slate-100"
+                  } border-b border-white/5 overflow-hidden shrink-0`}
+                >
+                  <table className="w-full text-left text-[11px] table-fixed">
+                    <TableHeader
+                      columns={trialDefinitionColumns}
+                      theme={theme}
+                    />
+                  </table>
+                </div>
+                <div className="flex-1 min-h-0 overflow-auto custom-scrollbar">
+                  <table className="w-full text-left text-[11px] table-fixed border-collapse">
+                    <TableBody
+                      players={trialDefinitions}
+                      columns={trialDefinitionColumns}
+                      locale={emptyTableLocale}
+                      loading={trialDefinitionsLoading}
+                    />
+                  </table>
+                </div>
+              </div>
+            </div>
           ) : (
             <>
               {/* Header table */}
@@ -2604,7 +2931,33 @@ const WidgetElectronicQueue = ({
                     columns={columns}
                     locale={emptyTableLocale}
                     loading={loading}
-                    rowClassName={statusRowClass}
+                    rowProps={
+                      mode === "lobby"
+                        ? (entry) => ({
+                            draggable: true,
+                            onDragStart: (event) =>
+                              handleDuelDragStart(event, entry),
+                            onDragOver: (event) =>
+                              handleDuelDragOver(event, entry),
+                            onDragLeave: () =>
+                              setDuelDragOverId((prev) =>
+                                prev === entry.id ? null : prev,
+                              ),
+                            onDrop: (event) =>
+                              handleDuelDrop(event, entry),
+                            onDragEnd: handleDuelDragEnd,
+                          })
+                        : undefined
+                    }
+                    rowClassName={(entry) =>
+                      `${statusRowClass(entry)} ${
+                        duelDragId === entry.id ? "opacity-40" : ""
+                      } ${
+                        duelDragOverId === entry.id
+                          ? "bg-blue-500/10"
+                          : ""
+                      }`
+                    }
                     emptyPaddingClass={
                       mode === "offline" && filteredEntries.length === 0
                         ? "p-6"
@@ -2614,20 +2967,6 @@ const WidgetElectronicQueue = ({
                 </table>
               </div>
             </>
-          )}
-
-          {isWidgetElectronicQueueRunning && embedUrl && (
-            <div className="absolute bottom-4 left-4 z-10 w-80">
-              <Field
-                solid
-                variant="copy"
-                icon={Link2}
-                iconHint={locale.LinkOfWidgetHint}
-                value={embedUrl}
-                height="2rem"
-                themeClasses={themeClasses}
-              />
-            </div>
           )}
 
         </div>
@@ -2673,6 +3012,19 @@ const WidgetElectronicQueue = ({
                   ? locale.TrialCancelSummary
                   : locale.TrialSummarize}
               </button>
+            )}
+            {isWidgetElectronicQueueRunning && embedUrl && (
+              <div className="w-80 min-w-0 shrink-0">
+                <Field
+                  solid
+                  variant="copy"
+                  icon={Link2}
+                  iconHint={locale.LinkOfWidgetHint}
+                  value={embedUrl}
+                  height="2rem"
+                  themeClasses={themeClasses}
+                />
+              </div>
             )}
           </div>
 
@@ -2724,6 +3076,7 @@ const WidgetElectronicQueue = ({
         locale={locale}
         themeClasses={themeClasses}
         mode={mode}
+        trialDefinitions={trialDefinitions}
       />
 
       <ElectronicQueueModeSettingsModal
@@ -2733,8 +3086,6 @@ const WidgetElectronicQueue = ({
         locale={locale}
         themeClasses={themeClasses}
         values={{
-          trialPointValue,
-          trialFailPenalty,
           lobbyPointValue,
           lobbyWinStreakBonus,
           lobbyWinStreakLimit,
@@ -2742,8 +3093,6 @@ const WidgetElectronicQueue = ({
           lobbyRoundCells,
         }}
         handlers={{
-          trialPointValue: handleTrialPointValueChange,
-          trialFailPenalty: handleTrialFailPenaltyChange,
           lobbyPointValue: handleLobbyPointValueChange,
           lobbyWinStreakBonus: handleLobbyWinStreakBonusChange,
           lobbyWinStreakLimit: handleLobbyWinStreakLimitChange,
@@ -2762,6 +3111,18 @@ const WidgetElectronicQueue = ({
               ? 180
               : 150
         }
+      />
+
+      <ElectronicQueueTrialDefinitionModal
+        isOpen={trialDefinitionModal.open}
+        onClose={() =>
+          setTrialDefinitionModal({ open: false, definition: null })
+        }
+        onSave={handleSaveTrialDefinition}
+        definition={trialDefinitionModal.definition}
+        loading={trialDefinitionSaving}
+        locale={locale}
+        themeClasses={themeClasses}
       />
 
       <ResultsExportModal

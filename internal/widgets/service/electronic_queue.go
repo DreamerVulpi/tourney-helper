@@ -67,6 +67,30 @@ func (s *ElectronicQueueService) ReorderLobbyPlayers(ctx context.Context, ids []
 	return nil
 }
 
+func (s *ElectronicQueueService) ReorderEntries(ctx context.Context, mode string, ids []int) error {
+	if s.provider == nil {
+		return nil
+	}
+	if err := s.provider.ReorderElectronicQueueEntries(ctx, mode, ids); err != nil {
+		return fmt.Errorf("reorder electronic queue entries: %w", err)
+	}
+	return nil
+}
+
+func (s *ElectronicQueueService) TrialDefinitions(ctx context.Context) ([]entity.ElectronicQueueTrialDefinition, error) {
+	if s.provider == nil {
+		return []entity.ElectronicQueueTrialDefinition{}, nil
+	}
+	items, err := s.provider.ListElectronicQueueTrialDefinitions(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list electronic queue trial definitions: %w", err)
+	}
+	if items == nil {
+		items = []entity.ElectronicQueueTrialDefinition{}
+	}
+	return items, nil
+}
+
 func (s *ElectronicQueueService) GetThemeCSS(name string) (string, error) {
 	return s.renderer.GetThemeCSS(name)
 }

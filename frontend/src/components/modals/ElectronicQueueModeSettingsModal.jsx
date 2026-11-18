@@ -1,5 +1,5 @@
 import React from "react";
-import { Check, Paintbrush, Settings2, Trophy, X } from "lucide-react";
+import { Check, Paintbrush, Settings2, Trophy } from "lucide-react";
 
 import { Modal } from "./Modal.jsx";
 import { CompactStepper } from "../ui/CompactStepper.jsx";
@@ -43,23 +43,6 @@ const ElectronicQueueModeSettingsModal = ({
   );
 
   const fields = [];
-
-  if (mode === "trial") {
-    fields.push(
-      field(
-        "trialPointValue",
-        locale.TrialPointValueLabel,
-        locale.TrialPointValueHint,
-        Check,
-      ),
-      field(
-        "trialFailPenalty",
-        locale.TrialFailPenaltyLabel,
-        locale.TrialFailPenaltyHint,
-        X,
-      ),
-    );
-  }
 
   if (mode === "lobby") {
     fields.push(

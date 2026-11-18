@@ -28,6 +28,7 @@ type ElectronicQueueEntry struct {
 	TrialFlags       []int  `json:"trialFlags"`
 	Broadcast        bool   `json:"broadcast"`
 	CompletedAt      int64  `json:"completedAt"`
+	Position         int    `json:"position"`
 }
 
 // ElectronicQueueState is the runtime state shared by the panel and the widget.
@@ -41,6 +42,7 @@ type ElectronicQueueState struct {
 	AlertSeq             int    `json:"alertSeq"`
 	TrialPointValue      int    `json:"trialPointValue"`
 	TrialFailPenalty     int    `json:"trialFailPenalty"`
+	TrialWinStreakBonus  int    `json:"trialWinStreakBonus"`
 	TrialRanked          bool   `json:"trialRanked"`
 	LobbyPointValue      int    `json:"lobbyPointValue"`
 	LobbyWinStreakBonus  int    `json:"lobbyWinStreakBonus"`
@@ -48,6 +50,15 @@ type ElectronicQueueState struct {
 	LobbyWinStreakLimit  int    `json:"lobbyWinStreakLimit"`
 	LobbyRoundCells      int    `json:"lobbyRoundCells"`
 	Muted                bool   `json:"muted"`
+}
+
+// ElectronicQueueTrialDefinition is a trial shown in the trial list.
+type ElectronicQueueTrialDefinition struct {
+	ID          int    `json:"id"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Points      int    `json:"points"`
+	Position    int    `json:"position"`
 }
 
 // ElectronicQueueLobbyPlayer is a participant in the lobby queue with
@@ -109,4 +120,6 @@ type ElectronicQueueProvider interface {
 	ListElectronicQueue(ctx context.Context, mode string) ([]ElectronicQueueEntry, error)
 	ListElectronicQueueLobbyData(ctx context.Context) (ElectronicQueueLobbyData, error)
 	ReorderElectronicQueueLobbyPlayers(ctx context.Context, ids []int) error
+	ReorderElectronicQueueEntries(ctx context.Context, mode string, ids []int) error
+	ListElectronicQueueTrialDefinitions(ctx context.Context) ([]ElectronicQueueTrialDefinition, error)
 }

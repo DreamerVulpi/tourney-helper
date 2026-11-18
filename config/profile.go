@@ -94,6 +94,7 @@ func applyWidgetsDefaults(cfg *WidgetsCfg, meta *toml.MetaData) {
 	}
 	setPoints("trialPointValue", &cfg.ElectronicQueue.TrialPointValue, 1)
 	setPoints("trialFailPenalty", &cfg.ElectronicQueue.TrialFailPenalty, 1)
+	setPoints("trialWinStreakBonus", &cfg.ElectronicQueue.TrialWinStreakBonus, 1)
 	setPoints("lobbyPointValue", &cfg.ElectronicQueue.LobbyPointValue, 1)
 	setPoints("lobbyWinStreakBonus", &cfg.ElectronicQueue.LobbyWinStreakBonus, 1)
 	setPoints("lobbyRoundPointValue", &cfg.ElectronicQueue.LobbyRoundPointValue, 1)

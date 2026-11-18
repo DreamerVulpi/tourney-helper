@@ -247,6 +247,7 @@
 
         .eq-trial-flags {
             display: inline-flex;
+            flex: 0 0 auto;
             align-items: center;
             gap: 4px;
         }
@@ -335,6 +336,7 @@
 
         .eq-trial-flag {
             display: inline-flex;
+            flex: 0 0 auto;
             align-items: center;
             justify-content: center;
             width: 20px;
@@ -367,6 +369,10 @@
         .eq-trial-flag svg {
             width: 12px;
             height: 12px;
+        }
+
+        #eq-trial-table .eq-col-trial {
+            padding-right: 0;
         }
 
         .eq-broadcast-table,
@@ -503,6 +509,7 @@
         <caption class="eq-table-caption" id="eq-main-caption">Regular matches</caption>
         <thead>
             <tr>
+                <th class="eq-col-queueIndex" data-col="queueIndex">№</th>
                 <th class="eq-col-tableId" data-col="tableId" id="eq-head-tableId">ID table</th>
                 <th class="eq-col-matchId" data-col="matchId">ID Match</th>
                 <th class="eq-col-startAt" data-col="startAt">Start at</th>
@@ -515,7 +522,23 @@
         </thead>
         <tbody id="eq-body"></tbody>
     </table>
-</div>
+
+    <div class="eq-lobby-queue-grid" id="eq-trial-grid" style="display:none;">
+        <table class="eq-table eq-lobby-queue-table" id="eq-trial-table" style="display:none;">
+            <caption class="eq-table-caption" id="eq-trial-caption">Participant list</caption>
+            <thead>
+                <tr id="eq-trial-head"></tr>
+            </thead>
+            <tbody id="eq-trial-body"></tbody>
+        </table>
+        <table class="eq-table eq-lobby-queue-table" id="eq-trial-definitions-table" style="display:none;">
+            <caption class="eq-table-caption" id="eq-trial-definitions-caption">Trial list</caption>
+            <thead>
+                <tr id="eq-trial-definitions-head"></tr>
+            </thead>
+            <tbody id="eq-trial-definitions-body"></tbody>
+        </table>
+    </div>
 
 <div class="eq-pause-overlay" id="eq-pause">
     <div class="eq-pause-icon" aria-hidden="true">
@@ -544,9 +567,15 @@
             headers: {
                 mainCaption: 'Regular matches',
                 broadcastCaption: 'Broadcast matches',
+                trialBroadcastCaption: 'Participant(s) on broadcast',
                 resultsTitle: 'Results',
                 currentMatchTitle: 'Current match',
                 waitingQueueTitle: 'Waiting queue',
+                trialParticipantsTitle: 'Participant list',
+                trialDefinitionsTitle: 'Trial list',
+                trialDefinitionName: 'Name',
+                trialDefinitionDescription: 'Description',
+                trialDefinitionPoints: 'Reward',
                 noCurrentMatch: 'No active match',
                 noQueue: 'The waiting queue is empty',
                 afk: 'AFK',
@@ -580,9 +609,15 @@
             headers: {
                 mainCaption: 'Обычные матчи',
                 broadcastCaption: 'Матчи на трансляцию',
+                trialBroadcastCaption: 'Участник/и на трансляцию',
                 resultsTitle: 'Результаты',
                 currentMatchTitle: 'Текущий матч',
                 waitingQueueTitle: 'Очередь ожидания',
+                trialParticipantsTitle: 'Список участников',
+                trialDefinitionsTitle: 'Список испытаний',
+                trialDefinitionName: 'Название',
+                trialDefinitionDescription: 'Описание',
+                trialDefinitionPoints: 'Награда',
                 noCurrentMatch: 'Нет активного матча',
                 noQueue: 'Очередь ожидания пуста',
                 afk: 'АФК',
@@ -609,12 +644,14 @@
         },
     };
 
-    let state = Object.assign({ theme: 'default', mode: queryMode || 'online', paused: false, scale: 150, lang: '', trialPointValue: 1, trialFailPenalty: 1, trialRanked: false, lobbyPointValue: 1, lobbyWinStreakBonus: 1, lobbyRoundCells: 5, muted: false }, initialState || {});
+    let state = Object.assign({ theme: 'default', mode: queryMode || 'online', paused: false, scale: 150, lang: '', trialPointValue: 1, trialFailPenalty: 1, trialWinStreakBonus: 1, trialRanked: false, lobbyPointValue: 1, lobbyWinStreakBonus: 1, lobbyRoundCells: 5, muted: false }, initialState || {});
     let currentTheme = '';
     let lastDataJSON = '';
     let lastItems = [];
     let lastLobbyData = { players: [], current: null };
+    let lastTrialDefinitions = [];
     let lobbyDragId = null;
+    let entryDragId = null;
     let knownEntryIds = null;
     let lastAlertSeq = Number(state.alertSeq) || 0;
     let activeAlertId = 0;
@@ -704,7 +741,10 @@
 
         const broadcastCaption = byId('eq-broadcast-caption');
         if (broadcastCaption) {
-            broadcastCaption.textContent = texts.headers.broadcastCaption;
+            broadcastCaption.textContent =
+                normalizeMode(state.mode) === 'trial'
+                    ? texts.headers.trialBroadcastCaption
+                    : texts.headers.broadcastCaption;
         }
 
         const resultsCaption = byId('eq-results-caption');
@@ -732,28 +772,48 @@
         const normalized = normalizeMode(mode);
         const isMatchmaking = normalized === 'matchmaking';
 
+        toggleColumn('queueIndex', normalized === 'lobby');
         toggleColumn('tableId', normalized === 'offline');
         toggleColumn('matchId', normalized !== 'lobby' && normalized !== 'trial' && !isMatchmaking);
         toggleColumn('startAt', normalized === 'offline');
         toggleColumn('results', normalized !== 'trial');
         toggleColumn('status', normalized !== 'trial');
+        toggleColumn('format', normalized !== 'trial');
         toggleColumn('trial', normalized === 'trial');
         applyColumnOrder(normalized);
 
+        const isTrial = normalized === 'trial';
         const mainTable = byId('eq-table');
-        if (mainTable && isMatchmaking) mainTable.style.display = 'none';
+        if (mainTable) {
+            mainTable.style.display =
+                isMatchmaking || isTrial ? 'none' : '';
+        }
 
         const currentTable = byId('eq-lobby-current-table');
         const queueGrid = byId('eq-lobby-queue-grid');
         if (currentTable) currentTable.style.display = isMatchmaking ? '' : 'none';
         if (queueGrid) queueGrid.style.display = isMatchmaking ? '' : 'none';
 
+        const trialGrid = byId('eq-trial-grid');
+        if (trialGrid) trialGrid.style.display = isTrial ? '' : 'none';
+
+        const broadcastCaption = byId('eq-broadcast-caption');
+        if (broadcastCaption) {
+            broadcastCaption.textContent = isTrial
+                ? texts.headers.trialBroadcastCaption
+                : texts.headers.broadcastCaption;
+        }
+
         if (isMatchmaking) {
             renderLobby(lastLobbyData);
+        }
+        if (isTrial) {
+            renderTrialViews(lastItems, lastTrialDefinitions);
         }
     }
 
     const BASE_COLUMN_ORDER = [
+        'queueIndex',
         'tableId',
         'matchId',
         'startAt',
@@ -765,7 +825,6 @@
     ];
     const TRIAL_COLUMN_ORDER = [
         'participants',
-        'format',
         'trial',
         'tableId',
         'matchId',
@@ -853,6 +912,7 @@
                 renderResults(lastItems);
             }
             renderLobby(lastLobbyData);
+            renderTrialViews(lastItems, lastTrialDefinitions);
         }
     }
 
@@ -896,6 +956,7 @@
         const previousTrialRanked = Boolean(state.trialRanked);
         const previousTrialPointValue = numberOr(state.trialPointValue, 1);
         const previousTrialFailPenalty = numberOr(state.trialFailPenalty, 1);
+        const previousTrialWinStreakBonus = numberOr(state.trialWinStreakBonus, 1);
         const previousLobbyPointValue = numberOr(state.lobbyPointValue, 1);
         const previousLobbyWinStreakBonus = numberOr(state.lobbyWinStreakBonus, 1);
 
@@ -918,6 +979,7 @@
         const currentTrialRanked = Boolean(state.trialRanked);
         const currentTrialPointValue = numberOr(state.trialPointValue, 1);
         const currentTrialFailPenalty = numberOr(state.trialFailPenalty, 1);
+        const currentTrialWinStreakBonus = numberOr(state.trialWinStreakBonus, 1);
         const currentLobbyPointValue = numberOr(state.lobbyPointValue, 1);
         const currentLobbyWinStreakBonus = numberOr(state.lobbyWinStreakBonus, 1);
 
@@ -936,7 +998,8 @@
             (previousMode !== currentMode ||
                 previousTrialRanked !== currentTrialRanked ||
                 previousTrialPointValue !== currentTrialPointValue ||
-                previousTrialFailPenalty !== currentTrialFailPenalty)
+                previousTrialFailPenalty !== currentTrialFailPenalty ||
+                previousTrialWinStreakBonus !== currentTrialWinStreakBonus)
         ) {
             renderRows(lastItems);
         }
@@ -1080,11 +1143,19 @@
         0: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg>',
     };
 
-    function trialFlagsElement(flags) {
+    function trialSlotCount() {
+        return Math.min(
+            5,
+            Array.isArray(lastTrialDefinitions) ? lastTrialDefinitions.length : 0,
+        );
+    }
+
+    function trialFlagsElement(flags, length) {
         const wrap = document.createElement('span');
         wrap.className = 'eq-trial-flags';
+        const size = length === undefined ? 5 : Math.max(0, Number(length) || 0);
 
-        for (let index = 0; index < 5; index += 1) {
+        for (let index = 0; index < size; index += 1) {
             const state = Number(flags?.[index]) || 0;
             const flag = document.createElement('span');
             flag.className =
@@ -1105,7 +1176,7 @@
         const td = document.createElement('td');
         td.className = 'eq-col-trial';
         td.setAttribute('data-col', 'trial');
-        td.appendChild(trialFlagsElement(item.trialFlags));
+        td.appendChild(trialFlagsElement(item.trialFlags, trialSlotCount()));
         return td;
     }
 
@@ -1149,11 +1220,13 @@
 
     function trialScore(item) {
         const flags = Array.isArray(item.trialFlags) ? item.trialFlags : [];
-        const checks = flags.filter(function (value) { return Number(value) === 1; }).length;
-        const fails = flags.filter(function (value) { return Number(value) === -1; }).length;
-        const pointValue = numberOr(state.trialPointValue, 1);
-        const failPenalty = numberOr(state.trialFailPenalty, 1);
-        return checks * pointValue - fails * failPenalty;
+        const points = lastTrialDefinitions.map(function (definition) {
+            return Math.max(0, Number(definition.points) || 0);
+        });
+        return flags.reduce(function (total, value, index) {
+            if (Number(value) !== 1) return total;
+            return total + (points[index] || 0);
+        }, 0);
     }
 
     function broadcastParticipantCell(item, single) {
@@ -1269,9 +1342,14 @@
                 key: 'participants',
                 label: texts.headers.trialParticipant,
             });
-            columns.push({ key: 'format', label: texts.headers.format });
             columns.push({ key: 'trial', label: texts.headers.trial });
         } else {
+            if (mode === 'lobby') {
+                columns.push({
+                    key: 'queueIndex',
+                    label: texts.headers.queueIndex,
+                });
+            }
             columns.push({ key: 'format', label: texts.headers.format });
             columns.push({
                 key: 'participants',
@@ -1301,7 +1379,11 @@
         list.forEach(function (item) {
             const row = document.createElement('tr');
             columns.forEach(function (column) {
-                if (column.key === 'tableId') {
+                if (column.key === 'queueIndex') {
+                    row.appendChild(cell(
+                        String(Number(item.position) || texts.empty),
+                    ));
+                } else if (column.key === 'tableId') {
                     row.appendChild(cell(
                         truncateText(safeText(item.tableId).trim() || texts.empty, 5),
                         'eq-col-tableId',
@@ -1434,6 +1516,7 @@
         const mode = normalizeMode(state.mode);
         const currentMatchTable = byId('eq-lobby-current-table');
         const queueGrid = byId('eq-lobby-queue-grid');
+        const trialGrid = byId('eq-trial-grid');
         const active =
             (mode === 'trial' ||
                 mode === 'lobby' ||
@@ -1442,7 +1525,7 @@
 
         if (!active) {
             resultsTable.style.display = 'none';
-            if (mode !== 'matchmaking' && mainTable) {
+            if (mode !== 'matchmaking' && mode !== 'trial' && mainTable) {
                 mainTable.style.display = '';
             }
             return;
@@ -1453,6 +1536,7 @@
         if (broadcastTable) broadcastTable.style.display = 'none';
         if (currentMatchTable) currentMatchTable.style.display = 'none';
         if (queueGrid) queueGrid.style.display = 'none';
+        if (trialGrid) trialGrid.style.display = 'none';
 
         head.textContent = '';
         body.textContent = '';
@@ -1572,6 +1656,137 @@
             .catch(function (err) {
                 console.warn('[electronic-queue] lobby reorder failed:', err);
             });
+    }
+
+    function reorderQueueEntries(sourceId, targetId) {
+        const entries = Array.isArray(lastItems) ? lastItems.slice() : [];
+        const from = entries.findIndex(function (entry) { return Number(entry.id) === sourceId; });
+        const to = entries.findIndex(function (entry) { return Number(entry.id) === targetId; });
+        if (from < 0 || to < 0 || from === to) return;
+
+        const moved = entries.splice(from, 1)[0];
+        entries.splice(to, 0, moved);
+        const ids = entries.map(function (entry) { return Number(entry.id); });
+
+        fetch('/widgets/electronic-queue/reorder', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ids: ids }),
+        })
+            .then(function () {
+                fetchData();
+            })
+            .catch(function (err) {
+                console.warn('[electronic-queue] queue reorder failed:', err);
+            });
+    }
+
+    function renderTrialViews(items, definitions) {
+        const grid = byId('eq-trial-grid');
+        const table = byId('eq-trial-table');
+        const head = byId('eq-trial-head');
+        const body = byId('eq-trial-body');
+        const caption = byId('eq-trial-caption');
+        const definitionsTable = byId('eq-trial-definitions-table');
+        const definitionsHead = byId('eq-trial-definitions-head');
+        const definitionsBody = byId('eq-trial-definitions-body');
+        const definitionsCaption = byId('eq-trial-definitions-caption');
+        if (
+            !grid ||
+            !table ||
+            !head ||
+            !body ||
+            !definitionsTable ||
+            !definitionsHead ||
+            !definitionsBody
+        ) {
+            return;
+        }
+
+        if (
+            normalizeMode(state.mode) !== 'trial' ||
+            state.trialRanked
+        ) {
+            grid.style.display = 'none';
+            return;
+        }
+
+        grid.style.display = '';
+        table.style.display = '';
+        definitionsTable.style.display = '';
+
+        if (caption) {
+            caption.textContent = texts.headers.trialParticipantsTitle;
+        }
+        if (definitionsCaption) {
+            definitionsCaption.textContent = texts.headers.trialDefinitionsTitle;
+        }
+
+        head.textContent = '';
+        body.textContent = '';
+        [texts.headers.trialParticipant, texts.headers.trial].forEach(
+            function (label) {
+                const th = document.createElement('th');
+                th.textContent = label;
+                head.appendChild(th);
+            },
+        );
+
+        const trials = (Array.isArray(items) ? items : []).filter(isVisibleInWidget);
+        if (trials.length === 0) {
+            const row = document.createElement('tr');
+            row.className = 'eq-empty';
+            const td = document.createElement('td');
+            td.colSpan = 2;
+            td.textContent = texts.noData;
+            row.appendChild(td);
+            body.appendChild(row);
+        } else {
+            trials.forEach(function (item) {
+                const row = document.createElement('tr');
+                row.appendChild(participantCell(item));
+                const flagsTd = trialCell(item);
+                flagsTd.removeAttribute('data-col');
+                row.appendChild(flagsTd);
+                body.appendChild(row);
+            });
+        }
+
+        definitionsHead.textContent = '';
+        definitionsBody.textContent = '';
+        [
+            texts.headers.trialDefinitionName,
+            texts.headers.trialDefinitionDescription,
+            texts.headers.trialDefinitionPoints,
+        ].forEach(function (label) {
+            const th = document.createElement('th');
+            th.textContent = label;
+            definitionsHead.appendChild(th);
+        });
+
+        const list = Array.isArray(definitions) ? definitions : [];
+        if (list.length === 0) {
+            const row = document.createElement('tr');
+            row.className = 'eq-empty';
+            const td = document.createElement('td');
+            td.colSpan = 3;
+            td.textContent = texts.noData;
+            row.appendChild(td);
+            definitionsBody.appendChild(row);
+        } else {
+            list.forEach(function (definition) {
+                const row = document.createElement('tr');
+                row.appendChild(cell(safeText(definition.name).trim() || texts.empty, 'eq-time'));
+                row.appendChild(cell(
+                    safeText(definition.description).trim() || texts.empty,
+                    'eq-definition-description',
+                ));
+                row.appendChild(cell(String(Number(definition.points) || 0)));
+                definitionsBody.appendChild(row);
+            });
+        }
+
+        requestAnimationFrame(fitParticipantText);
     }
 
     function renderLobby(data) {
@@ -1867,12 +2082,65 @@
             tr.appendChild(td);
             body.appendChild(tr);
         } else {
-            list.forEach(function (item) {
+            list.forEach(function (item, index) {
                 const tr = document.createElement('tr');
                 const statusKey = safeText(item.status).trim();
                 const statusClass = STATUS_CLASSES[statusKey];
                 if (statusClass) tr.classList.add(statusClass);
                 if (Number(item.id) === activeAlertId) tr.classList.add('eq-row-alert');
+
+                const isDuels = normalizeMode(state.mode) === 'lobby';
+                if (isDuels) {
+                    const entryId = Number(item.id);
+                    tr.draggable = true;
+                    tr.dataset.entryId = String(entryId);
+                    tr.classList.add('eq-draggable-row');
+                    tr.addEventListener('dragstart', function (event) {
+                        entryDragId = entryId;
+                        tr.classList.add('eq-dragging');
+                        if (event.dataTransfer) {
+                            event.dataTransfer.effectAllowed = 'move';
+                            event.dataTransfer.setData('text/plain', String(entryId));
+                        }
+                    });
+                    tr.addEventListener('dragend', function () {
+                        tr.classList.remove('eq-dragging');
+                        entryDragId = null;
+                        document.querySelectorAll('.eq-drag-over').forEach(function (el) {
+                            el.classList.remove('eq-drag-over');
+                        });
+                    });
+                    tr.addEventListener('dragover', function (event) {
+                        event.preventDefault();
+                        tr.classList.add('eq-drag-over');
+                        if (event.dataTransfer) {
+                            event.dataTransfer.dropEffect = 'move';
+                        }
+                    });
+                    tr.addEventListener('dragleave', function () {
+                        tr.classList.remove('eq-drag-over');
+                    });
+                    tr.addEventListener('drop', function (event) {
+                        event.preventDefault();
+                        tr.classList.remove('eq-drag-over');
+                        if (entryDragId != null) {
+                            reorderQueueEntries(entryDragId, entryId);
+                        }
+                        entryDragId = null;
+                    });
+                }
+
+                const indexTd = document.createElement('td');
+                indexTd.className = 'eq-col-queueIndex';
+                indexTd.setAttribute('data-col', 'queueIndex');
+                const dragHandle = document.createElement('span');
+                dragHandle.className = 'eq-drag-handle';
+                dragHandle.textContent = '≡';
+                indexTd.appendChild(dragHandle);
+                const indexText = document.createElement('span');
+                indexText.textContent = String(Number(item.position) || index + 1);
+                indexTd.appendChild(indexText);
+                tr.appendChild(indexTd);
 
                 const tableTd = cell(truncateText(safeText(item.tableId).trim() || texts.empty, 5), 'eq-col-tableId');
                 tableTd.setAttribute('data-col', 'tableId');
@@ -1954,6 +2222,23 @@
         }
     }
 
+    async function fetchTrialDefinitions() {
+        try {
+            const res = await fetch('/widgets/electronic-queue/trial-definitions', { cache: 'no-store' });
+            if (!res.ok) return;
+            lastTrialDefinitions = await res.json();
+            if (normalizeMode(state.mode) === 'trial') {
+                if (state.trialRanked) {
+                    renderResults(lastItems);
+                } else {
+                    renderTrialViews(lastItems, lastTrialDefinitions);
+                }
+            }
+        } catch (err) {
+            // server is not ready yet
+        }
+    }
+
     async function fetchState() {
         try {
             const res = await fetch('/widgets/electronic-queue/state', { cache: 'no-store' });
@@ -1968,10 +2253,12 @@
     fetchState();
     fetchData();
     fetchLobbyData();
+    fetchTrialDefinitions();
 
     setInterval(fetchState, 1000);
     setInterval(fetchData, 2000);
     setInterval(fetchLobbyData, 2000);
+    setInterval(fetchTrialDefinitions, 500);
     setInterval(function () {
         if (lastItems.length > 0) {
             renderRows(lastItems);

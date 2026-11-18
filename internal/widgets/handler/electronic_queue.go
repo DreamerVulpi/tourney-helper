@@ -28,6 +28,7 @@ func NewElectronicQueueHandler() *ElectronicQueueHandler {
 			Scale:                150,
 			TrialPointValue:      1,
 			TrialFailPenalty:     1,
+			TrialWinStreakBonus:  1,
 			LobbyPointValue:      1,
 			LobbyWinStreakBonus:  1,
 			LobbyRoundPointValue: 1,
@@ -60,6 +61,10 @@ func (h *ElectronicQueueHandler) SetState(state config.WidgetElectronicQueue) {
 	normalized.TrialFailPenalty = state.TrialFailPenalty
 	if normalized.TrialFailPenalty < 0 {
 		normalized.TrialFailPenalty = 0
+	}
+	normalized.TrialWinStreakBonus = state.TrialWinStreakBonus
+	if normalized.TrialWinStreakBonus < 0 {
+		normalized.TrialWinStreakBonus = 0
 	}
 	normalized.TrialRanked = false
 	normalized.LobbyPointValue = state.LobbyPointValue
@@ -105,7 +110,9 @@ func (h *ElectronicQueueHandler) RegisterRoutes(r *gin.RouterGroup) {
 	r.GET("/electronic-queue", h.GetElectronicQueue)
 	r.GET("/electronic-queue/data", h.GetElectronicQueueData)
 	r.GET("/electronic-queue/lobby-data", h.GetElectronicQueueLobbyData)
+	r.GET("/electronic-queue/trial-definitions", h.GetElectronicQueueTrialDefinitions)
 	r.POST("/electronic-queue/lobby-reorder", h.ReorderElectronicQueueLobbyPlayers)
+	r.POST("/electronic-queue/reorder", h.ReorderElectronicQueueEntries)
 	r.GET("/electronic-queue/state", h.GetElectronicQueueState)
 	r.POST("/electronic-queue/state", h.SetElectronicQueueState)
 	r.POST("/electronic-queue/alert", h.TriggerAlert)
@@ -180,6 +187,40 @@ func (h *ElectronicQueueHandler) ReorderElectronicQueueLobbyPlayers(c *gin.Conte
 		return
 	}
 	c.Status(http.StatusNoContent)
+}
+
+func (h *ElectronicQueueHandler) ReorderElectronicQueueEntries(c *gin.Context) {
+	var request struct {
+		IDs []int `json:"ids"`
+	}
+	if err := c.ShouldBindJSON(&request); err != nil || len(request.IDs) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid entry order"})
+		return
+	}
+	if h.service == nil {
+		c.Status(http.StatusNoContent)
+		return
+	}
+	state := h.GetState()
+	if err := h.service.ReorderEntries(c.Request.Context(), state.Mode, request.IDs); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.Status(http.StatusNoContent)
+}
+
+func (h *ElectronicQueueHandler) GetElectronicQueueTrialDefinitions(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	if h.service == nil {
+		c.JSON(http.StatusOK, []entity.ElectronicQueueTrialDefinition{})
+		return
+	}
+	items, err := h.service.TrialDefinitions(c.Request.Context())
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, items)
 }
 
 func (h *ElectronicQueueHandler) GetElectronicQueueState(c *gin.Context) {
@@ -277,6 +318,9 @@ func normalizeElectronicQueueState(state entity.ElectronicQueueState) entity.Ele
 	}
 	if state.TrialFailPenalty < 0 {
 		state.TrialFailPenalty = 0
+	}
+	if state.TrialWinStreakBonus < 0 {
+		state.TrialWinStreakBonus = 0
 	}
 	if state.LobbyPointValue < 0 {
 		state.LobbyPointValue = 0

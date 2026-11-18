@@ -45,6 +45,20 @@ func (p electronicQueueProvider) ReorderElectronicQueueLobbyPlayers(ctx context.
 	return p.db.ReorderElectronicQueueLobbyPlayers(ctx, ids)
 }
 
+func (p electronicQueueProvider) ReorderElectronicQueueEntries(ctx context.Context, mode string, ids []int) error {
+	if p.db == nil {
+		return fmt.Errorf("database is not initialized")
+	}
+	return p.db.ReorderElectronicQueueEntries(ctx, mode, ids)
+}
+
+func (p electronicQueueProvider) ListElectronicQueueTrialDefinitions(ctx context.Context) ([]entityWidgets.ElectronicQueueTrialDefinition, error) {
+	if p.db == nil {
+		return nil, fmt.Errorf("database is not initialized")
+	}
+	return p.db.ListElectronicQueueTrialDefinitions(ctx)
+}
+
 func (a *App) GetElectronicQueueEntries(mode string) ([]entityWidgets.ElectronicQueueEntry, error) {
 	if a.Db == nil {
 		return nil, fmt.Errorf("database is not initialized")
@@ -162,6 +176,66 @@ func (a *App) ResetElectronicQueueLobbyMatch() (entityWidgets.ElectronicQueueLob
 	}
 	logger.Log(entityLogger.Success, "Electronic queue lobby match reset")
 	return data, nil
+}
+
+func (a *App) GetElectronicQueueTrialDefinitions() ([]entityWidgets.ElectronicQueueTrialDefinition, error) {
+	if a.Db == nil {
+		return nil, fmt.Errorf("database is not initialized")
+	}
+	items, err := a.Db.ListElectronicQueueTrialDefinitions(a.ctx)
+	if err != nil {
+		logger.Log(entityLogger.Error, err.Error())
+		return nil, err
+	}
+	return items, nil
+}
+
+func (a *App) AddElectronicQueueTrialDefinition(definition entityWidgets.ElectronicQueueTrialDefinition) (entityWidgets.ElectronicQueueTrialDefinition, error) {
+	if a.Db == nil {
+		return entityWidgets.ElectronicQueueTrialDefinition{}, fmt.Errorf("database is not initialized")
+	}
+	created, err := a.Db.AddElectronicQueueTrialDefinition(a.ctx, definition)
+	if err != nil {
+		logger.Log(entityLogger.Error, err.Error())
+		return entityWidgets.ElectronicQueueTrialDefinition{}, err
+	}
+	logger.Log(entityLogger.Success, fmt.Sprintf("Trial definition (ID: %v) was added", created.ID))
+	return created, nil
+}
+
+func (a *App) EditElectronicQueueTrialDefinition(definition entityWidgets.ElectronicQueueTrialDefinition) error {
+	if a.Db == nil {
+		return fmt.Errorf("database is not initialized")
+	}
+	if err := a.Db.EditElectronicQueueTrialDefinition(a.ctx, definition); err != nil {
+		logger.Log(entityLogger.Error, err.Error())
+		return err
+	}
+	logger.Log(entityLogger.Success, fmt.Sprintf("Trial definition (ID: %v) was updated", definition.ID))
+	return nil
+}
+
+func (a *App) DeleteElectronicQueueTrialDefinition(id int) error {
+	if a.Db == nil {
+		return fmt.Errorf("database is not initialized")
+	}
+	if err := a.Db.DeleteElectronicQueueTrialDefinition(a.ctx, id); err != nil {
+		logger.Log(entityLogger.Error, err.Error())
+		return err
+	}
+	logger.Log(entityLogger.Success, fmt.Sprintf("Trial definition (ID: %v) was deleted", id))
+	return nil
+}
+
+func (a *App) ReorderElectronicQueueEntries(mode string, ids []int) error {
+	if a.Db == nil {
+		return fmt.Errorf("database is not initialized")
+	}
+	if err := a.Db.ReorderElectronicQueueEntries(a.ctx, mode, ids); err != nil {
+		logger.Log(entityLogger.Error, err.Error())
+		return err
+	}
+	return nil
 }
 
 func (a *App) SetElectronicQueueLobbyPlayerAFK(id int, afk bool) error {
@@ -299,18 +373,17 @@ func (a *App) electronicQueueResultsDir() string {
 }
 
 // ExportElectronicQueueResults writes the trial ranking to a text file.
-func (a *App) ExportElectronicQueueResults(pointValue, failPenalty int, lang string) (string, error) {
+func (a *App) ExportElectronicQueueResults(lang string) (string, error) {
 	if a.Db == nil {
 		return "", fmt.Errorf("database is not initialized")
 	}
-	if pointValue < 0 {
-		pointValue = 0
-	}
-	if failPenalty < 0 {
-		failPenalty = 0
-	}
 
 	entries, err := a.Db.ListElectronicQueue(a.ctx, "trial")
+	if err != nil {
+		logger.Log(entityLogger.Error, err.Error())
+		return "", err
+	}
+	definitions, err := a.Db.ListElectronicQueueTrialDefinitions(a.ctx)
 	if err != nil {
 		logger.Log(entityLogger.Error, err.Error())
 		return "", err
@@ -323,19 +396,16 @@ func (a *App) ExportElectronicQueueResults(pointValue, failPenalty int, lang str
 
 	scored := make([]scoredEntry, 0, len(entries))
 	for _, entry := range entries {
-		checks := 0
-		fails := 0
-		for _, flag := range entry.TrialFlags {
-			switch flag {
-			case 1:
-				checks++
-			case -1:
-				fails++
+		score := 0
+		for index, flag := range entry.TrialFlags {
+			if flag != 1 || index >= len(definitions) {
+				continue
 			}
+			score += definitions[index].Points
 		}
 		scored = append(scored, scoredEntry{
 			entry: entry,
-			score: checks*pointValue - fails*failPenalty,
+			score: score,
 		})
 	}
 

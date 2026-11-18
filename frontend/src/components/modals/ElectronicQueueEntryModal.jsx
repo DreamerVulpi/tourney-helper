@@ -149,12 +149,17 @@ const ElectronicQueueEntryModal = ({
   locale,
   themeClasses,
   mode,
+  trialDefinitions = [],
 }) => {
   const isEdit = !!entry?.id;
   const isTrial = mode === "trial";
   const isMatchmaking = mode === "matchmaking";
   const isOnline = mode === "online";
   const isDuels = mode === "lobby";
+  const trialSlotCount = Math.min(
+    5,
+    Array.isArray(trialDefinitions) ? trialDefinitions.length : 0,
+  );
   const [form, setForm] = useState(emptyEntry);
   const [timeFormat, setTimeFormat] = useState("24h");
   const [timeValue, setTimeValue] = useState("");
@@ -421,26 +426,6 @@ const ElectronicQueueEntryModal = ({
             </div>
 
             <div className="flex flex-wrap items-end justify-center gap-3">
-              <div className="w-64 shrink-0">
-                <Field
-                  variant="combobox"
-                  label={
-                    <>
-                      {locale.MatchFormat}
-                      <HelpHint
-                        hint={locale.MatchFormatHint}
-                        themeClasses={themeClasses}
-                      />
-                    </>
-                  }
-                  value={form.format}
-                  onChange={(value) => update({ format: value })}
-                  items={FORMAT_SELECT_OPTIONS}
-                  placeholder={locale.MatchFormatPlaceholder}
-                  themeClasses={themeClasses}
-                />
-              </div>
-
               <div className="flex flex-col items-center gap-1.5">
                 <label
                   className={`block text-center text-xs font-black uppercase italic px-1 ${themeClasses.label}`}
@@ -448,7 +433,8 @@ const ElectronicQueueEntryModal = ({
                   {locale.TrialFlagsLabel}
                 </label>
                 <div className="flex items-center justify-center gap-2">
-                  {form.trialFlags.map((state, index) => {
+                  {Array.from({ length: trialSlotCount }, (_, index) => {
+                    const state = form.trialFlags[index];
                     const value = Number(state) || 0;
                     const colorClass =
                       value === 1
