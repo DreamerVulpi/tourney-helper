@@ -241,6 +241,10 @@ const App = () => {
             <HeaderPlate
               locale={locale.HeaderPanel}
               updateConfig={updateConfig}
+              integrationsLocked={
+                activeTab === "notifications" &&
+                (isMailingRunning || isProcessingNS)
+              }
               updateInfo={updateInfo}
               check={check}
               handleInstallUpdate={handleInstallUpdate}

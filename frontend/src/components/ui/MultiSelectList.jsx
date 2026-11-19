@@ -18,6 +18,7 @@ export function MultiSelectList({
   itemHeight = 32,
   searchable = false,
   single = false,
+  disabled = false,
   locale = "No items",
   renderItem,
 
@@ -113,6 +114,16 @@ export function MultiSelectList({
     }
   }, [editing]);
 
+  useEffect(() => {
+    if (!disabled) return;
+
+    setOpen(false);
+    setQuery("");
+    setEditing(false);
+    setDraft("");
+    setRenameError(null);
+  }, [disabled]);
+
   const filtered = useMemo(() => {
     if (!searchable || !query.trim()) return items;
     const q = query.trim().toLowerCase();
@@ -130,6 +141,8 @@ export function MultiSelectList({
   }, [items, query, searchable]);
 
   const toggle = (value) => {
+    if (disabled) return;
+
     if (single) {
       const isSelected = selectedValues.includes(value);
       onChange(isSelected ? [] : [value]);
@@ -152,6 +165,7 @@ export function MultiSelectList({
 
   // --- rename ---
   const startRename = (e) => {
+    if (disabled) return;
     e.stopPropagation();
     if (openDelayed.cancel) openDelayed.cancel();
     setOpen(false);
@@ -196,6 +210,8 @@ export function MultiSelectList({
   };
 
   const handleButtonClick = () => {
+    if (disabled) return;
+
     if (open) {
       setOpen(false);
       setQuery("");
@@ -258,12 +274,15 @@ export function MultiSelectList({
           type="button"
           onClick={handleButtonClick}
           onDoubleClick={canRename && currentValue ? startRename : undefined}
+          disabled={disabled}
+          aria-disabled={disabled}
           style={{ height: style?.height }}
           className={`
             w-full min-w-0 flex items-center gap-2
             overflow-hidden
             rounded-xl border px-3
             text-xs font-bold text-left
+            disabled:cursor-not-allowed disabled:opacity-50
             ${themeClasses.field}
             ${className}
           `}
@@ -273,7 +292,7 @@ export function MultiSelectList({
             {selectedLabels || placeholder}
           </span>
 
-          {canRename && currentValue && (
+          {canRename && currentValue && !disabled && (
             <span
               role="button"
               tabIndex={0}

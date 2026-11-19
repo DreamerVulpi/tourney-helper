@@ -24,12 +24,13 @@ import HelpModal from "../components/modals/help/HelpModal.jsx"
 import UpdateModal from "../components/modals/UpdateModal.jsx"
 import ProgressModal from "../components/modals/ProgressModal.jsx";
 import { useAuthorizedIntegrations } from "../hooks/App/useAuthorizedIntegrations.jsx";
-import { filterValidSelection, getBusyUsage } from "../utils/integrations";
+import { filterValidSelection, getAllBusyIds, getBusyUsage } from "../utils/integrations";
 import IntegrationItem from "../components/ui/IntegrationItem"
 
 const HeaderPlate = ({
   locale,
   updateConfig,
+  integrationsLocked = false,
   updateInfo,
   check,
   handleInstallUpdate,
@@ -132,6 +133,7 @@ const HeaderPlate = ({
         maxVisible: 2,
         single: true,
         hint: locale.MultiSelectClient.TourneyHint,
+        hintActions: ["cycleTournamentClient", "clearTournamentClient"],
       },
       {
         fieldKey: "delivery",
@@ -143,6 +145,7 @@ const HeaderPlate = ({
         maxVisible: 2,
         single: true,
         hint: locale.MultiSelectClient.DeliveryMethodHint,
+        hintActions: ["cycleDeliveryClient", "clearDeliveryClient"],
       },
     ],
 
@@ -157,6 +160,7 @@ const HeaderPlate = ({
         maxVisible: 2,
         single: false,
         hint: locale.MultiSelectClient.TourneyHint,
+        hintActions: ["cycleTournamentClient", "clearTournamentClient"],
       },
     ],
 
@@ -171,9 +175,60 @@ const HeaderPlate = ({
         maxVisible: 2,
         single: true,
         hint: locale.MultiSelectClient.TourneyHint,
+        hintActions: ["cycleTournamentClient", "clearTournamentClient"],
       },
     ],
   }), [locale, itemsByField]);
+
+  const cycleSelection = (fieldKey) => {
+    const cfg = TAB_CLIENT_CONFIG[activeTab]?.find(
+      (item) => item.fieldKey === fieldKey,
+    );
+    if (!cfg) return;
+
+    const current = selections?.[activeTab]?.[fieldKey] || [];
+    const baseItems = fieldKey === "delivery" ? deliveryItems : tournamentItems;
+    const busy = getAllBusyIds(selections, activeTab, fieldKey);
+    const allowed = baseItems.filter((item) => !busy.has(item.id));
+    if (allowed.length === 0) return;
+
+    const currentId = current[0] ?? null;
+    const currentIndex = allowed.findIndex((item) => item.id === currentId);
+    const next = allowed[(currentIndex + 1) % allowed.length];
+    if (!next) return;
+
+    updateConfig("settings", {
+      integrationsSelections: {
+        ...selections,
+        [activeTab]: {
+          ...(selections[activeTab] || {}),
+          [fieldKey]: [next.id],
+        },
+      },
+    });
+  };
+
+  const clearSelection = (fieldKey) => {
+    const cfg = TAB_CLIENT_CONFIG[activeTab]?.find(
+      (item) => item.fieldKey === fieldKey,
+    );
+    if (!cfg) return;
+
+    updateConfig("settings", {
+      integrationsSelections: {
+        ...selections,
+        [activeTab]: {
+          ...(selections[activeTab] || {}),
+          [fieldKey]: [],
+        },
+      },
+    });
+  };
+
+  useHotkeyAction("cycleTournamentClient", () => cycleSelection("tourney"));
+  useHotkeyAction("cycleDeliveryClient", () => cycleSelection("delivery"));
+  useHotkeyAction("clearTournamentClient", () => clearSelection("tourney"));
+  useHotkeyAction("clearDeliveryClient", () => clearSelection("delivery"));
 
   console.log(
   "[HP] render | activeTab:", activeTab,
@@ -199,6 +254,7 @@ const HeaderPlate = ({
                 labelPosition="left"
                 labelWidth={cfg.labelWidth}
                 labelHint={cfg.hint}
+                labelHintActions={cfg.hintActions}
                 value={currentValue}
                 onChange={(ids) => {
                   const nextSelections = {
@@ -220,6 +276,7 @@ const HeaderPlate = ({
                 searchable
                 maxVisible={cfg.maxVisible}
                 single={cfg.single}
+                disabled={integrationsLocked}
                 themeClasses={themeClasses}
                 locale={locale.MultiSelectClient}
                 renderItem={(item) => <IntegrationItem item={item} />}

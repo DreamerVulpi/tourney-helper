@@ -330,6 +330,22 @@ const SettingsPanel = ({ locale, updateConfig }) => {
           id: "toggleLogsWindow",
           label: locale.HotkeyToggleLogsWindow,
         },
+        {
+          id: "cycleTournamentClient",
+          label: locale.HotkeyCycleTournamentClient,
+        },
+        {
+          id: "cycleDeliveryClient",
+          label: locale.HotkeyCycleDeliveryClient,
+        },
+        {
+          id: "clearTournamentClient",
+          label: locale.HotkeyClearTournamentClient,
+        },
+        {
+          id: "clearDeliveryClient",
+          label: locale.HotkeyClearDeliveryClient,
+        },
         { id: "openHelp", label: locale.HotkeyOpenHelp },
         { id: "pageNotifications", label: locale.HotkeyPageNotifications },
         { id: "pageDatabase", label: locale.HotkeyPageDatabase },

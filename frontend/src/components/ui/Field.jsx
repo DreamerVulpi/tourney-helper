@@ -29,6 +29,7 @@ function FieldBase({
   type = "text",
   isNumber,
   readOnly = false,
+  disabled = false,
 
   min = 0.0,
   max = 1.0,
@@ -116,6 +117,7 @@ function FieldBase({
           selectedValues={Array.isArray(value) ? value : []}
           items={items}
           onChange={onChange}
+          disabled={disabled}
           icon={Icon}
           iconSize={iconSize}
           themeClasses={themeClasses}

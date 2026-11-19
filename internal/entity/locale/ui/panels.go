@@ -536,6 +536,10 @@ type SettingsPanel struct {
 	HotkeyScaleDown                 string
 	HotkeyToggleTheme               string
 	HotkeyToggleLogsWindow          string
+	HotkeyCycleTournamentClient     string
+	HotkeyCycleDeliveryClient       string
+	HotkeyClearTournamentClient     string
+	HotkeyClearDeliveryClient       string
 	HotkeyOpenHelp                  string
 	HotkeyWidgetNextTheme           string
 	HotkeyWidgetNextSlot            string
