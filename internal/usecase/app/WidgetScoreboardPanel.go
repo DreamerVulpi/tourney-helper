@@ -84,5 +84,8 @@ func (a *App) StopWidgetScoreboard() {
 	a.scoreboardRunning = false
 	a.mu.Unlock()
 
+	if a.WidgetServer != nil {
+		a.WidgetServer.SetScoreboardActive(false)
+	}
 	a.releaseWidgetServer()
 }

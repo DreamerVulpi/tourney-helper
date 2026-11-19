@@ -6,12 +6,12 @@ const VARIANTS = {
         icon: CheckCircle2,
         text: "text-green-500",
         dark: {
-            bg: "bg-green-500/10",
-            border: "border-green-500/20",
+            bg: "bg-green-500/20",
+            border: "border-green-400/30",
         },
         light: {
-            bg: "bg-white",
-            border: "border-green-200 shadow-lg",
+            bg: "bg-green-100/80",
+            border: "border-green-300 shadow-lg",
         },
     },
     warning: {
@@ -42,12 +42,12 @@ const VARIANTS = {
         icon: Info,
         text: "text-blue-500",
         dark: {
-            bg: "bg-blue-500/10",
-            border: "border-blue-500/20",
+            bg: "bg-blue-500/20",
+            border: "border-blue-400/30",
         },
         light: {
-            bg: "bg-white",
-            border: "border-blue-200 shadow-lg",
+            bg: "bg-blue-100/80",
+            border: "border-blue-300 shadow-lg",
         },
     },
 };
@@ -60,6 +60,7 @@ function StatusMessageBase({
     theme = "dark",        // "dark" | "light"
     animate = true,        // slide-in анимация
     compact = false,       // компактный вариант (меньше высота/шрифт)
+    iconSize,
 }) {
     const cfg = VARIANTS[variant] ?? VARIANTS.warning;
     const Icon = CustomIcon ?? cfg.icon;
@@ -81,7 +82,10 @@ function StatusMessageBase({
                 ${className}
             `}
         >
-            <Icon size={compact ? 12 : 14} className="shrink-0" />
+            <Icon
+                size={iconSize ?? (compact ? 12 : 14)}
+                className="shrink-0"
+            />
 
             <span className={`font-bold uppercase italic tracking-tight leading-tight ${compact ? "text-[10px]" : ""}`}>
                 {text}

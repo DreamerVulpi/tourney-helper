@@ -33,6 +33,7 @@ export function HelpHint({
   className = "ml-1",
   popoverClassName = "",
   icon: Icon = HelpCircle,
+  iconSize = 14,
   buttonLabel,
   closeLabel,
   zIndex,
@@ -173,12 +174,11 @@ export function HelpHint({
           event.stopPropagation();
           setIsOpen((prev) => !prev);
         }}
+        style={{ width: iconSize + 2, height: iconSize + 2 }}
         className={`
           inline-flex
           items-center
           justify-center
-          w-4
-          h-4
           align-middle
           rounded-full
           text-blue-500/80
@@ -190,7 +190,7 @@ export function HelpHint({
           ${className}
         `}
       >
-        <Icon size={14} strokeWidth={2.5} />
+        <Icon size={iconSize} strokeWidth={2.5} />
       </button>
 
       {isOpen &&

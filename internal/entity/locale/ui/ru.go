@@ -36,6 +36,11 @@ var multiSelectClientRU = MultiSelectClient{
 	PageIntegrations:          "Интеграции",
 	PageProfiles:              "Профиль",
 	PageSettings:              "Настройки",
+	WidgetHubHint:             "После запуска виджета доступен хаб виджетов",
+	WidgetHubHintInfo: HelpQA{
+		Question: "Хаб виджетов",
+		Answer:   "Главная страница виджетов для удобного использования на ТВ или больших экранах. Откройте адрес на устройстве в локальной сети и выберите запущенный виджет.",
+	},
 }
 
 var (

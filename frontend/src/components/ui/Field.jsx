@@ -147,9 +147,9 @@ function FieldBase({
             ${solid ? themeClasses.solidField : themeClasses.field}
           `}
         >
-          <div className="flex items-center justify-center w-full gap-2">
+          <div className="relative flex items-center w-full">
             {Icon && (
-              <span className="flex items-center shrink-0">
+              <span className="absolute left-0 flex items-center shrink-0">
                 <Icon
                   size={iconSize}
                   className="text-blue-600 shrink-0"
@@ -159,7 +159,7 @@ function FieldBase({
               </span>
             )}
 
-            <span className="truncate text-xs font-mono font-bold text-blue-600">
+            <span className="w-full min-w-0 truncate px-10 text-center text-xs font-mono font-bold text-blue-600">
               {value}
             </span>
           </div>

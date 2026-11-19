@@ -329,6 +329,8 @@ type MultiSelectClient struct {
 	PageIntegrations          string
 	PageProfiles              string
 	PageSettings              string
+	WidgetHubHint             string
+	WidgetHubHintInfo         HelpQA
 }
 
 type AuthorizeStatePlatform struct {

@@ -366,6 +366,9 @@ func (a *App) StopWidgetElectronicQueue() {
 	a.electronicQueueRunning = false
 	a.mu.Unlock()
 
+	if a.WidgetServer != nil {
+		a.WidgetServer.SetElectronicQueueActive(false)
+	}
 	a.releaseWidgetServer()
 }
 

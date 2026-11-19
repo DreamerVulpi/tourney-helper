@@ -18,7 +18,10 @@ import {
 } from "lucide-react";
 
 import { createThemeChanger } from "../utils/changeTheme";
+import { SERVICE_STATUS } from "../utils/listStatus.js";
 import { Field } from "../components/ui/Field.jsx";
+import { StatusMessage } from "../components/ui/StatusMessage.jsx";
+import { HelpHint } from "../components/ui/HelpHint.jsx";
 import AboutModal from "../components/modals/AboutModal.jsx"
 import HelpModal from "../components/modals/help/HelpModal.jsx"
 import UpdateModal from "../components/modals/UpdateModal.jsx"
@@ -52,6 +55,10 @@ const HeaderPlate = ({
   const setActiveModal = useAppStore((s) => s.setActiveModal);
 
   const settings      = useAppStore((s) => s.settings);
+  const widgetBaseUrl = useAppStore((s) => s.widgetBaseUrl);
+  const statusWidgetBracket = useAppStore((s) => s.statusWidgetBracket);
+  const statusWidgetScoreboard = useAppStore((s) => s.statusWidgetScoreboard);
+  const statusWidgetElectronicQueue = useAppStore((s) => s.statusWidgetElectronicQueue);
   const selections = settings?.integrationsSelections || {};
 
   const themeClasses = useThemeClasses(getAppThemeClasses)
@@ -121,6 +128,17 @@ const HeaderPlate = ({
   };
 }, [selections, activeTab, tournamentItems, deliveryItems, locale]);
 
+  const isWidgetTab =
+    activeTab === "widgetBracket" ||
+    activeTab === "widgetScoreboard" ||
+    activeTab === "widgetElectronicQueue";
+
+  const hasRunningWidget = [
+    statusWidgetBracket,
+    statusWidgetScoreboard,
+    statusWidgetElectronicQueue,
+  ].includes(SERVICE_STATUS.RUNNING);
+
   const TAB_CLIENT_CONFIG = useMemo(() => ({
     notifications: [
       {
@@ -169,7 +187,7 @@ const HeaderPlate = ({
         fieldKey: "tourney",
         label: locale.MultiSelectClient.TourneyLabel,
         labelWidth: "6rem",
-        width: "22.2rem",
+        width: "21rem",
         items: itemsByField.tourney,
         icon: Trophy,
         maxVisible: 2,
@@ -283,6 +301,40 @@ const HeaderPlate = ({
               />
             );
           })}
+        {isWidgetTab && (
+          <StatusMessage
+            variant="info"
+            text={
+              <>
+                {locale.MultiSelectClient.WidgetHubHint}
+                <HelpHint
+                  hint={locale.MultiSelectClient.WidgetHubHintInfo}
+                  themeClasses={themeClasses}
+                  className="ml-1"
+                  iconSize={14}
+                />
+                {hasRunningWidget && widgetBaseUrl && (
+                  <>
+                    {": "}
+                    <span
+                      title={widgetBaseUrl}
+                      className={`inline-block max-w-[18rem] select-all truncate align-bottom font-mono font-bold normal-case tracking-normal ${
+                        theme === "dark" ? "text-blue-200" : "text-blue-700"
+                      }`}
+                    >
+                      {widgetBaseUrl}
+                    </span>
+                  </>
+                )}
+              </>
+            }
+            theme={theme}
+            compact
+            animate={false}
+            iconSize={14}
+            className="h-[2.1rem] w-max max-w-[34rem] [&_span]:whitespace-nowrap"
+          />
+        )}
       </div>
 
       <div className="flex items-center gap-[0.5rem]">

@@ -303,16 +303,11 @@ const WidgetBracketPanel = ({
 
   const getButtonStyle = getLaunchButtonStyle(isWidgetBracketRunning, false);
 
-  // Полный URL с флагами — нужен только для отображения в UI (LinkOfWidget)
-  const bracketUrl = useMemo(() => buildBracketURL(widgetBaseUrl, bracketId, {
-      theme: themeBracket,
-      lang,
-      clearBackground,
-      hideStages,
-      bracketMode,
-      scale,
-      autoRefresh,
-  }), [widgetBaseUrl, bracketId, themeBracket, lang, clearBackground, hideStages, bracketMode, scale, autoRefresh]);
+  // Короткая ссылка для показа и копирования; состояние берётся с сервера.
+  const bracketUrl = useMemo(
+    () => (widgetBaseUrl ? `${widgetBaseUrl}/b` : ""),
+    [widgetBaseUrl],
+  );
 
 
   // ---------- URL iframe на момент старта ----------

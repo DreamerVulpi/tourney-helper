@@ -36,6 +36,11 @@ var multiSelectClientEN = MultiSelectClient{
 	PageIntegrations:          "Integrations",
 	PageProfiles:              "Profile",
 	PageSettings:              "Settings",
+	WidgetHubHint:             "Widget hub is available after launch",
+	WidgetHubHintInfo: HelpQA{
+		Question: "Widget hub",
+		Answer:   "The main widget page is designed for convenient use on a TV or large screens. Open the address on a device in the local network and choose a running widget.",
+	},
 }
 
 var (

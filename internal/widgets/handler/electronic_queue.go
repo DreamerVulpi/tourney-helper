@@ -17,6 +17,7 @@ import (
 type ElectronicQueueHandler struct {
 	service *service.ElectronicQueueService
 	state   entity.ElectronicQueueState
+	active  bool
 	stateMu sync.RWMutex
 }
 
@@ -42,7 +43,16 @@ func NewElectronicQueueHandler() *ElectronicQueueHandler {
 }
 
 func (h *ElectronicQueueHandler) SetService(s *service.ElectronicQueueService) {
+	h.stateMu.Lock()
 	h.service = s
+	h.active = s != nil
+	h.stateMu.Unlock()
+}
+
+func (h *ElectronicQueueHandler) SetActive(active bool) {
+	h.stateMu.Lock()
+	h.active = active
+	h.stateMu.Unlock()
 }
 
 func (h *ElectronicQueueHandler) SetState(state config.WidgetElectronicQueue) {
@@ -115,6 +125,18 @@ func (h *ElectronicQueueHandler) GetState() entity.ElectronicQueueState {
 	return h.state
 }
 
+func (h *ElectronicQueueHandler) Available() bool {
+	h.stateMu.RLock()
+	defer h.stateMu.RUnlock()
+	return h.active && h.service != nil
+}
+
+func (h *ElectronicQueueHandler) CurrentMode() string {
+	h.stateMu.RLock()
+	defer h.stateMu.RUnlock()
+	return h.state.Mode
+}
+
 func (h *ElectronicQueueHandler) SetPaused(paused bool) {
 	h.stateMu.Lock()
 	h.state.Paused = paused
@@ -143,7 +165,11 @@ func (h *ElectronicQueueHandler) GetElectronicQueue(c *gin.Context) {
 
 	c.Header("Cache-Control", "no-store")
 	state := h.GetState()
-	html, err := h.service.Render(state, c.Query("lang"))
+	lang := strings.TrimSpace(c.Query("lang"))
+	if lang == "" {
+		lang = state.Lang
+	}
+	html, err := h.service.Render(state, lang)
 	if err != nil {
 		c.String(http.StatusInternalServerError, err.Error())
 		return

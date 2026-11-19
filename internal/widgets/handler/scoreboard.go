@@ -20,6 +20,7 @@ import (
 type ScoreboardHandler struct {
 	scoreboardService *service.ScoreboardService
 	state             config.WidgetScoreboard
+	active            bool
 	stateMu           sync.RWMutex
 }
 
@@ -28,7 +29,16 @@ func NewScoreboardHandler() *ScoreboardHandler {
 }
 
 func (h *ScoreboardHandler) SetScoreboardService(s *service.ScoreboardService) {
+	h.stateMu.Lock()
 	h.scoreboardService = s
+	h.active = s != nil
+	h.stateMu.Unlock()
+}
+
+func (h *ScoreboardHandler) SetActive(active bool) {
+	h.stateMu.Lock()
+	h.active = active
+	h.stateMu.Unlock()
 }
 
 func (h *ScoreboardHandler) SetState(state config.WidgetScoreboard) {
@@ -41,6 +51,12 @@ func (h *ScoreboardHandler) GetState() config.WidgetScoreboard {
 	h.stateMu.RLock()
 	defer h.stateMu.RUnlock()
 	return h.state
+}
+
+func (h *ScoreboardHandler) Available() bool {
+	h.stateMu.RLock()
+	defer h.stateMu.RUnlock()
+	return h.active && h.scoreboardService != nil
 }
 
 func (h *ScoreboardHandler) RegisterRoutes(r *gin.RouterGroup) {

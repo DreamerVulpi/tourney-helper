@@ -1820,6 +1820,40 @@ const WidgetElectronicQueue = ({
     [debouncedFormatSave],
   );
 
+  const debouncedDuelResultSave = useMemo(
+    () =>
+      debounce(async (entry) => {
+        try {
+          await EditElectronicQueueEntry(mode, entry);
+        } catch (err) {
+          showError(err?.message ?? err);
+          loadEntries();
+        }
+      }, 400),
+    [mode, showError, loadEntries],
+  );
+
+  const handleDuelSlotToggle = useCallback(
+    (entry, side, index) => {
+      if (!entry?.id) return;
+
+      const target = getLobbyTargetWins(entry.format);
+      const key = side === 2 ? "result2" : "result1";
+      const current = Math.max(
+        0,
+        Math.min(target, Math.round(parseScore(entry[key]) ?? 0)),
+      );
+      const next = current === index + 1 ? index : index + 1;
+      const updated = { ...entry, [key]: String(next) };
+
+      setEntries((prev) =>
+        prev.map((item) => (item.id === entry.id ? updated : item)),
+      );
+      debouncedDuelResultSave(updated);
+    },
+    [debouncedDuelResultSave],
+  );
+
   const handleSummarizeTrial = useCallback(async () => {
     if (trialSummarizing) return;
 
@@ -1930,8 +1964,16 @@ const WidgetElectronicQueue = ({
     });
 
     if (mode === "lobby") {
-      weights.format = 7;
-      weights.results = 8;
+      const maxSlotCount = entries.reduce(
+        (max, entry) => Math.max(max, getLobbyTargetWins(entry.format)),
+        0,
+      );
+      weights.format = 9;
+      weights.results = 7;
+      weights.participants = Math.max(
+        weights.participants,
+        22 + maxSlotCount * 4,
+      );
       weights.status = 12;
       weights.options = 9;
     } else if (mode === "online") {
@@ -2060,6 +2102,8 @@ const WidgetElectronicQueue = ({
         key: "format",
         size: columnWeights.format,
         header: locale.MatchFormat,
+        thStyle: { paddingLeft: "0.5rem" },
+        tdStyle: { paddingLeft: "0.5rem" },
         render: (entry) => (
           <Field
             variant="combobox"
@@ -2129,16 +2173,77 @@ const WidgetElectronicQueue = ({
             );
           }
 
-          return (
-            <div className="flex min-w-0 flex-nowrap items-center gap-1.5 whitespace-nowrap text-[11px] font-bold leading-snug">
-              {mode === "lobby" && (
+          if (mode === "lobby") {
+            const targetWins = getLobbyTargetWins(entry.format);
+            const wins1 = Math.max(
+              0,
+              Math.min(
+                targetWins,
+                Math.round(parseScore(entry.result1) ?? 0),
+              ),
+            );
+            const wins2 = Math.max(
+              0,
+              Math.min(
+                targetWins,
+                Math.round(parseScore(entry.result2) ?? 0),
+              ),
+            );
+            const cells1 = Array.from(
+              { length: targetWins },
+              (_, index) => (index < wins1 ? 1 : 0),
+            );
+            const cells2 = Array.from(
+              { length: targetWins },
+              (_, index) => (index < wins2 ? 1 : 0),
+            );
+
+            return (
+              <div className="flex min-w-0 flex-nowrap items-center justify-center gap-1.5 whitespace-nowrap text-[11px] font-bold leading-snug">
                 <span
                   className="cursor-grab text-slate-500"
                   title={locale.Options}
                 >
                   <GripVertical size={13} />
                 </span>
-              )}
+                <LobbyCellsView
+                  cells={cells1}
+                  length={targetWins}
+                  onToggle={(index) =>
+                    handleDuelSlotToggle(entry, 1, index)
+                  }
+                />
+                <ParticipantLabel
+                  tag={entry.teamTag1}
+                  name={entry.participantName1}
+                  highlighted={winner === 1}
+                  theme={theme}
+                />
+                {first && second && (
+                  <span className="text-[9px] font-black uppercase italic tracking-widest opacity-50">
+                    VS
+                  </span>
+                )}
+                <ParticipantLabel
+                  tag={entry.teamTag2}
+                  name={entry.participantName2}
+                  tagOnRight
+                  highlighted={winner === 2}
+                  theme={theme}
+                />
+                <LobbyCellsView
+                  cells={cells2}
+                  length={targetWins}
+                  onToggle={(index) =>
+                    handleDuelSlotToggle(entry, 2, index)
+                  }
+                />
+              </div>
+            );
+          }
+
+          return (
+            <div className="flex min-w-0 flex-nowrap items-center gap-1.5 whitespace-nowrap text-[11px] font-bold leading-snug">
               <ParticipantLabel
                 tag={entry.teamTag1}
                 name={entry.participantName1}
@@ -2302,8 +2407,8 @@ const WidgetElectronicQueue = ({
     } else if (mode === "lobby") {
       const order = [
         "queueIndex",
-        "participants",
         "format",
+        "participants",
         "results",
         "status",
         "options",
@@ -2322,6 +2427,7 @@ const WidgetElectronicQueue = ({
     statusOptions,
     handleStatusChange,
     handleFormatChange,
+    handleDuelSlotToggle,
     handleTrialFlagToggle,
     handleBroadcastToggle,
     handleAlert,
@@ -2630,20 +2736,15 @@ const WidgetElectronicQueue = ({
     [locale],
   );
 
-  const widgetCacheKey = useMemo(() => Date.now().toString(36), []);
-
   const buildWidgetUrl = useCallback(
     (view) => {
       if (!widgetBaseUrl) return "";
       const params = new URLSearchParams();
-      params.set("theme", themeElectronicQueue);
       params.set("mode", mode);
-      if (lang) params.set("lang", lang);
       if (view) params.set("view", view);
-      params.set("v", widgetCacheKey);
-      return `${widgetBaseUrl}/widgets/electronic-queue?${params.toString()}`;
+      return `${widgetBaseUrl}/q?${params.toString()}`;
     },
-    [widgetBaseUrl, themeElectronicQueue, mode, lang, widgetCacheKey],
+    [widgetBaseUrl, mode],
   );
 
   const embedUrl = useMemo(() => buildWidgetUrl(), [buildWidgetUrl]);

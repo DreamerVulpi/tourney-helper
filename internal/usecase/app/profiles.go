@@ -210,6 +210,9 @@ func (a *App) LoadProfile() error {
 		settingsCfg = config.NewDefaultSettings()
 	}
 	a.SettingsCfg = settingsCfg
+	if a.WidgetServer != nil {
+		a.WidgetServer.SetLanguage(settingsCfg.Language)
+	}
 
 	widgetsCfg, err := config.LoadWidgets(a.ActiveProfile)
 	if err != nil {

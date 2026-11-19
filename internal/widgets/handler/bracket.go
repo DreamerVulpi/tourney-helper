@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 
@@ -27,6 +28,9 @@ type BracketFlags struct {
 type Handler struct {
 	bracketService *service.BracketService
 	flags          BracketFlags
+	currentID      string
+	currentTheme   string
+	active         bool
 	flagsMu        sync.RWMutex
 }
 
@@ -35,7 +39,16 @@ func NewHandler() *Handler {
 }
 
 func (h *Handler) SetBracketService(bracketService *service.BracketService) {
+	h.flagsMu.Lock()
 	h.bracketService = bracketService
+	h.active = bracketService != nil
+	h.flagsMu.Unlock()
+}
+
+func (h *Handler) SetActive(active bool) {
+	h.flagsMu.Lock()
+	h.active = active
+	h.flagsMu.Unlock()
 }
 
 // SetBracketState инициализирует флаги виджета значениями из конфигурации
@@ -53,6 +66,8 @@ func (h *Handler) SetBracketState(state config.WidgetBracket) {
 
 	h.flagsMu.Lock()
 	h.flags = f
+	h.currentID = strings.TrimSpace(state.BracketId)
+	h.currentTheme = strings.TrimSpace(state.Theme)
 	h.flagsMu.Unlock()
 }
 
@@ -95,6 +110,49 @@ func (h *Handler) GetBracketData(c *gin.Context) {
 func (h *Handler) GetBracket(c *gin.Context) {
 	id := c.Param("id")
 	theme := c.Query("theme")
+
+	h.flagsMu.RLock()
+	if theme == "" && id == h.currentID {
+		theme = h.currentTheme
+	}
+	h.flagsMu.RUnlock()
+
+	h.renderBracket(c, id, theme)
+}
+
+// GetCurrentBracket resolves the short /b link to the current bracket ID.
+func (h *Handler) GetCurrentBracket(c *gin.Context) {
+	h.flagsMu.RLock()
+	id := h.currentID
+	theme := h.currentTheme
+	h.flagsMu.RUnlock()
+
+	if id == "" {
+		c.String(http.StatusNotFound, "bracket widget is not running")
+		return
+	}
+
+	h.flagsMu.RLock()
+	active := h.active
+	h.flagsMu.RUnlock()
+	if !active {
+		c.String(http.StatusNotFound, "bracket widget is not running")
+		return
+	}
+
+	if queryTheme := c.Query("theme"); queryTheme != "" {
+		theme = queryTheme
+	}
+
+	target := "/b/" + url.PathEscape(id)
+	if theme != "" {
+		target += "?theme=" + url.QueryEscape(theme)
+	}
+
+	c.Redirect(http.StatusFound, target)
+}
+
+func (h *Handler) renderBracket(c *gin.Context, id, theme string) {
 	messages := bracketErrorMessages(c.Query("lang"))
 
 	c.Header("Cache-Control", "no-store")
@@ -125,6 +183,12 @@ func (h *Handler) GetBracket(c *gin.Context) {
 	}
 
 	c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(html))
+}
+
+func (h *Handler) Available() bool {
+	h.flagsMu.RLock()
+	defer h.flagsMu.RUnlock()
+	return h.active && h.bracketService != nil && h.currentID != ""
 }
 
 func bracketErrorMessages(lang string) entity.BracketErrorMessages {

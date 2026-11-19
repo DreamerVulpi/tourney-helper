@@ -594,14 +594,10 @@ const WidgetScoreboardPlate = ({
   const widgetBaseUrl = `${widgetServerBaseUrl}/widgets/scoreboard`;
   const baseIframeUrl = `${widgetBaseUrl}?preview=1`;
 
-  const scoreboardUrl = useMemo(() => {
-    const params = new URLSearchParams();
-    params.set("theme", themeScoreboard);
-    if (hideLogos) params.set("hideLogos", "1");
-    if (hideFlags) params.set("hideFlags", "1");
-    if (readyScale !== 1.0) params.set("scale", String(readyScale));
-    return `${widgetBaseUrl}?${params.toString()}`;
-  }, [themeScoreboard, hideLogos, hideFlags, readyScale]);
+  const scoreboardUrl = useMemo(
+    () => (widgetServerBaseUrl ? `${widgetServerBaseUrl}/s` : ""),
+    [widgetServerBaseUrl],
+  );
 
   // В iframe всегда показываем уменьшенную демонстрацию 0.55x.
   // Ползунок масштаба влияет только на внешние браузеры.

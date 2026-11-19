@@ -68,6 +68,9 @@ func (a *App) SaveSettingsApp(cfg config.SettingsApplicationCfg) error {
 	a.mu.Lock()
 	a.SettingsCfg = cfg
 	a.OAuthServer.SetLanguage(locale.Lang(a.SettingsCfg.Language))
+	if a.WidgetServer != nil {
+		a.WidgetServer.SetLanguage(a.SettingsCfg.Language)
+	}
 	a.mu.Unlock()
 	return nil
 }
