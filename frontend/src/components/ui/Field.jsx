@@ -5,6 +5,7 @@ import { MultiSelectList } from "./MultiSelectList.jsx";
 import { DropdownList } from "./DropdownList.jsx";
 import { CopyButton } from "./CopyButton.jsx";
 import { HelpHint } from "./HelpHint.jsx";
+import { HotkeyHint } from "./HotkeyHint.jsx";
 
 function FieldBase({
   label,
@@ -15,8 +16,14 @@ function FieldBase({
   width = "100%",
   icon: Icon,
   iconHint,
+  iconHintActions,
   valueHint,
+  valueHintActions,
   labelHint,
+  labelHintActions,
+
+  inputClassName = "",
+  selectTextClassName = "",
 
   variant = "input", // input | password | select | copy | button | textarea | mono | combobox
   type = "text",
@@ -72,6 +79,19 @@ function FieldBase({
   const inputType =
     variant === "password" ? (showSecret ? "text" : "password") : type;
 
+  const renderHint = (hint, actions, extraProps = {}) => {
+    const Component = actions?.length ? HotkeyHint : HelpHint;
+
+    return (
+      <Component
+        hint={hint}
+        themeClasses={themeClasses}
+        {...(actions?.length ? { actionIds: actions } : {})}
+        {...extraProps}
+      />
+    );
+  };
+
   const field = (
     <>
       {variant === "select" ? (
@@ -86,6 +106,7 @@ function FieldBase({
           iconSize={iconSize}
           themeClasses={themeClasses}
           className="px-4 text-xs font-bold"
+          selectedTextClassName={selectTextClassName}
           style={{ height }}
         />
       ) : variant === "multiselect" ? (
@@ -132,9 +153,7 @@ function FieldBase({
                   className="text-blue-600 shrink-0"
                 />
 
-                {iconHint && (
-                  <HelpHint hint={iconHint} themeClasses={themeClasses} />
-                )}
+                {iconHint && renderHint(iconHint, iconHintActions)}
               </span>
             )}
 
@@ -203,6 +222,7 @@ function FieldBase({
         />
       ) : variant === "range" ? (
         <div
+            style={{ minHeight: height }}
             className={`
                 flex
                 items-center
@@ -277,9 +297,7 @@ function FieldBase({
                 <RangeMaxIcon size={14} className="opacity-60" />
             </button>
 
-            {valueHint && (
-                <HelpHint hint={valueHint} themeClasses={themeClasses} />
-            )}
+            {valueHint && renderHint(valueHint, valueHintActions)}
 
             <span className="text-xs font-black italic tabular-nums min-w-[3rem] text-right shrink-0">
                 {formatValue ? formatValue(value) : `${parseFloat(value).toFixed(2)}×`}
@@ -358,6 +376,7 @@ function FieldBase({
               text-xs
               font-bold
               ${themeClasses.field}
+              ${inputClassName}
             `}
           />
 
@@ -421,11 +440,7 @@ function FieldBase({
               {label}
             </label>
 
-            <HelpHint
-              hint={labelHint}
-              themeClasses={themeClasses}
-              className="ml-0"
-            />
+            {renderHint(labelHint, labelHintActions, { className: "ml-0" })}
           </span>
         ) : (
           <label

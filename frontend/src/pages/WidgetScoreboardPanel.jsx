@@ -35,6 +35,7 @@ import PanelTemplate from "../components/layout/PanelTemplate.jsx";
 import { getLaunchButtonStyle } from "../utils/themeClasses.jsx";
 import { Field } from "../components/ui/Field.jsx";
 import { HelpHint } from "../components/ui/HelpHint.jsx";
+import { HotkeyHint } from "../components/ui/HotkeyHint.jsx";
 import { TabbedRange } from "../components/ui/TabbedRange.jsx";
 import { ScoreOffsetPad } from "../components/ui/ScoreOffsetPad.jsx";
 import { CompactStepper } from "../components/ui/CompactStepper.jsx";
@@ -60,6 +61,7 @@ import { DeleteIcon, DeleteLogo, DeletePlank, RenameIcon, RenameLogo, RenamePlan
 import { EmptyState } from "../components/ui/EmptyState.jsx";
 import { getThemeClasses } from "../utils/themeClasses.jsx";
 import { useThemeClasses } from "../hooks/App/useThemeClasses";
+import { useHotkeyAction } from "../hooks/App/useHotkeys.jsx";
 import { useAppStore } from "../store/useAppStore";
 import { FORMAT_OPTIONS } from "../utils/formatMatches.js"
 import { DEFAULT_SCOREBOARD_SIDE as DEFAULT_SIDE, defaultScoreboardSide as defaultSideFor } from "../utils/widgetDefaults.js";
@@ -181,6 +183,12 @@ const WidgetScoreboardPlate = ({
       setActiveTabP2((tab) => (tab === "plank" ? "logo" : tab));
     }
   }, [plateMode]);
+
+  const lastFormatRef = useRef(format || "FT2");
+
+  useEffect(() => {
+    if (format) lastFormatRef.current = format;
+  }, [format]);
 
   const themeOptions = useGetListScoreboardThemes();
   const flagOptions = useGetListFlags(locale.FlagNames);
@@ -662,6 +670,97 @@ const WidgetScoreboardPlate = ({
   const isStopDisabled = isProcessing;
   const getButtonStyle = getLaunchButtonStyle(isWidgetScoreboardRunning, false);
 
+  useHotkeyAction("pageStart", () => {
+    if (isStartDisabled) return;
+    handleWidgetScoreboardToggle();
+  });
+
+  useHotkeyAction("pageStop", () => {
+    if (!isWidgetScoreboardRunning || isStopDisabled) return;
+    handleWidgetScoreboardToggle();
+  });
+
+  useHotkeyAction("widgetNextTheme", () => {
+    if (themeOptions.length === 0) return;
+    const currentIndex = themeOptions.findIndex(
+      (option) => option.value === themeScoreboard,
+    );
+    const next = themeOptions[(currentIndex + 1) % themeOptions.length];
+    if (next) handleThemeChange(next.value);
+  });
+
+  useHotkeyAction("widgetNextSlot", () => {
+    const slotCount = scoreboardSlotItems.length || 5;
+    const next = (Number(activeScoreboardSlot) + 1) % slotCount;
+    selectWidgetSlot?.("scoreboard", next);
+  });
+
+  useHotkeyAction("nextMode", () => {
+    const modes = ["builtin", "custom"];
+    const currentIndex = modes.indexOf(plateMode);
+    handlePlateModeChange(modes[(currentIndex + 1) % modes.length]);
+  });
+
+  useHotkeyAction("scaleUp", () => {
+    handleScaleChange(clampScale(readyScale + 0.05));
+  });
+
+  useHotkeyAction("scaleDown", () => {
+    handleScaleChange(clampScale(readyScale - 0.05));
+  });
+
+  useHotkeyAction("p1ScoreUp", () => handleScoreChange("P1", 1));
+  useHotkeyAction("p1ScoreDown", () => handleScoreChange("P1", -1));
+  useHotkeyAction("p2ScoreUp", () => handleScoreChange("P2", 1));
+  useHotkeyAction("p2ScoreDown", () => handleScoreChange("P2", -1));
+
+  useHotkeyAction("p1ShowReset", () =>
+    handleToggleVisibility("P1", "showReset"),
+  );
+  useHotkeyAction("p1ShowFlag", () =>
+    handleToggleVisibility("P1", "showFlag"),
+  );
+  useHotkeyAction("p1ShowLogo", () =>
+    handleToggleVisibility("P1", "showLogo"),
+  );
+  useHotkeyAction("p2ShowReset", () =>
+    handleToggleVisibility("P2", "showReset"),
+  );
+  useHotkeyAction("p2ShowFlag", () =>
+    handleToggleVisibility("P2", "showFlag"),
+  );
+  useHotkeyAction("p2ShowLogo", () =>
+    handleToggleVisibility("P2", "showLogo"),
+  );
+
+  useHotkeyAction("switchSides", handleSwitchSides);
+  useHotkeyAction("resetScores", handleResetScore);
+
+  useHotkeyAction("toggleFormatVisibility", () => {
+    if (format) {
+      lastFormatRef.current = format;
+      handleFormatChange("");
+    } else {
+      handleFormatChange(lastFormatRef.current || "FT2");
+    }
+  });
+
+  useHotkeyAction("gapUp", () => {
+    handleSideGapChange(clampGap(readyGap + 10));
+  });
+
+  useHotkeyAction("gapDown", () => {
+    handleSideGapChange(clampGap(readyGap - 10));
+  });
+
+  useHotkeyAction("widthUp", () => {
+    handleSideWidthChange(clampSideWidth(readySideWidth + 10));
+  });
+
+  useHotkeyAction("widthDown", () => {
+    handleSideWidthChange(clampSideWidth(readySideWidth - 10));
+  });
+
   const EXTRA_TABS = [
     { id: "logo", icon: ImageIcon, label: locale.LogoLabel },
     { id: "flag", icon: Flag,      label: locale.FlagsLabel },
@@ -836,7 +935,8 @@ const WidgetScoreboardPlate = ({
                       label={
                         <>
                           {locale.LogoLabel}
-                          <HelpHint
+                          <HotkeyHint
+                            actionId={isP2 ? "p2ShowLogo" : "p1ShowLogo"}
                             hint={locale.LogoHint}
                             themeClasses={themeClasses}
                           />
@@ -978,7 +1078,8 @@ const WidgetScoreboardPlate = ({
                     label={
                       <>
                         {locale.FlagsLabel}
-                        <HelpHint
+                        <HotkeyHint
+                          actionId={isP2 ? "p2ShowFlag" : "p1ShowFlag"}
                           hint={locale.FlagsHint}
                           themeClasses={themeClasses}
                         />
@@ -1417,7 +1518,8 @@ const WidgetScoreboardPlate = ({
                   label={
                     <>
                       {locale.SlotLabel}
-                      <HelpHint
+                      <HotkeyHint
+                        actionId="widgetNextSlot"
                         hint={locale.SlotHint}
                         themeClasses={themeClasses}
                       />
@@ -1492,7 +1594,8 @@ const WidgetScoreboardPlate = ({
                   />
                 </div>
                 <div className="flex flex-col items-center gap-0.5 shrink-0">
-                  <HelpHint
+                  <HotkeyHint
+                    actionId="switchSides"
                     hint={locale.SwitchSidesHint}
                     themeClasses={themeClasses}
                     className=""
@@ -1508,7 +1611,8 @@ const WidgetScoreboardPlate = ({
                   </button>
                 </div>
                 <div className="flex flex-col items-center gap-0.5 shrink-0">
-                  <HelpHint
+                  <HotkeyHint
+                    actionId="resetScores"
                     hint={locale.ResetScoreHint}
                     themeClasses={themeClasses}
                     className=""
@@ -1537,7 +1641,8 @@ const WidgetScoreboardPlate = ({
                       label={
                         <>
                           {locale.Format}
-                          <HelpHint
+                          <HotkeyHint
+                            actionId="toggleFormatVisibility"
                             hint={locale.FormatHint}
                             themeClasses={themeClasses}
                           />
@@ -1558,7 +1663,8 @@ const WidgetScoreboardPlate = ({
                       label={
                         <>
                           {locale.ListOfThemes}
-                          <HelpHint
+                          <HotkeyHint
+                            actionId="widgetNextTheme"
                             hint={locale.ThemeHint}
                             themeClasses={themeClasses}
                           />

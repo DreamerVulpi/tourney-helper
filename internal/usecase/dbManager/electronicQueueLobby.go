@@ -11,7 +11,7 @@ import (
 	entityWidgets "github.com/dreamervulpi/tourney-helper/internal/entity/widgets"
 )
 
-const electronicQueueLobbyMaxPlayers = 18
+const electronicQueueLobbyMaxPlayers = 26
 
 type electronicQueueLobbyQuerier interface {
 	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)

@@ -17,6 +17,7 @@ import PromptModal from "../components/modals/PromptModal.jsx";
 import { useThemeClasses } from "../hooks/App/useThemeClasses";
 import { getThemeClasses } from "../utils/themeClasses";
 import { useProfiles } from "../hooks/Profiles/useProfiles";
+import { useHotkeyAction } from "../hooks/App/useHotkeys.jsx";
 import { useAppStore } from "../store/useAppStore";
 import { ValidationModal } from "../components/ValidationModal.jsx";
 import { SuccessModal } from "../components/modals/SuccessModal.jsx";
@@ -93,6 +94,17 @@ const ProfilesPanel = ({ locale }) => {
     exportCurrent, importNew,
     exportWidgetsContent, importWidgetsContent,
   } = useProfiles();
+
+  useHotkeyAction("nextMode", () => {
+    if (!profiles?.length) return;
+
+    const currentIndex = profiles.findIndex((profile) => profile.name === active);
+    const next = profiles[(currentIndex + 1) % profiles.length];
+
+    if (next && next.name !== active) {
+      switchTo(next.name);
+    }
+  });
 
   // --- Экспорт ---
   const handleExport = useCallback(async (profileName) => {

@@ -17,6 +17,7 @@ function ToggleSwitchBase({
   compact = false,
   dense = false,
 
+  className = "",
   themeClasses,
 }) {
   const colors = {
@@ -80,6 +81,7 @@ function ToggleSwitchBase({
             ? (themeClasses.solidField || 'bg-slate-800 border-white/10 text-white')
             : `${themeClasses.field} ${style.container}`
           }
+          ${className}
         `}
       >
         {label && (
@@ -145,6 +147,7 @@ function ToggleSwitchBase({
         gap-3
         ${themeClasses.field}
         ${style.container}
+        ${className}
       `}
     >
       <div className="flex items-center gap-3 shrink-0 min-w-0">

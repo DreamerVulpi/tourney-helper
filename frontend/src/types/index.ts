@@ -1,3 +1,7 @@
+export interface Hotkeys {
+  [actionId: string]: string;
+}
+
 export interface Settings {
   Language: string;
   Theme: string;
@@ -5,6 +9,9 @@ export interface Settings {
   IgnoredVersion: string;
   SidePanelCollapsed: boolean;
   DebugMode: boolean;
+  UiScale: number;
+  HideLogsWindow: boolean;
+  Hotkeys: Hotkeys;
 }
 
 export interface WidgetBracket {

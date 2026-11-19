@@ -29,7 +29,7 @@ import {
 import PanelTemplate from "../components/layout/PanelTemplate.jsx";
 import { getLaunchButtonStyle } from "../utils/themeClasses.jsx";
 import { Field } from "../components/ui/Field.jsx";
-import { HelpHint } from "../components/ui/HelpHint.jsx";
+import { HotkeyHint } from "../components/ui/HotkeyHint.jsx";
 import { ButtonFooter } from "../components/ui/ButtonFooter.jsx";
 import { ActionButton } from "../components/ui/ActionButton.jsx";
 import { useStartToggle } from "../hooks/WidgetBracketPanel/useStartToggle.jsx";
@@ -42,6 +42,7 @@ import { ValidateTournamentURL, ParseTournamentURLForWidget } from "../../wailsj
 import { debounce } from "../utils/debounce.jsx";
 import { UrlValidationMessage } from "../hooks/App/useValidationUrl.jsx";
 import { useThemeClasses } from "../hooks/App/useThemeClasses"
+import { useHotkeyAction } from "../hooks/App/useHotkeys.jsx";
 import { getThemeClasses } from "../utils/themeClasses";
 import { useAppStore } from "../store/useAppStore";
 
@@ -429,6 +430,57 @@ const WidgetBracketPanel = ({
   // Блокируется только во время обработки.
   const isStopDisabled = isProcessing; 
 
+  useHotkeyAction("pageStart", () => {
+    if (isStartDisabled) return;
+    handleWidgetBracketToggle();
+  });
+
+  useHotkeyAction("pageStop", () => {
+    if (!isWidgetBracketRunning || isStopDisabled) return;
+    handleWidgetBracketToggle();
+  });
+
+  useHotkeyAction("widgetNextTheme", () => {
+    if (themeOptions.length === 0) return;
+    const currentIndex = themeOptions.findIndex(
+      (option) => option.value === themeBracket,
+    );
+    const next = themeOptions[(currentIndex + 1) % themeOptions.length];
+    if (next) handleThemeBracketChange(next.value);
+  });
+
+  useHotkeyAction("widgetNextSlot", () => {
+    const slotCount = bracketSlotItems.length || 5;
+    const next = (Number(activeBracketSlot) + 1) % slotCount;
+    selectWidgetSlot?.("bracket", next);
+  });
+
+  useHotkeyAction("nextMode", () => {
+    const modes = ["all", "winners", "losers"];
+    const currentIndex = modes.indexOf(bracketMode);
+    handleBracketModeChange(modes[(currentIndex + 1) % modes.length]);
+  });
+
+  useHotkeyAction("scaleUp", () => {
+    handleScaleChange(clampScale(readyScale + 0.05));
+  });
+
+  useHotkeyAction("scaleDown", () => {
+    handleScaleChange(clampScale(readyScale - 0.05));
+  });
+
+  useHotkeyAction("bracketClearBackground", () => {
+    handleClearBackgroundChange(!clearBackground);
+  });
+
+  useHotkeyAction("bracketHideStages", () => {
+    handleHideStagesChange(!hideStages);
+  });
+
+  useHotkeyAction("bracketAutoRefresh", () => {
+    handleAutoRefreshChange(!autoRefresh);
+  });
+
   return (
     <PanelTemplate themeClasses={themeClasses}>
       <div className="grid grid-cols-17 gap-8 items-stretch flex-1 min-h-0">
@@ -499,7 +551,8 @@ const WidgetBracketPanel = ({
                             label={
                                 <>
                                     {locale.BracketDisplayMode}
-                                    <HelpHint
+                                    <HotkeyHint
+                                        actionId="nextMode"
                                         hint={locale.BracketDisplayModeHint}
                                         themeClasses={themeClasses}
                                     />
@@ -543,6 +596,7 @@ const WidgetBracketPanel = ({
                             onChange={handleScaleChange}
                             value={readyScale}
                             valueHint={locale.ScaleHint}
+                            valueHintActions={["scaleUp", "scaleDown"]}
                             themeClasses={themeClasses}
                         />
                     </div>
@@ -573,7 +627,11 @@ const WidgetBracketPanel = ({
               label={
                 <>
                   {locale.SlotLabel}
-                  <HelpHint hint={locale.SlotHint} themeClasses={themeClasses} />
+                  <HotkeyHint
+                    actionId="widgetNextSlot"
+                    hint={locale.SlotHint}
+                    themeClasses={themeClasses}
+                  />
                 </>
               }
               icon={Boxes}
@@ -646,7 +704,11 @@ const WidgetBracketPanel = ({
               label={
                 <>
                   {locale.ListOfThemes}
-                  <HelpHint hint={locale.ThemeHint} themeClasses={themeClasses} />
+                  <HotkeyHint
+                    actionId="widgetNextTheme"
+                    hint={locale.ThemeHint}
+                    themeClasses={themeClasses}
+                  />
                 </>
               }
               icon={Paintbrush}
@@ -659,7 +721,8 @@ const WidgetBracketPanel = ({
               label={
                 <>
                   {locale.ClearBackground}
-                  <HelpHint
+                  <HotkeyHint
+                    actionId="bracketClearBackground"
                     hint={locale.ClearBackgroundHint}
                     themeClasses={themeClasses}
                   />
@@ -675,7 +738,8 @@ const WidgetBracketPanel = ({
               label={
                 <>
                   {locale.HideTheStages}
-                  <HelpHint
+                  <HotkeyHint
+                    actionId="bracketHideStages"
                     hint={locale.HideStagesHint}
                     themeClasses={themeClasses}
                   />
@@ -691,7 +755,8 @@ const WidgetBracketPanel = ({
               label={
                 <>
                   {locale.AutoRefresh}
-                  <HelpHint
+                  <HotkeyHint
+                    actionId="bracketAutoRefresh"
                     hint={locale.AutoRefreshHint}
                     themeClasses={themeClasses}
                   />

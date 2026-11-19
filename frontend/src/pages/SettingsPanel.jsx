@@ -1,0 +1,821 @@
+import { useCallback, useEffect, useState } from "react";
+import {
+  FileUp,
+  FolderOpen,
+  Keyboard,
+  Languages,
+  Palette,
+  Pencil,
+  RefreshCw,
+  RotateCcw,
+  ScrollText,
+  Search,
+  Tag,
+} from "lucide-react";
+
+import PanelTemplate from "../components/layout/PanelTemplate";
+import { Field } from "../components/ui/Field.jsx";
+import { ToggleSwitch } from "../components/ui/ToggleSwitch.jsx";
+import { CompactStepper } from "../components/ui/CompactStepper.jsx";
+import { EmptyState } from "../components/ui/EmptyState.jsx";
+import { createLoadLogs } from "../hooks/App/useLogs.jsx";
+import { useAppStore } from "../store/useAppStore";
+import { useThemeClasses } from "../hooks/App/useThemeClasses";
+import { getThemeClasses } from "../utils/themeClasses";
+import {
+  HOTKEY_DEFAULTS,
+  comboFromEvent,
+  normalizeHotkey,
+  resolveHotkeys,
+} from "../utils/hotkeys";
+import { OpenLogsFolder, ExportCurrentLog } from "../../wailsjs/go/application/App.js";
+
+const MIN_SCALE = 0.8;
+const MAX_SCALE = 1.4;
+const SCALE_STEP = 0.05;
+
+const normalizeScale = (value) => {
+  const numeric = Number(value);
+  if (!Number.isFinite(numeric) || numeric <= 0) return 1;
+  return Math.min(MAX_SCALE, Math.max(MIN_SCALE, numeric));
+};
+
+const matches = (text, query) =>
+  String(text ?? "").toLowerCase().includes(query);
+
+const BUTTON_TONES = {
+  blue: "bg-blue-700 hover:bg-blue-600 text-white",
+  slate: "bg-slate-700 hover:bg-slate-600 text-white",
+  amber: "bg-amber-600 hover:bg-amber-500 text-white",
+};
+
+const SettingButton = ({
+  icon: Icon,
+  label,
+  onClick,
+  disabled = false,
+  busy = false,
+  tone = "blue",
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    disabled={disabled || busy}
+    className={`flex h-11 items-center justify-center gap-2 rounded-xl px-4
+      text-[10px] font-black uppercase italic tracking-wider whitespace-nowrap
+      transition-colors disabled:cursor-not-allowed disabled:opacity-40
+      ${BUTTON_TONES[tone] || BUTTON_TONES.blue}`}
+  >
+    {busy ? (
+      <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-white border-t-transparent" />
+    ) : (
+      Icon && <Icon size={16} className="shrink-0" />
+    )}
+    <span>{label}</span>
+  </button>
+);
+
+const LOG_LEVEL_CLASSES = {
+  success: "text-green-500",
+  error: "text-red-500",
+  warning: "text-orange-500",
+  debug: "text-amber-500",
+};
+
+const InlineLogViewer = ({ logs, locale, themeClasses }) => (
+  <div
+    className={`h-40 overflow-y-auto custom-scrollbar rounded-xl border p-3 space-y-1 font-mono text-[10px] ${themeClasses.field}`}
+  >
+    {logs.length === 0 ? (
+      <div className="flex h-full items-center justify-center text-slate-500 opacity-40 uppercase italic tracking-[0.2em]">
+        {locale.NoLogs}
+      </div>
+    ) : (
+      logs.map((log, index) => (
+        <div
+          key={index}
+          className={`flex gap-3 ${LOG_LEVEL_CLASSES[log.type] || "text-blue-400"}`}
+        >
+          <span className={themeClasses.logText}>[{log.time}]</span>
+          <span className="font-bold uppercase">[{log.type}]</span>
+          <span className={themeClasses.logText}>{log.msg}</span>
+        </div>
+      ))
+    )}
+  </div>
+);
+
+const HotkeyIconButton = ({
+  icon: Icon,
+  title,
+  onClick,
+  disabled = false,
+  className = "",
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    disabled={disabled}
+    title={title}
+    aria-label={title}
+    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border
+      transition-colors disabled:cursor-not-allowed disabled:opacity-30 ${className}`}
+  >
+    <Icon size={15} />
+  </button>
+);
+
+const HotkeyRow = ({
+  actionId,
+  label,
+  value,
+  defaultBinding,
+  locale,
+  themeClasses,
+  validate,
+  onChange,
+  onReset,
+}) => {
+  const [recording, setRecording] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!recording) return;
+
+    const handleKeyDown = (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+
+      if (event.key === "Escape") {
+        setRecording(false);
+        setError("");
+        return;
+      }
+
+      const combo = comboFromEvent(event);
+      if (!combo) return;
+
+      const validationError = validate?.(actionId, combo);
+      if (validationError) {
+        setError(validationError);
+        return;
+      }
+
+      setError("");
+      onChange(actionId, combo);
+      setRecording(false);
+    };
+
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => window.removeEventListener("keydown", handleKeyDown, true);
+  }, [actionId, onChange, recording, validate]);
+
+  const normalizedValue = normalizeHotkey(value);
+  const isDefault =
+    normalizedValue === normalizeHotkey(defaultBinding);
+
+  const handleEdit = () => {
+    setError("");
+    setRecording(true);
+  };
+
+  const handleReset = () => {
+    const validationError = validate?.(actionId, defaultBinding);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
+    setError("");
+    onReset(actionId);
+  };
+
+  return (
+    <div className="space-y-1">
+      <div className="flex flex-nowrap items-center gap-2">
+        <span
+          title={label}
+          className={`min-w-0 flex-1 truncate whitespace-nowrap text-[10px] font-black uppercase italic ${themeClasses.label}`}
+        >
+          {label}
+        </span>
+
+        <div className="w-[14rem] shrink-0">
+          <Field
+            value={recording ? locale.HotkeyRecording : normalizedValue}
+            icon={Keyboard}
+            readOnly
+            height="2.75rem"
+            inputClassName="pl-10"
+            themeClasses={themeClasses}
+          />
+        </div>
+
+        <HotkeyIconButton
+          icon={Pencil}
+          title={locale.HotkeyEdit}
+          onClick={handleEdit}
+          className="border-blue-500/20 bg-blue-600/10 text-blue-500 hover:bg-blue-600 hover:text-white"
+        />
+        <HotkeyIconButton
+          icon={RotateCcw}
+          title={locale.HotkeyReset}
+          onClick={handleReset}
+          disabled={isDefault}
+          className="border-amber-500/20 bg-amber-600/10 text-amber-500 hover:bg-amber-600 hover:text-white"
+        />
+      </div>
+
+      {error && (
+        <p className="px-1 text-[9px] font-bold uppercase italic text-red-500">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+};
+
+const SettingsPanel = ({ locale, updateConfig }) => {
+  const theme = useAppStore((s) => s.theme);
+  const lang = useAppStore((s) => s.lang);
+  const setLang = useAppStore((s) => s.setLang);
+  const settings = useAppStore((s) => s.settings);
+
+  const themeClasses = useThemeClasses(getThemeClasses);
+
+  const [query, setQuery] = useState("");
+  const [busyAction, setBusyAction] = useState(null);
+  const [logs, setLogs] = useState([]);
+
+  const uiScale = normalizeScale(settings?.UiScale ?? settings?.uiScale ?? 1);
+  const checkUpdatesOnStartUp =
+    settings?.CheckUpdatesOnStartUp ?? settings?.checkUpdatesOnStartUp ?? false;
+  const hideLogsWindow =
+    settings?.HideLogsWindow ?? settings?.hideLogsWindow ?? false;
+  const ignoredVersion = settings?.IgnoredVersion ?? settings?.ignoredVersion ?? "";
+  const storedHotkeys = settings?.Hotkeys ?? settings?.hotkeys ?? {};
+  const hotkeys = resolveHotkeys(storedHotkeys);
+
+  const loadLogs = useCallback(createLoadLogs(setLogs), []);
+
+  useEffect(() => {
+    if (!hideLogsWindow) return;
+
+    loadLogs();
+    const interval = setInterval(loadLogs, 1000);
+
+    return () => clearInterval(interval);
+  }, [hideLogsWindow, loadLogs]);
+
+  const handleLanguageChange = (value) => {
+    setLang(value);
+    updateConfig("settings", { Language: value });
+  };
+
+  const handleScaleChange = (value) => {
+    updateConfig("settings", { UiScale: normalizeScale(value) });
+  };
+
+  const handleCheckUpdatesChange = (value) => {
+    updateConfig("settings", { CheckUpdatesOnStartUp: value });
+  };
+
+  const handleHideLogsWindowChange = (value) => {
+    updateConfig("settings", { HideLogsWindow: value });
+  };
+
+  const handleHotkeyChange = (actionId, combo) => {
+    updateConfig("settings", {
+      Hotkeys: { ...hotkeys, [actionId]: combo },
+    });
+  };
+
+  const handleHotkeyReset = (actionId) => {
+    updateConfig("settings", {
+      Hotkeys: { ...hotkeys, [actionId]: HOTKEY_DEFAULTS[actionId] },
+    });
+  };
+
+  const handleResetIgnoredVersion = () => {
+    updateConfig("settings", { IgnoredVersion: "" });
+  };
+
+  const runAction = async (id, action) => {
+    setBusyAction(id);
+    try {
+      await action();
+    } catch (err) {
+      console.error(`[settings] ${id} failed:`, err);
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleOpenLogsFolder = () => {
+    runAction("openLogs", () => OpenLogsFolder());
+  };
+
+  const handleExportCurrentLog = () => {
+    runAction("exportLog", () => ExportCurrentLog());
+  };
+
+  const hotkeyGroups = [
+    {
+      id: "general",
+      title: locale.HotkeysGeneralSection,
+      actions: [
+        { id: "sidePanelToggle", label: locale.HotkeyToggleSidePanel },
+        { id: "toggleTheme", label: locale.HotkeyToggleTheme },
+        {
+          id: "toggleLogsWindow",
+          label: locale.HotkeyToggleLogsWindow,
+        },
+        { id: "openHelp", label: locale.HotkeyOpenHelp },
+        { id: "pageNotifications", label: locale.HotkeyPageNotifications },
+        { id: "pageDatabase", label: locale.HotkeyPageDatabase },
+        { id: "pageWidgetBracket", label: locale.HotkeyPageWidgetBracket },
+        { id: "pageWidgetScoreboard", label: locale.HotkeyPageWidgetScoreboard },
+        {
+          id: "pageWidgetElectronicQueue",
+          label: locale.HotkeyPageWidgetElectronicQueue,
+        },
+        { id: "pageIntegrations", label: locale.HotkeyPageIntegrations },
+        { id: "pageProfiles", label: locale.HotkeyPageProfiles },
+        { id: "pageSettings", label: locale.HotkeyPageSettings },
+      ],
+    },
+    {
+      id: "toolsWidgets",
+      title: locale.HotkeysToolsWidgetsSection,
+      actions: [
+        { id: "pageStart", label: locale.HotkeyPageStart },
+        { id: "pagePause", label: locale.HotkeyPagePause },
+        { id: "pageStop", label: locale.HotkeyPageStop },
+        {
+          id: "notificationsDebugMode",
+          label: locale.HotkeyDebugModeAction,
+        },
+        { id: "nextMode", label: locale.HotkeyNextMode },
+        { id: "scaleUp", label: locale.HotkeyScaleUp },
+        { id: "scaleDown", label: locale.HotkeyScaleDown },
+        { id: "widgetNextTheme", label: locale.HotkeyWidgetNextTheme },
+        { id: "widgetNextSlot", label: locale.HotkeyWidgetNextSlot },
+      ],
+    },
+    {
+      id: "bracketWidget",
+      title: locale.HotkeysBracketWidgetSection,
+      actions: [
+        {
+          id: "bracketClearBackground",
+          label: locale.HotkeyBracketClearBackground,
+        },
+        { id: "bracketHideStages", label: locale.HotkeyBracketHideStages },
+        { id: "bracketAutoRefresh", label: locale.HotkeyBracketAutoRefresh },
+      ],
+    },
+    {
+      id: "scoreboardWidget",
+      title: locale.HotkeysScoreboardWidgetSection,
+      actions: [
+        { id: "switchSides", label: locale.HotkeySwitchSides },
+        { id: "resetScores", label: locale.HotkeyResetScores },
+        {
+          id: "toggleFormatVisibility",
+          label: locale.HotkeyFormatVisibility,
+        },
+        { id: "gapUp", label: locale.HotkeyGapUp },
+        { id: "gapDown", label: locale.HotkeyGapDown },
+        { id: "widthUp", label: locale.HotkeyWidthUp },
+        { id: "widthDown", label: locale.HotkeyWidthDown },
+      ],
+      subgroups: [
+        {
+          id: "p1",
+          title: "P1",
+          actions: [
+            { id: "p1ScoreUp", label: locale.HotkeyP1ScoreUp },
+            { id: "p1ScoreDown", label: locale.HotkeyP1ScoreDown },
+            { id: "p1ShowReset", label: locale.HotkeyP1ShowReset },
+            { id: "p1ShowFlag", label: locale.HotkeyP1ShowFlag },
+            { id: "p1ShowLogo", label: locale.HotkeyP1ShowLogo },
+          ],
+        },
+        {
+          id: "p2",
+          title: "P2",
+          actions: [
+            { id: "p2ScoreUp", label: locale.HotkeyP2ScoreUp },
+            { id: "p2ScoreDown", label: locale.HotkeyP2ScoreDown },
+            { id: "p2ShowReset", label: locale.HotkeyP2ShowReset },
+            { id: "p2ShowFlag", label: locale.HotkeyP2ShowFlag },
+            { id: "p2ShowLogo", label: locale.HotkeyP2ShowLogo },
+          ],
+        },
+      ],
+    },
+    {
+      id: "electronicQueueWidget",
+      title: locale.HotkeysElectronicQueueSection,
+      actions: [
+        { id: "queueToggleSound", label: locale.HotkeyQueueSound },
+        { id: "queueSummarize", label: locale.HotkeyQueueSummarize },
+      ],
+    },
+  ];
+
+  const allHotkeyActions = hotkeyGroups.flatMap((group) => [
+    ...group.actions,
+    ...(group.subgroups ?? []).flatMap((subgroup) => subgroup.actions),
+  ]);
+
+  const validateHotkey = (actionId, combo) => {
+    const normalized = normalizeHotkey(combo);
+    if (!normalized) return "";
+
+    const conflict = allHotkeyActions.find(
+      (action) =>
+        action.id !== actionId &&
+        normalizeHotkey(hotkeys[action.id]) === normalized,
+    );
+
+    return conflict
+      ? `${locale.HotkeyAlreadyUsed}: ${conflict.label}`
+      : "";
+  };
+
+  const hotkeyKeywords = hotkeyGroups
+    .flatMap((group) => [
+      group.title,
+      ...group.actions.map((action) => action.label),
+      ...(group.subgroups ?? []).flatMap((subgroup) => [
+        subgroup.title,
+        ...subgroup.actions.map((action) => action.label),
+      ]),
+    ])
+    .join(" ");
+
+  const normalizedQuery = query.trim().toLowerCase();
+  const showAllHotkeys =
+    !normalizedQuery ||
+    matches(`${locale.HotkeysTitle} hotkeys keyboard shortcuts`, normalizedQuery);
+
+  const visibleHotkeyGroups = showAllHotkeys
+    ? hotkeyGroups
+    : hotkeyGroups
+        .map((group) => {
+          const groupMatches = matches(group.title, normalizedQuery);
+
+          const actions = groupMatches
+            ? group.actions
+            : group.actions.filter((action) =>
+                matches(action.label, normalizedQuery),
+              );
+
+          const subgroups = (group.subgroups ?? [])
+            .map((subgroup) => {
+              const subgroupMatches = matches(
+                subgroup.title,
+                normalizedQuery,
+              );
+
+              return {
+                ...subgroup,
+                actions: subgroupMatches
+                  ? subgroup.actions
+                  : subgroup.actions.filter((action) =>
+                      matches(action.label, normalizedQuery),
+                    ),
+              };
+            })
+            .filter((subgroup) => subgroup.actions.length > 0);
+
+          return { ...group, actions, subgroups };
+        })
+        .filter(
+          (group) =>
+            group.actions.length > 0 ||
+            (group.subgroups?.length ?? 0) > 0,
+        );
+
+  const renderHotkeyRow = (action) => (
+    <HotkeyRow
+      key={action.id}
+      actionId={action.id}
+      label={action.label}
+      value={hotkeys[action.id]}
+      defaultBinding={HOTKEY_DEFAULTS[action.id]}
+      locale={locale}
+      themeClasses={themeClasses}
+      validate={validateHotkey}
+      onChange={handleHotkeyChange}
+      onReset={handleHotkeyReset}
+    />
+  );
+
+  const sections = [
+    {
+      id: "appearance",
+      title: locale.AppearanceTitle,
+      icon: Palette,
+      keywords: `appearance interface language scale ${locale.LanguageLabel} ${locale.InterfaceScaleLabel}`,
+      items: [
+        {
+          id: "appearanceControls",
+          keywords: `language locale scale zoom ${locale.LanguageLabel} ${locale.InterfaceScaleLabel}`,
+          node: (
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="w-full max-w-[8rem]">
+                <Field
+                  label={locale.LanguageLabel}
+                  variant="select"
+                  value={lang}
+                  icon={Languages}
+                  height="2.75rem"
+                  selectTextClassName="text-sm"
+                  onChange={handleLanguageChange}
+                  items={[
+                    { label: "EN", value: "EN" },
+                    { label: "RU", value: "RU" },
+                  ]}
+                  themeClasses={themeClasses}
+                />
+              </div>
+
+              <div className="flex w-[9rem] shrink-0 flex-col items-center gap-1">
+                <span
+                  className={`text-center text-[10px] font-black uppercase italic px-1 whitespace-nowrap ${themeClasses.label}`}
+                >
+                  {locale.InterfaceScaleLabel}
+                </span>
+                <CompactStepper
+                  value={uiScale}
+                  min={MIN_SCALE}
+                  max={MAX_SCALE}
+                  step={SCALE_STEP}
+                  onChange={handleScaleChange}
+                  formatValue={(value) => `${Number(value).toFixed(2)}×`}
+                  resetValue={1}
+                  resetLabel={locale.HotkeyReset}
+                  className="h-11"
+                  themeClasses={themeClasses}
+                />
+              </div>
+            </div>
+          ),
+        },
+      ],
+    },
+    {
+      id: "updates",
+      title: locale.UpdatesTitle,
+      icon: RefreshCw,
+      keywords: "updates version startup ignored",
+      items: [
+        {
+          id: "updatesControls",
+          keywords: `check updates startup version ignored skip reset ${locale.CheckUpdatesOnStartUpLabel} ${locale.IgnoredVersionLabel} ${ignoredVersion}`,
+          node: (
+            <div className="flex flex-nowrap items-end gap-2">
+              <div className="min-w-0 flex-1">
+                <ToggleSwitch
+                  className="h-11"
+                  label={locale.CheckUpdatesOnStartUpLabel}
+                  icon={RefreshCw}
+                  checked={checkUpdatesOnStartUp}
+                  onChange={handleCheckUpdatesChange}
+                  color="blue"
+                  themeClasses={themeClasses}
+                />
+              </div>
+              <div className="shrink-0">
+                <Field
+                  label={locale.IgnoredVersionLabel}
+                  value={ignoredVersion || locale.IgnoredVersionEmpty}
+                  icon={Tag}
+                  readOnly
+                  width="10.5rem"
+                  height="2.75rem"
+                  inputClassName="pl-11"
+                  themeClasses={themeClasses}
+                />
+              </div>
+              <HotkeyIconButton
+                icon={RotateCcw}
+                title={locale.ResetIgnoredVersion}
+                onClick={handleResetIgnoredVersion}
+                disabled={!ignoredVersion}
+                className="border-amber-500/20 bg-amber-600/10 text-amber-500 hover:bg-amber-600 hover:text-white"
+              />
+            </div>
+          ),
+        },
+      ],
+    },
+    {
+      id: "logs",
+      title: locale.LogsTitle,
+      icon: ScrollText,
+      keywords: `logs folder export hide window ${locale.HideLogsWindowLabel}`,
+      items: [
+        {
+          id: "logControls",
+          keywords: `logs folder export hide window ${locale.HideLogsWindowLabel} ${locale.OpenLogsFolder} ${locale.ExportCurrentLog}`,
+          node: (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="w-full max-w-[20rem]">
+                  <ToggleSwitch
+                    className="h-11"
+                    label={locale.HideLogsWindowLabel}
+                    icon={ScrollText}
+                    checked={hideLogsWindow}
+                    onChange={handleHideLogsWindowChange}
+                    color="blue"
+                    themeClasses={themeClasses}
+                  />
+                </div>
+                <SettingButton
+                  icon={FolderOpen}
+                  label={locale.OpenLogsFolder}
+                  onClick={handleOpenLogsFolder}
+                  busy={busyAction === "openLogs"}
+                />
+                <SettingButton
+                  icon={FileUp}
+                  label={locale.ExportCurrentLog}
+                  onClick={handleExportCurrentLog}
+                  busy={busyAction === "exportLog"}
+                  tone="slate"
+                />
+              </div>
+
+              {hideLogsWindow && (
+                <InlineLogViewer
+                  logs={logs}
+                  locale={locale}
+                  themeClasses={themeClasses}
+                />
+              )}
+            </div>
+          ),
+        },
+      ],
+    },
+    {
+      id: "hotkeys",
+      title: locale.HotkeysTitle,
+      icon: Keyboard,
+      keywords: `hotkeys keyboard shortcuts ${hotkeyKeywords}`,
+      items: [
+        {
+          id: "hotkeyBindings",
+          keywords: `hotkeys keyboard ${hotkeyKeywords}`,
+          node: (
+            <div className="space-y-4">
+              {visibleHotkeyGroups.map((group) => (
+                <div key={group.id} className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-black uppercase italic text-blue-500">
+                      {group.title}
+                    </span>
+                    <div className="h-px flex-1 bg-current/10" />
+                  </div>
+
+                  {group.actions.length > 0 && (
+                    <div className="space-y-2">
+                      {group.actions.map(renderHotkeyRow)}
+                    </div>
+                  )}
+
+                  {(group.subgroups ?? []).map((subgroup) => (
+                    <div
+                      key={subgroup.id}
+                      className="ml-2 space-y-2 pl-2"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="text-[9px] font-black uppercase italic opacity-70">
+                          {subgroup.title}
+                        </span>
+                        <div className="h-px flex-1 bg-current/10" />
+                      </div>
+                      <div className="space-y-2">
+                        {subgroup.actions.map(renderHotkeyRow)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          ),
+        },
+      ],
+    },
+  ];
+
+  const visibleSections = normalizedQuery
+    ? sections
+        .map((section) => {
+          const sectionMatches = matches(
+            `${section.title} ${section.keywords}`,
+            normalizedQuery,
+          );
+
+          return {
+            ...section,
+            items: sectionMatches
+              ? section.items
+              : section.items.filter((item) =>
+                  matches(item.keywords, normalizedQuery),
+                ),
+          };
+        })
+        .filter((section) => section.items.length > 0)
+    : sections;
+
+  const pairedSectionIds = ["appearance", "updates"];
+  const pairedSections = visibleSections.filter((section) =>
+    pairedSectionIds.includes(section.id),
+  );
+  const otherSections = visibleSections.filter(
+    (section) => !pairedSectionIds.includes(section.id),
+  );
+
+  const renderSection = (section) => {
+    const Icon = section.icon;
+
+    return (
+      <section
+        key={section.id}
+        className={`rounded-2xl border p-4 duration-300 ${themeClasses.section}`}
+      >
+        <div className="flex items-center gap-2 border-b border-current/5 pb-2 mb-3">
+          <Icon size={13} className="text-blue-500" />
+          <h3 className="text-[10px] font-black uppercase italic tracking-[0.12em]">
+            {section.title}
+          </h3>
+        </div>
+
+        <div className="space-y-3">
+          {section.items.map((item) => (
+            <div key={item.id}>{item.node}</div>
+          ))}
+        </div>
+      </section>
+    );
+  };
+
+  return (
+    <PanelTemplate themeClasses={themeClasses}>
+      <div className="w-full flex-1 min-h-0 flex flex-col gap-4 p-4">
+        <div className="relative w-full shrink-0">
+          <Search
+            size={16}
+            className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-500"
+          />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            type="text"
+            placeholder={locale.SearchLabel}
+            aria-label={locale.SearchLabel}
+            className={`w-full pl-12 pr-6 h-11 rounded-xl border text-[12px] font-bold outline-none focus:ring-2 focus:ring-blue-600/20 ${
+              theme === "dark"
+                ? "bg-black/40 border-white/10 text-white"
+                : "bg-white border-slate-200"
+            }`}
+          />
+        </div>
+
+        <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-2 space-y-4">
+          {visibleSections.length === 0 ? (
+            <div className="flex h-full items-center justify-center">
+              <EmptyState
+                icon={Search}
+                title={locale.NoResultsTitle}
+                description={locale.NoResultsDescription}
+              />
+            </div>
+          ) : (
+            <>
+              {pairedSections.length > 0 && (
+                <div
+                  className={`grid gap-4 items-start ${
+                    pairedSections.length > 1
+                      ? "grid-cols-1 xl:grid-cols-[20.9rem_minmax(0,1fr)]"
+                      : "grid-cols-1"
+                  }`}
+                >
+                  {pairedSections.map(renderSection)}
+                </div>
+              )}
+              {otherSections.map(renderSection)}
+            </>
+          )}
+        </div>
+      </div>
+    </PanelTemplate>
+  );
+};
+
+export default SettingsPanel;

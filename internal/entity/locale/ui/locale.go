@@ -313,13 +313,22 @@ type Platform struct {
 }
 
 type MultiSelectClient struct {
-	SearchLabel         string
-	NoClients           string
-	ChooseClient        string
-	DeliveryMethodLabel string
-	TourneyLabel        string
-	DeliveryMethodHint  HelpQA
-	TourneyHint         HelpQA
+	SearchLabel               string
+	NoClients                 string
+	ChooseClient              string
+	DeliveryMethodLabel       string
+	TourneyLabel              string
+	DeliveryMethodHint        HelpQA
+	TourneyHint               HelpQA
+	UsedInLabel               string
+	PageNotifications         string
+	PageDatabase              string
+	PageWidgetBracket         string
+	PageWidgetScoreboard      string
+	PageWidgetElectronicQueue string
+	PageIntegrations          string
+	PageProfiles              string
+	PageSettings              string
 }
 
 type AuthorizeStatePlatform struct {
@@ -424,8 +433,16 @@ type HelpPageIntegrations struct {
 }
 
 type HelpPageProfiles struct {
-	WhatCanDo  HelpQA
-	WhatIsThis HelpQA
+	WhatCanDo     HelpQA
+	WhatIsThis    HelpQA
+	WhatIsContent HelpQA
+}
+
+type HelpPageSettings struct {
+	Interface HelpQA
+	Updates   HelpQA
+	Logs      HelpQA
+	Hotkeys   HelpQA
 }
 
 type HelpPageNotificationSystem struct {
@@ -451,4 +468,5 @@ type HelpModal struct {
 	HelpPageWidgetElectronicQueue HelpPageWidgetElectronicQueue
 	HelpPageIntegrations          HelpPageIntegrations
 	HelpPageProfiles              HelpPageProfiles
+	HelpPageSettings              HelpPageSettings
 }

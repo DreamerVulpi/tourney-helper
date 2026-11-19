@@ -1975,21 +1975,21 @@
                 return Object.assign({}, player, { queueIndex: index + 1 });
             });
 
-        const showSecondTable = players.length > 9;
+        const showSecondTable = players.length > 13;
         const tableRefs = [
             {
                 table: byId('eq-lobby-queue-table-1'),
                 head: byId('eq-lobby-queue-head-1'),
                 body: byId('eq-lobby-queue-body-1'),
                 caption: byId('eq-lobby-queue-caption-1'),
-                group: players.slice(0, 9),
+                group: players.slice(0, 13),
             },
             {
                 table: byId('eq-lobby-queue-table-2'),
                 head: byId('eq-lobby-queue-head-2'),
                 body: byId('eq-lobby-queue-body-2'),
                 caption: byId('eq-lobby-queue-caption-2'),
-                group: players.slice(9, 18),
+                group: players.slice(13, 26),
             },
         ];
 

@@ -33,7 +33,7 @@ import {
 import PanelTemplate from "../components/layout/PanelTemplate.jsx";
 import { ActionButton } from "../components/ui/ActionButton.jsx";
 import { Field } from "../components/ui/Field.jsx";
-import { HelpHint } from "../components/ui/HelpHint.jsx";
+import { HotkeyHint } from "../components/ui/HotkeyHint.jsx";
 import { TableBody } from "../components/ui/TableBody.jsx";
 import { TableHeader } from "../components/ui/TableHeader.jsx";
 import { ToggleSwitch } from "../components/ui/ToggleSwitch.jsx";
@@ -46,6 +46,7 @@ import { ValidationModal } from "../components/ValidationModal.jsx";
 import { useGetListElectronicQueueThemes } from "../hooks/WidgetElectronicQueuePanel/useGetListElectronicQueueThemes.jsx";
 import { useStartToggle } from "../hooks/WidgetElectronicQueuePanel/useStartToggle.jsx";
 import { useThemeClasses } from "../hooks/App/useThemeClasses";
+import { useHotkeyAction } from "../hooks/App/useHotkeys.jsx";
 import { useAppStore } from "../store/useAppStore";
 import { getLaunchButtonStyle, getThemeClasses } from "../utils/themeClasses";
 import { FORMAT_OPTIONS } from "../utils/formatMatches.js";
@@ -195,6 +196,16 @@ const normalizeLobbyData = (data) => ({
 const emptyLobbyCurrent = normalizeLobbyCurrent(null);
 
 const zeroLobbyCells = (length) => Array.from({ length }, () => 0);
+
+const countLobbyBoutWins = (bouts) =>
+  (Array.isArray(bouts) ? bouts : []).reduce(
+    (totals, bout) => {
+      if (Number(bout?.winner) === 1) totals.wins1 += 1;
+      if (Number(bout?.winner) === 2) totals.wins2 += 1;
+      return totals;
+    },
+    { wins1: 0, wins2: 0 },
+  );
 
 const padLobbyCells = (values, length) => {
   const source = normalizeLobbyCells(values);
@@ -400,14 +411,12 @@ const LobbyBoutEditor = ({
     current.player1?.id,
     current.player2?.id,
     completed.length,
-    isComplete,
-    maxIndex,
   ]);
 
   const selectedIndex = Math.min(Math.max(selected, 0), maxIndex);
   const hasBothPlayers = !!current.player1?.id && !!current.player2?.id;
   const isActive = !isComplete && selectedIndex === activeIndex;
-  const canEdit = isActive && hasBothPlayers;
+  const canEdit = hasBothPlayers;
   const bout = isActive
     ? {
         rounds1: padLobbyCells(current.rounds1, cellsLength),
@@ -441,13 +450,13 @@ const LobbyBoutEditor = ({
             <LobbyCellsView
               cells={bout.rounds1}
               length={displayLength}
-              onToggle={(index) => onToggle?.(1, index)}
+              onToggle={(index) => onToggle?.(1, index, selectedIndex, isActive)}
               readOnly={!canEdit}
             />
             <button
               type="button"
               disabled={!canEdit}
-              onClick={() => onDq?.(1)}
+              onClick={() => onDq?.(1, selectedIndex, isActive)}
               title={locale.DQ}
               className="flex h-6 min-w-[1.7rem] items-center justify-center rounded border border-red-500/30 bg-red-500/10 px-1 text-[8px] font-black uppercase italic text-red-500 hover:bg-red-500/20 disabled:opacity-20"
             >
@@ -478,7 +487,7 @@ const LobbyBoutEditor = ({
             <button
               type="button"
               disabled={!canEdit}
-              onClick={() => onDq?.(2)}
+              onClick={() => onDq?.(2, selectedIndex, isActive)}
               title={locale.DQ}
               className="flex h-6 min-w-[1.7rem] items-center justify-center rounded border border-red-500/30 bg-red-500/10 px-1 text-[8px] font-black uppercase italic text-red-500 hover:bg-red-500/20 disabled:opacity-20"
             >
@@ -487,7 +496,7 @@ const LobbyBoutEditor = ({
             <LobbyCellsView
               cells={bout.rounds2}
               length={displayLength}
-              onToggle={(index) => onToggle?.(2, index)}
+              onToggle={(index) => onToggle?.(2, index, selectedIndex, isActive)}
               readOnly={!canEdit}
             />
           </>
@@ -1040,7 +1049,7 @@ const WidgetElectronicQueue = ({
 
       if (mode === "matchmaking") {
         const existing = (lobbyData.players || []).length;
-        if (existing + names.length > 18) {
+        if (existing + names.length > 26) {
           throw new Error(locale.LobbyQueueFullError);
         }
 
@@ -1178,13 +1187,39 @@ const WidgetElectronicQueue = ({
   );
 
   const handleLobbyCellToggle = useCallback(
-    (side, index) => {
+    (side, index, boutIndex, isActive) => {
       const length = lobbyRoundCells;
       updateLobbyCurrent((current) => {
         if (!current.player1?.id || !current.player2?.id) {
           return current;
         }
+
         const key = side === 2 ? "rounds2" : "rounds1";
+
+        if (!isActive) {
+          const bouts = [...(current.bouts || [])];
+          const bout = bouts[boutIndex];
+          if (!bout) return current;
+
+          const rounds = padLobbyCells(bout[key], length);
+          rounds[index] = rounds[index] === 1 ? 0 : 1;
+          const nextBout = { ...bout, [key]: rounds };
+          const full1 = allLobbyCellsFilled(nextBout.rounds1, length);
+          const full2 = allLobbyCellsFilled(nextBout.rounds2, length);
+          nextBout.winner =
+            full1 && full2 ? 0 : full1 ? 1 : full2 ? 2 : 0;
+          bouts[boutIndex] = nextBout;
+
+          const wins = countLobbyBoutWins(bouts);
+          return {
+            ...current,
+            bouts,
+            boutWins1: wins.wins1,
+            boutWins2: wins.wins2,
+            status: "in_progress",
+          };
+        }
+
         const rounds = padLobbyCells(current[key], length);
         rounds[index] = rounds[index] === 1 ? 0 : 1;
 
@@ -1223,11 +1258,36 @@ const WidgetElectronicQueue = ({
   );
 
   const handleLobbyDq = useCallback(
-    (side) => {
+    (side, boutIndex, isActive) => {
       const length = lobbyRoundCells;
       updateLobbyCurrent((current) => {
         if (!current.player1?.id || !current.player2?.id) {
           return current;
+        }
+
+        const winner = side === 1 ? 2 : 1;
+
+        if (!isActive) {
+          const bouts = [...(current.bouts || [])];
+          const bout = bouts[boutIndex];
+          if (!bout) return current;
+
+          bouts[boutIndex] = {
+            ...bout,
+            rounds1:
+              side === 1 ? zeroLobbyCells(length) : Array(length).fill(1),
+            rounds2:
+              side === 2 ? zeroLobbyCells(length) : Array(length).fill(1),
+            winner,
+          };
+          const wins = countLobbyBoutWins(bouts);
+          return {
+            ...current,
+            bouts,
+            boutWins1: wins.wins1,
+            boutWins2: wins.wins2,
+            status: "in_progress",
+          };
         }
 
         const target = getLobbyTargetWins(current.format);
@@ -1238,12 +1298,13 @@ const WidgetElectronicQueue = ({
           return current;
         }
 
-        const winner = side === 1 ? 2 : 1;
         const bouts = [
           ...(current.bouts || []),
           {
-            rounds1: padLobbyCells(current.rounds1, length),
-            rounds2: padLobbyCells(current.rounds2, length),
+            rounds1:
+              side === 1 ? zeroLobbyCells(length) : Array(length).fill(1),
+            rounds2:
+              side === 2 ? zeroLobbyCells(length) : Array(length).fill(1),
             winner,
           },
         ];
@@ -1877,11 +1938,11 @@ const WidgetElectronicQueue = ({
       weights.participants = Math.max(weights.participants + 8, 28);
       weights.results = 11;
       weights.status = 24;
-      weights.options = 15;
+      weights.options = 9;
     } else if (mode === "offline") {
       weights.results = 11;
       weights.status = 20;
-      weights.options = 14;
+      weights.options = 9;
     } else {
       if (mode === "trial") {
         weights.participants = Math.max(
@@ -2157,19 +2218,22 @@ const WidgetElectronicQueue = ({
         key: "options",
         size: columnWeights.options,
         header: locale.Options,
-        thStyle: { paddingLeft: 0 },
-        tdStyle:
-          mode === "trial" || mode === "lobby"
+        thStyle: {
+          paddingLeft: 0,
+          ...(mode === "online" || mode === "offline" || mode === "lobby"
+            ? { width: "9rem" }
+            : {}),
+        },
+        tdStyle: {
+          ...(mode === "trial" || mode === "lobby"
             ? { paddingLeft: 0 }
-            : undefined,
+            : {}),
+          ...(mode === "online" || mode === "offline" || mode === "lobby"
+            ? { width: "9rem" }
+            : {}),
+        },
         render: (entry) => (
-          <div
-            className={`flex items-center ${
-              mode === "trial" || mode === "lobby"
-                ? "justify-start gap-0.5"
-                : "justify-end gap-1"
-            }`}
-          >
+          <div className="flex items-center justify-start gap-0.5">
             <IconAction
               icon={<Radio size={13} />}
               label={locale.BroadcastLabel}
@@ -2481,17 +2545,18 @@ const WidgetElectronicQueue = ({
       },
       {
         key: "points",
-        size: 1,
+        size: 1.1,
         header: locale.TrialDefinitionPointsLabel,
-        thClassName: "text-center",
+        thClassName: "text-center pr-1",
         tdClassName: "text-center font-mono font-black tabular-nums",
         render: (definition) => definition.points ?? 0,
       },
       {
         key: "options",
-        size: 1.2,
+        size: 1.4,
         header: locale.Options,
-        thStyle: { paddingLeft: 0 },
+        thStyle: { paddingLeft: "0.5rem" },
+        tdStyle: { paddingLeft: "0.5rem" },
         render: (definition) => (
           <div className="flex items-center justify-end gap-1">
             <IconAction
@@ -2539,6 +2604,8 @@ const WidgetElectronicQueue = ({
       key: "participant",
       size: 3,
       header: locale.Participant,
+      thClassName: "text-center",
+      tdClassName: "text-center",
       render: (row) => (
         <ParticipantLabel
           tag={row.tag}
@@ -2548,7 +2615,7 @@ const WidgetElectronicQueue = ({
       ),
     };
 
-    return mode === "trial"
+    return mode === "trial" || mode === "matchmaking"
       ? [place, participant, score]
       : [place, score, participant];
   }, [locale, mode, theme]);
@@ -2654,6 +2721,61 @@ const WidgetElectronicQueue = ({
     isWidgetElectronicQueueRunning,
     false,
   );
+
+  useHotkeyAction("pageStart", () => {
+    if (isStartDisabled) return;
+    handleToggle();
+  });
+
+  useHotkeyAction("pageStop", () => {
+    if (!isWidgetElectronicQueueRunning || isStopDisabled) return;
+    handleToggle();
+  });
+
+  useHotkeyAction("widgetNextTheme", () => {
+    if (themeOptions.length === 0) return;
+    const currentIndex = themeOptions.findIndex(
+      (option) => option.value === themeElectronicQueue,
+    );
+    const next = themeOptions[(currentIndex + 1) % themeOptions.length];
+    if (next) handleThemeChange(next.value);
+  });
+
+  useHotkeyAction("pagePause", () => {
+    if (!isWidgetElectronicQueueRunning) return;
+    setPaused((prev) => !prev);
+  });
+
+  useHotkeyAction("nextMode", () => {
+    const modes = ["online", "offline", "lobby", "matchmaking", "trial"];
+    const currentIndex = modes.indexOf(mode);
+    handleModeChange(modes[(currentIndex + 1) % modes.length]);
+  });
+
+  useHotkeyAction("scaleUp", () => {
+    handleTableScaleChange(clampTableScale(tableScale + 5));
+  });
+
+  useHotkeyAction("scaleDown", () => {
+    handleTableScaleChange(clampTableScale(tableScale - 5));
+  });
+
+  useHotkeyAction("queueToggleSound", () => {
+    updateConfig("widgets", {
+      electronicQueue: { muted: !muted },
+    });
+  });
+
+  useHotkeyAction("queueSummarize", () => {
+    if (
+      trialSummarizing ||
+      (mode !== "trial" && mode !== "lobby" && mode !== "matchmaking")
+    ) {
+      return;
+    }
+    handleSummarizeTrial();
+  });
+
   const showSummary =
     (mode === "trial" || mode === "lobby" || mode === "matchmaking") &&
     trialRanked;
@@ -2673,9 +2795,9 @@ const WidgetElectronicQueue = ({
       queueIndex: index + 1,
     }));
     const groups =
-      indexed.length <= 9
+      indexed.length <= 13
         ? [indexed]
-        : [indexed.slice(0, 9), indexed.slice(9, 18)];
+        : [indexed.slice(0, 13), indexed.slice(13, 26)];
 
     return groups.map((group) => group.filter(matches));
   }, [lobbyQueueAll, searchQuery]);
@@ -2758,7 +2880,7 @@ const WidgetElectronicQueue = ({
             onClick={() => {
               if (
                 mode === "matchmaking" &&
-                (lobbyData.players || []).length >= 18
+                (lobbyData.players || []).length >= 26
               ) {
                 showError(locale.LobbyQueueFullError);
                 return;
@@ -2797,7 +2919,8 @@ const WidgetElectronicQueue = ({
               label={
                 <>
                   {locale.ModeLabel}
-                  <HelpHint
+                  <HotkeyHint
+                    actionId="nextMode"
                     hint={locale.ModeHint}
                     themeClasses={themeClasses}
                   />
@@ -2838,7 +2961,13 @@ const WidgetElectronicQueue = ({
                 </table>
               </div>
 
-              <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar [scrollbar-gutter:stable] pb-16">
+              <div
+                className={`flex-1 min-h-0 ${
+                  summaryRows.length > 0
+                    ? "overflow-y-auto overflow-x-hidden custom-scrollbar [scrollbar-gutter:stable] pb-16"
+                    : "overflow-hidden"
+                }`}
+              >
                 <table className="w-full text-left text-[11px] table-fixed border-collapse">
                   <TableBody
                     players={summaryRows}
@@ -3029,7 +3158,13 @@ const WidgetElectronicQueue = ({
                     <TableHeader columns={columns} theme={theme} />
                   </table>
                 </div>
-                <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar [scrollbar-gutter:stable]">
+                <div
+                  className={`flex-1 min-h-0 ${
+                    filteredEntries.length > 0
+                      ? "overflow-y-auto overflow-x-hidden custom-scrollbar [scrollbar-gutter:stable]"
+                      : "overflow-hidden"
+                  }`}
+                >
                   <table className="w-full text-left text-[11px] table-fixed border-collapse">
                     <TableBody
                       players={filteredEntries}
@@ -3086,7 +3221,13 @@ const WidgetElectronicQueue = ({
                     />
                   </table>
                 </div>
-                <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar [scrollbar-gutter:stable]">
+                <div
+                  className={`flex-1 min-h-0 ${
+                    trialDefinitions.length > 0
+                      ? "overflow-y-auto overflow-x-hidden custom-scrollbar [scrollbar-gutter:stable]"
+                      : "overflow-hidden"
+                  }`}
+                >
                   <table className="w-full text-left text-[11px] table-fixed border-collapse">
                     <TableBody
                       players={trialDefinitions}
@@ -3132,8 +3273,10 @@ const WidgetElectronicQueue = ({
 
               {/* Body table */}
               <div
-                className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar [scrollbar-gutter:stable] ${
-                  filteredEntries.length > 0 ? "pb-16" : ""
+                className={`flex-1 min-h-0 ${
+                  filteredEntries.length > 0
+                    ? "overflow-y-auto overflow-x-hidden custom-scrollbar [scrollbar-gutter:stable] pb-16"
+                    : "overflow-hidden"
                 }`}
               >
                 <table className="w-full text-left text-[11px] table-fixed border-collapse">

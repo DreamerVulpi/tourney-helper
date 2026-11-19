@@ -12,6 +12,7 @@ export function DropdownList({
   iconSize = 16,
   themeClasses,
   className = "",
+  selectedTextClassName = "",
   style = {},
 }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -115,7 +116,11 @@ export function DropdownList({
               `}
             />
           ) : (
-            <span className="truncate flex-1 min-w-0 text-xs font-bold">{selectedValue}</span>
+            <span
+              className={`truncate flex-1 min-w-0 text-xs font-bold ${selectedTextClassName}`}
+            >
+              {selectedValue}
+            </span>
           )}
         </div>
 

@@ -51,6 +51,9 @@ func (a *App) LoadSettingsApp() (config.SettingsApplicationCfg, error) {
 	if cfg.IntegrationsSelections.WidgetBracket == nil {
 		cfg.IntegrationsSelections.WidgetBracket = make(map[string][]string)
 	}
+	if cfg.UiScale <= 0 {
+		cfg.UiScale = 1
+	}
 
 	logger.Log(entityLogger.Success,
 		"The program's configuration settings have been successfully loaded")

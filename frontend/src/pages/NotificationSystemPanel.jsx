@@ -32,6 +32,8 @@ import { getThemeClasses } from "../utils/themeClasses";
 import { useAppStore } from "../store/useAppStore";
 import { TabbedSection } from "../components/ui/tabbedSection.jsx";
 import { useClientFromRef } from "../hooks/App/useClientFromRef.jsx"
+import { useHotkeyAction } from "../hooks/App/useHotkeys.jsx";
+import { HotkeyHint } from "../components/ui/HotkeyHint.jsx";
 
 const NotificationSystemPlate = ({
   locale,
@@ -169,6 +171,20 @@ const NotificationSystemPlate = ({
     changeRule("stage", value, updateConfig);
   }, [updateConfig]);
 
+  useHotkeyAction("notificationsDebugMode", () => {
+    handleDebugModeChange(!debugMode);
+  });
+
+  useHotkeyAction("pageStart", () => {
+    if (isStartedSending || !isReadyToStart || isProcessing) return;
+    handleStartedSendingToggle();
+  });
+
+  useHotkeyAction("pageStop", () => {
+    if (!isStartedSending || isProcessing) return;
+    handleStartedSendingToggle();
+  });
+
   const TOOL_TABS = [
     { id: "rules", icon: FileSignature, label: locale.RulesOfTournament.Label },
     { id: "lobby", icon: Monitor,        label: locale.LobbyLiveBroadcast.Label },
@@ -217,7 +233,16 @@ const NotificationSystemPlate = ({
         {/* Left part */}
         <div className="lg:col-span-3 space-y-4">
             <ToggleSwitch
-                label={locale.DebugModeSwitchLabel}
+                label={
+                  <>
+                    {locale.DebugModeSwitchLabel}
+                    <HotkeyHint
+                      actionId="notificationsDebugMode"
+                      hint={locale.DebugModeHint}
+                      themeClasses={themeClasses}
+                    />
+                  </>
+                }
                 icon={Bug}
                 checked={debugMode}
                 color="amber"

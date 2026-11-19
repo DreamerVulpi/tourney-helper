@@ -2,10 +2,10 @@ import { useAppStore } from "../store/useAppStore";
 import { getThemeClasses as getAppThemeClasses } from "../utils/themeClasses.jsx";
 import { getThemeClasses  as getHeaderThemeClasses } from "../utils/theme/HeaderPlate/themes";
 import { useThemeClasses } from "../hooks/App/useThemeClasses"
+import { useHotkeyAction } from "../hooks/App/useHotkeys.jsx";
 import { useState, useEffect, useMemo } from "react";
 
 import {
-  LanguagesIcon,
   Sun,
   Moon,
   HelpCircle,
@@ -24,7 +24,7 @@ import HelpModal from "../components/modals/help/HelpModal.jsx"
 import UpdateModal from "../components/modals/UpdateModal.jsx"
 import ProgressModal from "../components/modals/ProgressModal.jsx";
 import { useAuthorizedIntegrations } from "../hooks/App/useAuthorizedIntegrations.jsx";
-import { filterValidSelection, getAllBusyIds } from "../utils/integrations";
+import { filterValidSelection, getBusyUsage } from "../utils/integrations";
 import IntegrationItem from "../components/ui/IntegrationItem"
 
 const HeaderPlate = ({
@@ -46,7 +46,6 @@ const HeaderPlate = ({
   const theme        = useAppStore((s) => s.theme);
   const setTheme     = useAppStore((s) => s.setTheme);
   const lang         = useAppStore((s) => s.lang);
-  const setLang      = useAppStore((s) => s.setLang);
   const activeTab    = useAppStore((s) => s.activeTab);
   const activeModal  = useAppStore((s) => s.activeModal);
   const setActiveModal = useAppStore((s) => s.setActiveModal);
@@ -63,32 +62,63 @@ const HeaderPlate = ({
   // Function for change theme & save to configuration of programm
   const changeTheme = createThemeChanger(theme, setTheme, updateConfig);
 
+  useHotkeyAction("toggleTheme", changeTheme);
+
+  useHotkeyAction("openHelp", () => {
+    setActiveModal("help");
+  });
+
   // все ID, занятые другими полями/табами, кроме текущего
  const itemsByField = useMemo(() => {
+  const pageLabels = {
+    notifications: locale.MultiSelectClient.PageNotifications,
+    dbPlayers: locale.MultiSelectClient.PageDatabase,
+    widgetBracket: locale.MultiSelectClient.PageWidgetBracket,
+    widgetScoreboard: locale.MultiSelectClient.PageWidgetScoreboard,
+    widgetElectronicQueue: locale.MultiSelectClient.PageWidgetElectronicQueue,
+    integrations: locale.MultiSelectClient.PageIntegrations,
+    profiles: locale.MultiSelectClient.PageProfiles,
+    settings: locale.MultiSelectClient.PageSettings,
+  };
+
   const buildFor = (fieldKey, baseItems) => {
-    const busy = getAllBusyIds(selections, activeTab, fieldKey);
+    const usage = getBusyUsage(selections, activeTab, fieldKey);
     const current = selections?.[activeTab]?.[fieldKey] || [];
-    const filtered = baseItems.filter(
-      (it) => !busy.has(it.id) || current.includes(it.id)
-    );
+
+    const items = baseItems.map((item) => {
+      const usedInTabs = usage.get(item.id);
+      if (!usedInTabs || current.includes(item.id)) return item;
+
+      const pages = [...usedInTabs]
+        .map((tab) => pageLabels[tab] ?? tab)
+        .filter(Boolean);
+
+      return {
+        ...item,
+        disabled: true,
+        usedIn: pages.length
+          ? `${locale.MultiSelectClient.UsedInLabel}: ${pages.join(", ")}`
+          : "",
+      };
+    });
 
     console.log(
       "[HP] buildFor | activeTab:", activeTab,
       "| fieldKey:", fieldKey,
-      "| busy:", [...busy],
+      "| usage:", [...usage.entries()],
       "| current:", current,
       "| allItems:", baseItems.map((it) => it.id),
-      "| filtered:", filtered.map((it) => it.id)
+      "| items:", items.map((it) => it.id)
     );
 
-    return filtered;
+    return items;
   };
 
   return {
     tourney:  buildFor("tourney",  tournamentItems),
     delivery: buildFor("delivery", deliveryItems),
   };
-}, [selections, activeTab, tournamentItems, deliveryItems]);
+}, [selections, activeTab, tournamentItems, deliveryItems, locale]);
 
   const TAB_CLIENT_CONFIG = useMemo(() => ({
     notifications: [
@@ -199,30 +229,6 @@ const HeaderPlate = ({
       </div>
 
       <div className="flex items-center gap-[0.5rem]">
-        <Field
-          variant="select"
-          value={lang}
-          width={"6.5rem"}
-          icon = {LanguagesIcon}
-          themeClasses={headerThemeClasses}
-          items={[
-              {
-                label: "RU",
-                value: "RU",
-              },
-              {
-                label: "EN",
-                value: "EN",
-              }
-            ]}
-          onChange={(value) => {
-              setLang(value);
-              updateConfig?.("settings", {
-                language: value,
-              });
-            }}
-        />
-
         <button
           onClick={changeTheme}
           className={`flex items-center gap-[0.25rem] p-[0.25rem] rounded-full border  duration-300 ${

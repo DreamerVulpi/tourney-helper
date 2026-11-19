@@ -9,6 +9,7 @@ import {
   Users,
   Swords,
   ListOrdered,
+  Settings,
 } from "lucide-react";
 import { getThemeClasses } from "../utils/themeClasses";
 import { NavItem } from "../components/SidePanel/navItem";
@@ -16,6 +17,7 @@ import { ProgramLogo } from "../components/ui/Logo";
 import { useAppStore } from "../store/useAppStore";
 import { SERVICE_STATUS } from "../utils/listStatus";
 import { useToolsLocked } from "../hooks/App/useToolsLocked";
+import { useHotkeyAction } from "../hooks/App/useHotkeys";
 
 
 const SidePanel = ({ locale, updateConfig }) => {
@@ -68,6 +70,8 @@ const SidePanel = ({ locale, updateConfig }) => {
       SidePanelCollapsed: next,
     });
   };
+
+  useHotkeyAction("sidePanelToggle", handleSidePanelCollapse);
 
   return (
       <nav
@@ -174,6 +178,15 @@ const SidePanel = ({ locale, updateConfig }) => {
                 ? locale.ProfilesLockedHint ?? ""
                 : undefined
             }
+          />
+          <NavItem
+            icon={<Settings size={20} />}
+            label={locale.SettingsLabel}
+            collapsed={sidePanelCollapsed}
+            active={activeTab === "settings"}
+            onClick={() => setActiveTab("settings")}
+            themeClasses={themeClasses}
+            showStatus={false}
           />
         </div>
       </nav>

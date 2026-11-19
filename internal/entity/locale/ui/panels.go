@@ -11,6 +11,7 @@ type Ui struct {
 	WidgetElectronicQueuePanel WidgetElectronicQueuePanel
 	ProfilesPanel              ProfilesPanel
 	IntegrationsPanel          IntegrationsPanel
+	SettingsPanel              SettingsPanel
 	ValidationAlertModal       ValidationAlertModal
 	ProgressModal              ProgressModal
 }
@@ -75,11 +76,13 @@ type SidePanel struct {
 	IntegrationsLabel            string
 	ProfilesLabel                string
 	ProfilesLockedHint           string
+	SettingsLabel                string
 }
 
 type NotificationSystemPanel struct {
 	MonitoringSystem     MonitoringSystem
 	DebugModeSwitchLabel string
+	DebugModeHint        HelpQA
 	Platform             Platform
 	UrlToTournamentLabel string
 	GenreOrGameLabel     string
@@ -499,4 +502,81 @@ type IntegrationsPanel struct {
 	ClientSettings        string
 	DeliveryMethodLabel   string
 	TourneyLabel          string
+}
+
+type SettingsPanel struct {
+	SearchLabel          string
+	NoResultsTitle       string
+	NoResultsDescription string
+
+	AppearanceTitle     string
+	LanguageLabel       string
+	InterfaceScaleLabel string
+	InterfaceScaleHint  HelpQA
+	HideLogsWindowLabel string
+
+	UpdatesTitle               string
+	CheckUpdatesOnStartUpLabel string
+	IgnoredVersionLabel        string
+	IgnoredVersionEmpty        string
+	ResetIgnoredVersion        string
+
+	HotkeysTitle                    string
+	HotkeysGeneralSection           string
+	HotkeysToolsWidgetsSection      string
+	HotkeysBracketWidgetSection     string
+	HotkeysScoreboardWidgetSection  string
+	HotkeysElectronicQueueSection   string
+	HotkeyToggleSidePanel           string
+	HotkeyPageStart                 string
+	HotkeyPagePause                 string
+	HotkeyPageStop                  string
+	HotkeyNextMode                  string
+	HotkeyScaleUp                   string
+	HotkeyScaleDown                 string
+	HotkeyToggleTheme               string
+	HotkeyToggleLogsWindow          string
+	HotkeyOpenHelp                  string
+	HotkeyWidgetNextTheme           string
+	HotkeyWidgetNextSlot            string
+	HotkeyBracketClearBackground    string
+	HotkeyBracketHideStages         string
+	HotkeyBracketAutoRefresh        string
+	HotkeyP1ScoreUp                 string
+	HotkeyP1ScoreDown               string
+	HotkeyP2ScoreUp                 string
+	HotkeyP2ScoreDown               string
+	HotkeyP1ShowReset               string
+	HotkeyP1ShowFlag                string
+	HotkeyP1ShowLogo                string
+	HotkeyP2ShowReset               string
+	HotkeyP2ShowFlag                string
+	HotkeyP2ShowLogo                string
+	HotkeySwitchSides               string
+	HotkeyResetScores               string
+	HotkeyFormatVisibility          string
+	HotkeyGapUp                     string
+	HotkeyGapDown                   string
+	HotkeyWidthUp                   string
+	HotkeyWidthDown                 string
+	HotkeyQueueSound                string
+	HotkeyQueueSummarize            string
+	HotkeyPageNotifications         string
+	HotkeyPageDatabase              string
+	HotkeyPageWidgetBracket         string
+	HotkeyPageWidgetScoreboard      string
+	HotkeyPageWidgetElectronicQueue string
+	HotkeyPageIntegrations          string
+	HotkeyPageProfiles              string
+	HotkeyPageSettings              string
+	HotkeyDebugModeAction           string
+	HotkeyEdit                      string
+	HotkeyReset                     string
+	HotkeyRecording                 string
+	HotkeyAlreadyUsed               string
+
+	LogsTitle        string
+	OpenLogsFolder   string
+	ExportCurrentLog string
+	NoLogs           string
 }

@@ -5,6 +5,7 @@ import { Modal } from "./Modal.jsx";
 import { CompactStepper } from "../ui/CompactStepper.jsx";
 import { Field } from "../ui/Field.jsx";
 import { HelpHint } from "../ui/HelpHint.jsx";
+import { HotkeyHint } from "../ui/HotkeyHint.jsx";
 
 const ElectronicQueueModeSettingsModal = ({
   isOpen,
@@ -114,7 +115,8 @@ const ElectronicQueueModeSettingsModal = ({
             label={
               <>
                 {locale.ListOfThemes}
-                <HelpHint
+                <HotkeyHint
+                  actionId="widgetNextTheme"
                   hint={locale.ThemeHint}
                   themeClasses={themeClasses}
                 />
@@ -130,10 +132,14 @@ const ElectronicQueueModeSettingsModal = ({
 
         <div className="w-48 shrink-0 space-y-1.5">
           <label
-            className={`block whitespace-nowrap px-1 text-xs font-black uppercase italic ${themeClasses.label}`}
+            className={`px-1 text-xs font-black uppercase italic ${themeClasses.label}`}
           >
             {locale.ScaleShortLabel}
-            <HelpHint hint={locale.ScaleHint} themeClasses={themeClasses} />
+            <HotkeyHint
+              actionIds={["scaleUp", "scaleDown"]}
+              hint={locale.ScaleHint}
+              themeClasses={themeClasses}
+            />
           </label>
           <div
             className={`flex items-center rounded-xl border px-3 ${themeClasses.field}`}

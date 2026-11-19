@@ -42,6 +42,7 @@ import { TableHeader } from "../components/ui/TableHeader.jsx";
 import { TableBody } from "../components/ui/TableBody.jsx";
 import { useAppStore } from "../store/useAppStore";
 import { useThemeClasses } from "../hooks/App/useThemeClasses"
+import { useHotkeyAction } from "../hooks/App/useHotkeys.jsx";
 import { getThemeClasses } from "../utils/themeClasses";
 
 const DatabasePlate = ({ locale }) => {
@@ -58,6 +59,12 @@ const DatabasePlate = ({ locale }) => {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState("all");
+
+  useHotkeyAction("nextMode", () => {
+    const filters = ["all", "rating", "banned"];
+    const currentIndex = filters.indexOf(activeFilter);
+    setActiveFilter(filters[(currentIndex + 1) % filters.length]);
+  });
 
   const nameMessengerPlatform = "Discord";
   const nameTournamentPlatform = "Startgg";

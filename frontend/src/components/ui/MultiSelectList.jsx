@@ -335,17 +335,24 @@ export function MultiSelectList({
               ) : (
                 filtered.map((item) => {
                   const checked = selectedValues.includes(item.value);
+                  const isDisabled = Boolean(item.disabled);
                   return (
                     <button
                       key={item.value}
                       type="button"
-                      onClick={() => toggle(item.value)}
-                      title={item.shortLabel ? item.label : undefined}
+                      disabled={isDisabled}
+                      aria-disabled={isDisabled}
+                      onClick={() => {
+                        if (!isDisabled) toggle(item.value);
+                      }}
+                      title={isDisabled ? item.usedIn : (item.shortLabel ? item.label : undefined)}
                       style={{ height: itemHeight }}
                       className={`
                         w-full flex items-center gap-2
                         px-3 text-xs font-bold text-left
-                        hover:bg-white/5
+                        ${isDisabled
+                          ? "opacity-50 cursor-not-allowed"
+                          : "hover:bg-white/5"}
                         ${checked ? "text-blue-500" : ""}
                       `}
                     >
@@ -377,7 +384,7 @@ export function MultiSelectList({
                       )}
 
                       {renderItem ? (
-                        renderItem(item, { checked, single })
+                        renderItem(item, { checked, single, disabled: isDisabled })
                       ) : (
                         <span className="truncate">{item.shortLabel ?? item.label}</span>
                       )}

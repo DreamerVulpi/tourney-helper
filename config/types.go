@@ -80,6 +80,9 @@ type SettingsApplicationCfg struct {
 	IgnoredVersion         string                 `toml:"ignoredVersion" json:"ignoredVersion"`
 	SidePanelCollapsed     bool                   `toml:"sidePanelCollapsed" json:"sidePanelCollapsed"`
 	DebugMode              bool                   `toml:"debugMode" json:"debugMode"`
+	UiScale                float64                `toml:"uiScale" json:"uiScale"`
+	HideLogsWindow         bool                   `toml:"hideLogsWindow" json:"hideLogsWindow"`
+	Hotkeys                map[string]string      `toml:"hotkeys" json:"hotkeys"`
 	IntegrationsSelections IntegrationsSelections `toml:"integrationsSelections" json:"integrationsSelections"`
 }
 

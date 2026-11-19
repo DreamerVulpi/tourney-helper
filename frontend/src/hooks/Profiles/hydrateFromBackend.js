@@ -10,6 +10,7 @@ import {
 } from "../../../wailsjs/go/application/App.js";
 import { useAppStore } from "../../store/useAppStore";
 import { pruneSelections } from "../../utils/integrations.js";
+import { resolveHotkeys } from "../../utils/hotkeys.js";
 
 const normalizeSide = (side, fallbackName) => ({
   teamTag:    side?.teamTag    ?? "",
@@ -164,6 +165,15 @@ export async function hydrateFromBackend({ markLoaded = false } = {}) {
       settings.SidePanelCollapsed ?? settings.sidePanelCollapsed ?? false;
     const debugMode =
       settings.DebugMode ?? settings.debugMode ?? false;
+    const rawUiScale = Number(settings.UiScale ?? settings.uiScale ?? 1);
+    const uiScale =
+      Number.isFinite(rawUiScale) && rawUiScale > 0
+        ? Math.min(1.4, Math.max(0.8, rawUiScale))
+        : 1;
+    const hideLogsWindow =
+      settings.HideLogsWindow ?? settings.hideLogsWindow ?? false;
+    const storedHotkeys = settings.Hotkeys ?? settings.hotkeys ?? {};
+    const hotkeys = resolveHotkeys(storedHotkeys);
 
     integrationsSelections =
       settings.IntegrationsSelections ?? settings.integrationsSelections ?? {};
@@ -176,6 +186,9 @@ export async function hydrateFromBackend({ markLoaded = false } = {}) {
       IgnoredVersion: ignoredVersion,
       SidePanelCollapsed: sidePanelCollapsed,
       DebugMode: debugMode,
+      UiScale: uiScale,
+      HideLogsWindow: hideLogsWindow,
+      Hotkeys: hotkeys,
     }));
 
     store.setLang(lang);

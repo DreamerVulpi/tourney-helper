@@ -21,12 +21,14 @@ import { getThemeClasses } from "./utils/themeClasses.jsx";
 import { useThemeClasses } from "./hooks/App/useThemeClasses";
 import { useCheckUpdate } from "./hooks/App/useCheckUpdate.jsx";
 import { useAuthEvents } from "./hooks/App/useAuthEvents.jsx";
+import { useHotkeyAction, useHotkeysEngine } from "./hooks/App/useHotkeys.jsx";
 import { InstallUpdate } from "../wailsjs/go/application/App.js";
 import { EventsOn, EventsOff } from "../wailsjs/runtime/runtime.js"
 import { useBracketFlagsSync } from "./hooks/App/useBracketFlagsSync.jsx";
 import { useAppStore } from "./store/useAppStore"
 import IntegrationsPanel from "./pages/IntegrationsPanel.jsx";
 import ProfilesPanel from "./pages/ProfilesPanel.jsx";
+import SettingsPanel from "./pages/SettingsPanel.jsx";
 import { useToolsLocked } from "./hooks/App/useToolsLocked.jsx";
 import WindowTitleBar from "./components/WindowTitleBar.jsx";
 
@@ -38,6 +40,8 @@ const App = () => {
 
   // ---- Configs ----
   const settings      = useAppStore((s) => s.settings);
+  const hideLogsWindow =
+    settings?.HideLogsWindow ?? settings?.hideLogsWindow ?? false;
 
   // Scale UI
   const scale = useScale();
@@ -60,9 +64,24 @@ const App = () => {
 
   useAuthEvents();
   useBracketFlagsSync();
+  useHotkeysEngine();
 
   const toolsLocked = useToolsLocked();
   const setActiveTab = useAppStore((s) => s.setActiveTab);
+
+  useHotkeyAction("pageNotifications", () => setActiveTab("notifications"));
+  useHotkeyAction("pageDatabase", () => setActiveTab("dbPlayers"));
+  useHotkeyAction("pageWidgetBracket", () => setActiveTab("widgetBracket"));
+  useHotkeyAction("pageWidgetScoreboard", () => setActiveTab("widgetScoreboard"));
+  useHotkeyAction("pageWidgetElectronicQueue", () =>
+    setActiveTab("widgetElectronicQueue"),
+  );
+  useHotkeyAction("pageIntegrations", () => setActiveTab("integrations"));
+  useHotkeyAction("pageProfiles", () => setActiveTab("profiles"), !toolsLocked);
+  useHotkeyAction("pageSettings", () => setActiveTab("settings"));
+  useHotkeyAction("toggleLogsWindow", () => {
+    updateConfig("settings", { HideLogsWindow: !hideLogsWindow });
+  });
 
   useEffect(() => {
     if (toolsLocked && activeTab === "profiles") {
@@ -286,6 +305,12 @@ const App = () => {
                     updateConfig={updateConfig}
                   />
                 )}
+                {activeTab === "settings" && (
+                  <SettingsPanel
+                    locale={locale.SettingsPanel}
+                    updateConfig={updateConfig}
+                  />
+                )}
 
                 
                 {activeTab === "widgetScoreboard" && (
@@ -315,9 +340,11 @@ const App = () => {
                 )}
               </main>
 
-              <LoggerPlate
-                locale={locale.LogPanel}
-              />
+              {!hideLogsWindow && (
+                <LoggerPlate
+                  locale={locale.LogPanel}
+                />
+              )}
             </div>
           </div>
         )}

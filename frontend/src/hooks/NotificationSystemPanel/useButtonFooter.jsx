@@ -47,6 +47,8 @@ export const NotificationButton = React.memo(
                 ? Bug
                 : Play
           }
+          iconOnly={isStartedSending}
+          title={isStartedSending ? locale.Mailing.Stop : undefined}
           loading={isProcessing}
           disabled={!isReadyToStart}
           onClick={handleStartedSendingToggle}

@@ -9,6 +9,7 @@ import WidgetScoreboardHelpPage from "./WidgetScoreboardHelpPage.jsx";
 import WidgetElectronicQueueHelpPage from "./WidgetElectronicQueueHelpPage.jsx";
 import IntegrationsHelpPage from "./IntegrationsHelpPage.jsx";
 import ProfilesHelpPage from "./ProfilesHelpPage.jsx";
+import SettingsHelpPage from "./SettingsHelpPage.jsx";
 
 const renderHelpPage = (locale, activeTab, themeClasses) => {
   switch (activeTab) {
@@ -26,6 +27,8 @@ const renderHelpPage = (locale, activeTab, themeClasses) => {
       return IntegrationsHelpPage(locale.HelpPageIntegrations, themeClasses);
     case "profiles":
       return ProfilesHelpPage(locale.HelpPageProfiles, themeClasses);
+    case "settings":
+      return SettingsHelpPage(locale.HelpPageSettings, themeClasses);
     default:
       return null;
   }
