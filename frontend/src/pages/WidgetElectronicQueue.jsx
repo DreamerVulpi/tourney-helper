@@ -2736,9 +2736,7 @@ const WidgetElectronicQueue = ({
       ),
     };
 
-    return mode === "trial" || mode === "matchmaking"
-      ? [place, participant, score]
-      : [place, score, participant];
+    return [place, participant, score];
   }, [locale, mode, theme]);
 
   const emptyTableLocale = useMemo(

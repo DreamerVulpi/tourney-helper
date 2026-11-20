@@ -817,10 +817,19 @@
         applyColumnOrder(normalized);
 
         const isTrial = normalized === 'trial';
+        const resultsActive =
+            Boolean(state.trialRanked) &&
+            (normalized === 'lobby' ||
+                normalized === 'matchmaking' ||
+                isTrial);
         const mainTable = byId('eq-table');
         if (mainTable) {
             mainTable.style.display =
-                isMatchmaking || isTrial ? 'none' : '';
+                resultsActive || isMatchmaking || isTrial ? 'none' : '';
+        }
+        if (resultsActive) {
+            const broadcastTable = byId('eq-broadcast-table');
+            if (broadcastTable) broadcastTable.style.display = 'none';
         }
 
         const currentTable = byId('eq-lobby-current-table');
@@ -1692,18 +1701,11 @@
         head.textContent = '';
         body.textContent = '';
 
-        const columns =
-            mode === 'trial'
-                ? [
-                      { key: 'place', label: texts.headers.place },
-                      { key: 'participant', label: texts.headers.trialParticipant },
-                      { key: 'score', label: texts.headers.totalPoints },
-                  ]
-                : [
-                      { key: 'place', label: texts.headers.place },
-                      { key: 'score', label: texts.headers.totalPoints },
-                      { key: 'participant', label: texts.headers.trialParticipant },
-                  ];
+        const columns = [
+            { key: 'place', label: texts.headers.place },
+            { key: 'participant', label: texts.headers.trialParticipant },
+            { key: 'score', label: texts.headers.totalPoints },
+        ];
 
         columns.forEach(function (column) {
             const th = document.createElement('th');
