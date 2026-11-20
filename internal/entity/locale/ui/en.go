@@ -41,6 +41,11 @@ var multiSelectClientEN = MultiSelectClient{
 		Question: "Widget hub",
 		Answer:   "The main widget page is designed for convenient use on a TV or large screens. Open the address on a device in the local network and choose a running widget.",
 	},
+	QueueSyncLabel: "Queue synchronization",
+	QueueSyncHint: HelpQA{
+		Question: "Queue synchronization",
+		Answer:   "Synchronizes team tags, participant names and match score with the queue widget. Online, Offline and Duels modes use the first row of the Broadcast matches table. Lobby mode uses the Current match table. Score changes made on the scoreboard are written back to the queue. Synchronization is unavailable in Trial mode.",
+	},
 }
 
 var (
@@ -913,12 +918,17 @@ Switch between slots to change the appearance and data without reconfiguring eve
 			Answer:   "Changes the size of interface elements. The value is applied on top of the automatic scaling for your screen resolution.",
 		},
 		HideLogsWindowLabel:             "Hide logs window",
+		MatchFormatModeLabel:            "Match format mode",
+		FormatModeAll:                   "All",
+		FormatModeFT:                    "FT",
+		FormatModeBO:                    "BO",
 		UpdatesTitle:                    "Updates",
 		CheckUpdatesOnStartUpLabel:      "Check for updates on startup",
 		IgnoredVersionLabel:             "Ignored version",
 		IgnoredVersionEmpty:             "Not set",
 		ResetIgnoredVersion:             "Reset ignored version",
 		HotkeysTitle:                    "Hotkeys",
+		DisableHotkeysLabel:             "Disable hotkeys",
 		HotkeysGeneralSection:           "General",
 		HotkeysToolsWidgetsSection:      "Tools/widgets",
 		HotkeysBracketWidgetSection:     "Bracket widget",

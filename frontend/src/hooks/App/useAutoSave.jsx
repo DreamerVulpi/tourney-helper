@@ -66,6 +66,7 @@ const serializeScoreboard = (s) => ({
   sideWidth:       s?.sideWidth       ?? 460,
   plateMode:       s?.plateMode       || "builtin",
   format:          s?.format          ?? "FT2",
+  syncWithQueue:   Boolean(s?.syncWithQueue),
   P1: serializeSide(s?.P1, "Player 1"),
   P2: serializeSide(s?.P2, "Player 2"),
 });

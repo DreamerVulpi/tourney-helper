@@ -53,6 +53,7 @@ const normalizeScoreboard = (s) => ({
   sideWidth:       typeof s?.sideWidth === "number" && s.sideWidth > 0 ? s.sideWidth : 460,
   plateMode:       s?.plateMode       || "builtin",
   format:          s?.format          ?? "FT2",
+  syncWithQueue:   Boolean(s?.syncWithQueue),
   P1: normalizeSide(s?.P1, "Player 1"),
   P2: normalizeSide(s?.P2, "Player 2"),
 });
@@ -172,6 +173,13 @@ export async function hydrateFromBackend({ markLoaded = false } = {}) {
         : 1;
     const hideLogsWindow =
       settings.HideLogsWindow ?? settings.hideLogsWindow ?? false;
+    const disableHotkeys =
+      settings.DisableHotkeys ?? settings.disableHotkeys ?? false;
+    const rawFormatMode =
+      settings.MatchFormatMode ?? settings.matchFormatMode ?? "all";
+    const matchFormatMode = ["all", "ft", "bo"].includes(rawFormatMode)
+      ? rawFormatMode
+      : "all";
     const storedHotkeys = settings.Hotkeys ?? settings.hotkeys ?? {};
     const hotkeys = resolveHotkeys(storedHotkeys);
 
@@ -188,6 +196,8 @@ export async function hydrateFromBackend({ markLoaded = false } = {}) {
       DebugMode: debugMode,
       UiScale: uiScale,
       HideLogsWindow: hideLogsWindow,
+      DisableHotkeys: disableHotkeys,
+      MatchFormatMode: matchFormatMode,
       Hotkeys: hotkeys,
     }));
 

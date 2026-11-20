@@ -82,6 +82,8 @@ type SettingsApplicationCfg struct {
 	DebugMode              bool                   `toml:"debugMode" json:"debugMode"`
 	UiScale                float64                `toml:"uiScale" json:"uiScale"`
 	HideLogsWindow         bool                   `toml:"hideLogsWindow" json:"hideLogsWindow"`
+	DisableHotkeys         bool                   `toml:"disableHotkeys" json:"disableHotkeys"`
+	MatchFormatMode        string                 `toml:"matchFormatMode" json:"matchFormatMode"`
 	Hotkeys                map[string]string      `toml:"hotkeys" json:"hotkeys"`
 	IntegrationsSelections IntegrationsSelections `toml:"integrationsSelections" json:"integrationsSelections"`
 }
@@ -121,19 +123,20 @@ type Side struct {
 }
 
 type WidgetScoreboard struct {
-	Theme        string  `toml:"theme" json:"theme"`
-	TitleMatch   string  `toml:"titleMatch" json:"titleMatch"`
-	FontFamily   string  `toml:"fontFamily" json:"fontFamily"`
-	MainFontSize int     `toml:"mainFontSize" json:"mainFontSize"`
-	HideLogos    bool    `toml:"hideLogos" json:"hideLogos"`
-	HideFlags    bool    `toml:"hideFlags" json:"hideFlags"`
-	Scale        float64 `toml:"scale" json:"scale"`
-	SideGap      float64 `toml:"sideGap" json:"sideGap"`
-	SideWidth    float64 `toml:"sideWidth" json:"sideWidth"`
-	PlateMode    string  `toml:"plateMode" json:"plateMode"`
-	Format       string  `toml:"format" json:"format"`
-	P1           Side    `toml:"P1" json:"P1"`
-	P2           Side    `toml:"P2" json:"P2"`
+	Theme         string  `toml:"theme" json:"theme"`
+	TitleMatch    string  `toml:"titleMatch" json:"titleMatch"`
+	FontFamily    string  `toml:"fontFamily" json:"fontFamily"`
+	MainFontSize  int     `toml:"mainFontSize" json:"mainFontSize"`
+	HideLogos     bool    `toml:"hideLogos" json:"hideLogos"`
+	HideFlags     bool    `toml:"hideFlags" json:"hideFlags"`
+	Scale         float64 `toml:"scale" json:"scale"`
+	SideGap       float64 `toml:"sideGap" json:"sideGap"`
+	SideWidth     float64 `toml:"sideWidth" json:"sideWidth"`
+	PlateMode     string  `toml:"plateMode" json:"plateMode"`
+	Format        string  `toml:"format" json:"format"`
+	SyncWithQueue bool    `toml:"syncWithQueue" json:"syncWithQueue"`
+	P1            Side    `toml:"P1" json:"P1"`
+	P2            Side    `toml:"P2" json:"P2"`
 }
 
 type WidgetElectronicQueue struct {

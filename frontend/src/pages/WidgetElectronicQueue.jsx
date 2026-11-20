@@ -1005,6 +1005,17 @@ const WidgetElectronicQueue = ({
     async (entry) => {
       setEntrySaving(true);
       try {
+        const previousEntry = entryModal.entry;
+        const resultsChanged =
+          Boolean(previousEntry?.id) &&
+          (String(entry?.result1 ?? "") !==
+            String(previousEntry?.result1 ?? "") ||
+            String(entry?.result2 ?? "") !==
+              String(previousEntry?.result2 ?? ""));
+        const nextEntry = resultsChanged
+          ? { ...entry, status: "in_progress" }
+          : entry;
+
         if (mode === "matchmaking") {
           const player = {
             id: entry?.id ?? 0,
@@ -1023,10 +1034,10 @@ const WidgetElectronicQueue = ({
           return;
         }
 
-        if (entry?.id) {
-          await EditElectronicQueueEntry(mode, entry);
+        if (nextEntry?.id) {
+          await EditElectronicQueueEntry(mode, nextEntry);
         } else {
-          await AddElectronicQueueEntry(mode, entry);
+          await AddElectronicQueueEntry(mode, nextEntry);
         }
         setEntryModal({ open: false, entry: null });
         await loadEntries();
@@ -1036,7 +1047,7 @@ const WidgetElectronicQueue = ({
         setEntrySaving(false);
       }
     },
-    [loadEntries, loadLobbyData, mode, showError],
+    [entryModal.entry, loadEntries, loadLobbyData, mode, showError],
   );
 
   const handleImportParticipants = useCallback(
@@ -1844,7 +1855,11 @@ const WidgetElectronicQueue = ({
         Math.min(target, Math.round(parseScore(entry[key]) ?? 0)),
       );
       const next = current === index + 1 ? index : index + 1;
-      const updated = { ...entry, [key]: String(next) };
+      const updated = {
+        ...entry,
+        [key]: String(next),
+        status: "in_progress",
+      };
 
       setEntries((prev) =>
         prev.map((item) => (item.id === entry.id ? updated : item)),

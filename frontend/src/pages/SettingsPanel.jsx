@@ -3,7 +3,9 @@ import {
   FileUp,
   FolderOpen,
   Keyboard,
+  KeyboardOff,
   Languages,
+  Lock,
   Palette,
   Pencil,
   RefreshCw,
@@ -252,6 +254,10 @@ const SettingsPanel = ({ locale, updateConfig }) => {
     settings?.CheckUpdatesOnStartUp ?? settings?.checkUpdatesOnStartUp ?? false;
   const hideLogsWindow =
     settings?.HideLogsWindow ?? settings?.hideLogsWindow ?? false;
+  const disableHotkeys =
+    settings?.DisableHotkeys ?? settings?.disableHotkeys ?? false;
+  const matchFormatMode =
+    settings?.MatchFormatMode ?? settings?.matchFormatMode ?? "all";
   const ignoredVersion = settings?.IgnoredVersion ?? settings?.ignoredVersion ?? "";
   const storedHotkeys = settings?.Hotkeys ?? settings?.hotkeys ?? {};
   const hotkeys = resolveHotkeys(storedHotkeys);
@@ -282,6 +288,14 @@ const SettingsPanel = ({ locale, updateConfig }) => {
 
   const handleHideLogsWindowChange = (value) => {
     updateConfig("settings", { HideLogsWindow: value });
+  };
+
+  const handleDisableHotkeysChange = (value) => {
+    updateConfig("settings", { DisableHotkeys: value });
+  };
+
+  const handleMatchFormatModeChange = (value) => {
+    updateConfig("settings", { MatchFormatMode: value });
   };
 
   const handleHotkeyChange = (actionId, combo) => {
@@ -534,7 +548,7 @@ const SettingsPanel = ({ locale, updateConfig }) => {
       id: "appearance",
       title: locale.AppearanceTitle,
       icon: Palette,
-      keywords: `appearance interface language scale ${locale.LanguageLabel} ${locale.InterfaceScaleLabel}`,
+      keywords: `appearance interface language scale format mode ${locale.LanguageLabel} ${locale.InterfaceScaleLabel} ${locale.MatchFormatModeLabel}`,
       items: [
         {
           id: "appearanceControls",
@@ -577,6 +591,26 @@ const SettingsPanel = ({ locale, updateConfig }) => {
                   themeClasses={themeClasses}
                 />
               </div>
+            </div>
+          ),
+        },
+        {
+          id: "matchFormatMode",
+          keywords: `match format mode ft bo ${locale.MatchFormatModeLabel} ${locale.FormatModeAll} ${locale.FormatModeFT} ${locale.FormatModeBO}`,
+          node: (
+            <div className="w-full max-w-[18rem]">
+              <ToggleSwitch
+                label={locale.MatchFormatModeLabel}
+                value={matchFormatMode}
+                onChange={handleMatchFormatModeChange}
+                options={[
+                  { value: "all", label: locale.FormatModeAll },
+                  { value: "ft", label: locale.FormatModeFT },
+                  { value: "bo", label: locale.FormatModeBO },
+                ]}
+                color="blue"
+                themeClasses={themeClasses}
+              />
             </div>
           ),
         },
@@ -682,19 +716,41 @@ const SettingsPanel = ({ locale, updateConfig }) => {
       id: "hotkeys",
       title: locale.HotkeysTitle,
       icon: Keyboard,
-      keywords: `hotkeys keyboard shortcuts ${hotkeyKeywords}`,
+      keywords: `hotkeys keyboard shortcuts ${hotkeyKeywords} ${locale.DisableHotkeysLabel}`,
       items: [
         {
           id: "hotkeyBindings",
-          keywords: `hotkeys keyboard ${hotkeyKeywords}`,
+          keywords: `hotkeys keyboard ${hotkeyKeywords} ${locale.DisableHotkeysLabel}`,
           node: (
             <div className="space-y-4">
+              <div className="w-full max-w-[22rem]">
+                <ToggleSwitch
+                  className="h-11"
+                  label={locale.DisableHotkeysLabel}
+                  icon={KeyboardOff}
+                  checked={disableHotkeys}
+                  onChange={handleDisableHotkeysChange}
+                  color="amber"
+                  themeClasses={themeClasses}
+                />
+              </div>
+
               {visibleHotkeyGroups.map((group) => (
-                <div key={group.id} className="space-y-2">
+                <div
+                  key={group.id}
+                  className={`space-y-2 ${
+                    disableHotkeys
+                      ? "pointer-events-none select-none opacity-40"
+                      : ""
+                  }`}
+                >
                   <div className="flex items-center gap-2">
                     <span className="text-[10px] font-black uppercase italic text-blue-500">
                       {group.title}
                     </span>
+                    {disableHotkeys && (
+                      <Lock size={11} className="shrink-0 text-amber-500" />
+                    )}
                     <div className="h-px flex-1 bg-current/10" />
                   </div>
 
@@ -713,6 +769,9 @@ const SettingsPanel = ({ locale, updateConfig }) => {
                         <span className="text-[9px] font-black uppercase italic opacity-70">
                           {subgroup.title}
                         </span>
+                        {disableHotkeys && (
+                          <Lock size={10} className="shrink-0 text-amber-500" />
+                        )}
                         <div className="h-px flex-1 bg-current/10" />
                       </div>
                       <div className="space-y-2">
@@ -818,7 +877,7 @@ const SettingsPanel = ({ locale, updateConfig }) => {
                 <div
                   className={`grid gap-4 items-start ${
                     pairedSections.length > 1
-                      ? "grid-cols-1 xl:grid-cols-[20.9rem_minmax(0,1fr)]"
+                      ? "grid-cols-1 xl:grid-cols-[20rem_minmax(0,1fr)]"
                       : "grid-cols-1"
                   }`}
                 >

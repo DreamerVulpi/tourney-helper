@@ -15,3 +15,17 @@ export const FORMAT_OPTIONS = formats.map(({ value, label }) => ({
   value,
   label,
 }));
+
+export const MATCH_FORMAT_MODES = ["all", "ft", "bo"];
+
+export function filterFormatOptions(options, mode) {
+  const normalized = MATCH_FORMAT_MODES.includes(mode) ? mode : "all";
+  if (normalized === "all") return options;
+
+  return options.filter((option) => {
+    const value = String(option.value ?? "");
+    if (!value) return true;
+    if (!value.startsWith("FT") && !value.startsWith("BO")) return true;
+    return normalized === "ft" ? value.startsWith("FT") : value.startsWith("BO");
+  });
+}

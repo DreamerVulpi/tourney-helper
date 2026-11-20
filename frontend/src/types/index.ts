@@ -11,6 +11,8 @@ export interface Settings {
   DebugMode: boolean;
   UiScale: number;
   HideLogsWindow: boolean;
+  DisableHotkeys: boolean;
+  MatchFormatMode: string;
   Hotkeys: Hotkeys;
 }
 
@@ -56,6 +58,7 @@ export interface WidgetScoreboard {
   sideWidth: number;
   plateMode: string;
   format: string;
+  syncWithQueue: boolean;
   P1: ScoreboardSide;
   P2: ScoreboardSide;
 }

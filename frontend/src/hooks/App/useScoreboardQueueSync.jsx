@@ -1,0 +1,255 @@
+import { useEffect, useRef } from "react";
+
+import { useAppStore } from "../../store/useAppStore";
+import {
+  EditElectronicQueueEntry,
+  GetElectronicQueueEntries,
+  GetElectronicQueueLobbyData,
+  UpdateElectronicQueueLobbyCurrent,
+} from "../../../wailsjs/go/application/App.js";
+
+const toPoints = (value) => {
+  const parsed = Number(String(value ?? "").trim().replace(",", "."));
+  return Number.isFinite(parsed) ? Math.max(0, Math.round(parsed)) : 0;
+};
+
+const toSide = (tag, name, points) => ({
+  teamTag: String(tag ?? ""),
+  name: String(name ?? ""),
+  points: toPoints(points),
+});
+
+const sidePoints = (side) => Math.max(0, Math.round(Number(side?.points) || 0));
+
+const sideMatches = (side, target) =>
+  String(side?.teamTag ?? "") === target.teamTag &&
+  String(side?.name ?? "") === target.name &&
+  sidePoints(side) === target.points;
+
+const readSource = async (mode) => {
+  if (mode === "matchmaking") {
+    const data = await GetElectronicQueueLobbyData();
+    const current = data?.current;
+    if (!current?.player1 && !current?.player2) return null;
+
+    return {
+      kind: "lobby",
+      current,
+      target: {
+        P1: toSide(
+          current.player1?.tag,
+          current.player1?.name,
+          current.boutWins1,
+        ),
+        P2: toSide(
+          current.player2?.tag,
+          current.player2?.name,
+          current.boutWins2,
+        ),
+      },
+    };
+  }
+
+  const entries = await GetElectronicQueueEntries(mode);
+  const entry = (Array.isArray(entries) ? entries : []).find(
+    (item) => item?.broadcast,
+  );
+  if (!entry) return null;
+
+  return {
+    kind: "entry",
+    mode,
+    entry,
+    target: {
+      P1: toSide(entry.teamTag1, entry.participantName1, entry.result1),
+      P2: toSide(entry.teamTag2, entry.participantName2, entry.result2),
+    },
+  };
+};
+
+const lobbyRoundLength = (current) =>
+  Math.max(
+    1,
+    Number(current?.rounds1?.length) ||
+      Number(current?.rounds2?.length) ||
+      Number(current?.bouts?.[0]?.rounds1?.length) ||
+      5,
+  );
+
+const winningBout = (side, length) => ({
+  rounds1: Array.from({ length }, () => (side === 1 ? 1 : 0)),
+  rounds2: Array.from({ length }, () => (side === 2 ? 1 : 0)),
+  winner: side,
+});
+
+const buildLobbyCurrentWithWins = (current, points1, points2) => {
+  const length = lobbyRoundLength(current);
+  const bouts = Array.isArray(current?.bouts)
+    ? current.bouts.map((bout) => ({
+        ...bout,
+        rounds1: Array.isArray(bout?.rounds1) ? [...bout.rounds1] : [],
+        rounds2: Array.isArray(bout?.rounds2) ? [...bout.rounds2] : [],
+      }))
+    : [];
+
+  const countWins = (side) =>
+    bouts.filter((bout) => Number(bout?.winner) === side).length;
+
+  const trimWins = (side, desired) => {
+    for (
+      let index = bouts.length - 1;
+      index >= 0 && countWins(side) > desired;
+      index -= 1
+    ) {
+      if (Number(bouts[index]?.winner) === side) {
+        bouts.splice(index, 1);
+      }
+    }
+  };
+
+  trimWins(1, points1);
+  trimWins(2, points2);
+
+  for (let index = countWins(1); index < points1; index += 1) {
+    bouts.push(winningBout(1, length));
+  }
+  for (let index = countWins(2); index < points2; index += 1) {
+    bouts.push(winningBout(2, length));
+  }
+
+  return {
+    ...current,
+    bouts,
+    boutWins1: points1,
+    boutWins2: points2,
+    currentBout: bouts.length,
+    rounds1: Array.from({ length }, () => 0),
+    rounds2: Array.from({ length }, () => 0),
+    status: "in_progress",
+  };
+};
+
+const writePoints = async (source, points1, points2) => {
+  if (source.kind === "lobby") {
+    await UpdateElectronicQueueLobbyCurrent(
+      buildLobbyCurrentWithWins(source.current, points1, points2),
+    );
+    return;
+  }
+
+  await EditElectronicQueueEntry(source.mode, {
+    ...source.entry,
+    result1: String(points1),
+    result2: String(points2),
+    status: "in_progress",
+  });
+};
+
+export function useScoreboardQueueSync({
+  activeTab,
+  enabled,
+  updateConfig,
+}) {
+  const eqMode = useAppStore(
+    (s) => s.widgets?.electronicQueue?.mode || "online",
+  );
+  const lastQueueRef = useRef(null);
+  const initializedRef = useRef(false);
+
+  useEffect(() => {
+    if (
+      activeTab !== "widgetScoreboard" ||
+      !enabled ||
+      eqMode === "trial"
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    let busy = false;
+
+    lastQueueRef.current = null;
+    initializedRef.current = false;
+
+    const sync = async () => {
+      if (busy) return;
+      busy = true;
+
+      try {
+        const source = await readSource(eqMode);
+        if (cancelled) return;
+
+        if (!source) {
+          lastQueueRef.current = null;
+          initializedRef.current = false;
+          return;
+        }
+
+        const { target } = source;
+        const scoreboard = useAppStore.getState().widgets?.scoreboard;
+        const current1 = sidePoints(scoreboard?.P1);
+        const current2 = sidePoints(scoreboard?.P2);
+        const previous = lastQueueRef.current;
+
+        if (!initializedRef.current || !previous) {
+          initializedRef.current = true;
+          lastQueueRef.current = target;
+
+          if (
+            !sideMatches(scoreboard?.P1, target.P1) ||
+            !sideMatches(scoreboard?.P2, target.P2)
+          ) {
+            updateConfig("widgets", { scoreboard: target });
+          }
+          return;
+        }
+
+        const scoreboardChanged =
+          current1 !== previous.P1.points ||
+          current2 !== previous.P2.points;
+
+        if (scoreboardChanged) {
+          await writePoints(source, current1, current2);
+          if (cancelled) return;
+
+          const merged = {
+            P1: { ...target.P1, points: current1 },
+            P2: { ...target.P2, points: current2 },
+          };
+          lastQueueRef.current = merged;
+
+          const latest = useAppStore.getState().widgets?.scoreboard;
+          if (
+            !sideMatches(latest?.P1, merged.P1) ||
+            !sideMatches(latest?.P2, merged.P2)
+          ) {
+            updateConfig("widgets", { scoreboard: merged });
+          }
+          return;
+        }
+
+        lastQueueRef.current = target;
+        if (
+          !sideMatches(scoreboard?.P1, target.P1) ||
+          !sideMatches(scoreboard?.P2, target.P2)
+        ) {
+          updateConfig("widgets", { scoreboard: target });
+        }
+      } catch (err) {
+        console.error("[scoreboard] queue sync failed:", err);
+      } finally {
+        busy = false;
+      }
+    };
+
+    sync();
+    const timer = setInterval(sync, 1000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [activeTab, enabled, eqMode, updateConfig]);
+}
+
+export default useScoreboardQueueSync;

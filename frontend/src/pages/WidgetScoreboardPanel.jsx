@@ -63,7 +63,10 @@ import { getThemeClasses } from "../utils/themeClasses.jsx";
 import { useThemeClasses } from "../hooks/App/useThemeClasses";
 import { useHotkeyAction } from "../hooks/App/useHotkeys.jsx";
 import { useAppStore } from "../store/useAppStore";
-import { FORMAT_OPTIONS } from "../utils/formatMatches.js"
+import {
+  FORMAT_OPTIONS,
+  filterFormatOptions,
+} from "../utils/formatMatches.js"
 import { DEFAULT_SCOREBOARD_SIDE as DEFAULT_SIDE, defaultScoreboardSide as defaultSideFor } from "../utils/widgetDefaults.js";
 import { TabbedSection } from "../components/ui/tabbedSection.jsx";
 
@@ -135,6 +138,7 @@ const WidgetScoreboardPlate = ({
   );
   const themeClasses = useThemeClasses(getThemeClasses);
   const widgets = useAppStore((s) => s.widgets);
+  const settings = useAppStore((s) => s.settings);
   const scoreboard = widgets?.scoreboard;
 
   // ---- поля из конфига (единый источник истины) ----
@@ -150,6 +154,10 @@ const WidgetScoreboardPlate = ({
   const plateMode =
     scoreboard?.plateMode === "custom" ? "custom" : "builtin";
   const format = scoreboard?.format ?? "FT2";
+  const scoreboardFormatOptions = filterFormatOptions(
+    FORMAT_SELECT_OPTIONS,
+    settings?.MatchFormatMode ?? settings?.matchFormatMode,
+  );
   const p1 = scoreboard?.P1 ?? defaultSideFor("P1");
   const p2 = scoreboard?.P2 ?? defaultSideFor("P2");
   const activeScoreboardSlot = widgets?.activeScoreboardSlot ?? 0;
@@ -1646,7 +1654,7 @@ const WidgetScoreboardPlate = ({
                       }
                       value={[format]}
                       onChange={handleFormatChange}
-                      items={FORMAT_SELECT_OPTIONS}
+                      items={scoreboardFormatOptions}
                       locale={locale}
                       themeClasses={themeClasses}
                       height="1.9rem"

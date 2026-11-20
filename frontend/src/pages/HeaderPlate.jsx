@@ -27,6 +27,7 @@ import HelpModal from "../components/modals/help/HelpModal.jsx"
 import UpdateModal from "../components/modals/UpdateModal.jsx"
 import ProgressModal from "../components/modals/ProgressModal.jsx";
 import { useAuthorizedIntegrations } from "../hooks/App/useAuthorizedIntegrations.jsx";
+import { useScoreboardQueueSync } from "../hooks/App/useScoreboardQueueSync.jsx";
 import { filterValidSelection, getAllBusyIds, getBusyUsage } from "../utils/integrations";
 import IntegrationItem from "../components/ui/IntegrationItem"
 
@@ -55,6 +56,7 @@ const HeaderPlate = ({
   const setActiveModal = useAppStore((s) => s.setActiveModal);
 
   const settings      = useAppStore((s) => s.settings);
+  const widgets       = useAppStore((s) => s.widgets);
   const widgetBaseUrl = useAppStore((s) => s.widgetBaseUrl);
   const statusWidgetBracket = useAppStore((s) => s.statusWidgetBracket);
   const statusWidgetScoreboard = useAppStore((s) => s.statusWidgetScoreboard);
@@ -138,6 +140,15 @@ const HeaderPlate = ({
     statusWidgetScoreboard,
     statusWidgetElectronicQueue,
   ].includes(SERVICE_STATUS.RUNNING);
+
+  const eqMode = widgets?.electronicQueue?.mode || "online";
+  const queueSyncEnabled = Boolean(widgets?.scoreboard?.syncWithQueue);
+
+  useScoreboardQueueSync({
+    activeTab,
+    enabled: queueSyncEnabled,
+    updateConfig,
+  });
 
   const TAB_CLIENT_CONFIG = useMemo(() => ({
     notifications: [
@@ -302,38 +313,77 @@ const HeaderPlate = ({
             );
           })}
         {isWidgetTab && (
-          <StatusMessage
-            variant="info"
-            text={
-              <>
-                {locale.MultiSelectClient.WidgetHubHint}
-                <HelpHint
-                  hint={locale.MultiSelectClient.WidgetHubHintInfo}
-                  themeClasses={themeClasses}
-                  className="ml-1"
-                  iconSize={14}
+          <div className="flex items-center gap-1">
+            <StatusMessage
+              variant="info"
+              text={
+                <>
+                  {locale.MultiSelectClient.WidgetHubHint}
+                  {hasRunningWidget && widgetBaseUrl && (
+                    <>
+                      {": "}
+                      <span
+                        title={widgetBaseUrl}
+                        className={`inline-block max-w-[18rem] select-all truncate align-bottom font-mono font-bold normal-case tracking-normal ${
+                          theme === "dark" ? "text-blue-200" : "text-blue-700"
+                        }`}
+                      >
+                        {widgetBaseUrl}
+                      </span>
+                    </>
+                  )}
+                </>
+              }
+              theme={theme}
+              compact
+              animate={false}
+              iconSize={14}
+              className="h-[2.1rem] w-max max-w-[34rem] [&_span]:whitespace-nowrap"
+            />
+            <HelpHint
+              hint={locale.MultiSelectClient.WidgetHubHintInfo}
+              themeClasses={themeClasses}
+              className="ml-0"
+              iconSize={14}
+            />
+          </div>
+        )}
+        {activeTab === "widgetScoreboard" && eqMode !== "trial" && (
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={queueSyncEnabled}
+              onClick={() =>
+                updateConfig("widgets", {
+                  scoreboard: { syncWithQueue: !queueSyncEnabled },
+                })
+              }
+              className={`flex h-[2.1rem] shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border px-2.5 text-[10px] font-black uppercase italic transition-colors ${
+                queueSyncEnabled
+                  ? "border-emerald-500/40 bg-emerald-600/20 text-emerald-500"
+                  : themeClasses.field
+              }`}
+            >
+              <span>{locale.MultiSelectClient.QueueSyncLabel}</span>
+              <span
+                className={`relative h-5 w-9 rounded-full transition-colors ${
+                  queueSyncEnabled ? "bg-emerald-600" : "bg-slate-600"
+                }`}
+              >
+                <span
+                  className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${
+                    queueSyncEnabled ? "right-0.5" : "left-0.5"
+                  }`}
                 />
-                {hasRunningWidget && widgetBaseUrl && (
-                  <>
-                    {": "}
-                    <span
-                      title={widgetBaseUrl}
-                      className={`inline-block max-w-[18rem] select-all truncate align-bottom font-mono font-bold normal-case tracking-normal ${
-                        theme === "dark" ? "text-blue-200" : "text-blue-700"
-                      }`}
-                    >
-                      {widgetBaseUrl}
-                    </span>
-                  </>
-                )}
-              </>
-            }
-            theme={theme}
-            compact
-            animate={false}
-            iconSize={14}
-            className="h-[2.1rem] w-max max-w-[34rem] [&_span]:whitespace-nowrap"
-          />
+              </span>
+            </button>
+            <HelpHint
+              hint={locale.MultiSelectClient.QueueSyncHint}
+              themeClasses={themeClasses}
+              className="ml-0"
+            />
+          </div>
         )}
       </div>
 

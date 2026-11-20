@@ -41,8 +41,13 @@ export function useHotkeysEngine() {
   const storedHotkeys = useAppStore(
     (s) => s.settings?.Hotkeys ?? s.settings?.hotkeys,
   );
+  const disabled = useAppStore(
+    (s) => s.settings?.DisableHotkeys ?? s.settings?.disableHotkeys ?? false,
+  );
 
   useEffect(() => {
+    if (disabled) return;
+
     const bindings = resolveHotkeys(storedHotkeys);
 
     const handleKeyDown = (event) => {
@@ -66,5 +71,5 @@ export function useHotkeysEngine() {
 
     window.addEventListener("keydown", handleKeyDown, true);
     return () => window.removeEventListener("keydown", handleKeyDown, true);
-  }, [storedHotkeys]);
+  }, [storedHotkeys, disabled]);
 }

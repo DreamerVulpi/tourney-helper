@@ -41,6 +41,11 @@ var multiSelectClientRU = MultiSelectClient{
 		Question: "Хаб виджетов",
 		Answer:   "Главная страница виджетов для удобного использования на ТВ или больших экранах. Откройте адрес на устройстве в локальной сети и выберите запущенный виджет.",
 	},
+	QueueSyncLabel: "Синхронизация с очередью",
+	QueueSyncHint: HelpQA{
+		Question: "Синхронизация с очередью",
+		Answer:   "Синхронизирует теги, имена участников и счёт матча с виджетом очереди. Режимы «Онлайн», «Оффлайн» и «Дуэли» берут данные из первой строки таблицы «Матчи на трансляцию». Режим «Лобби» — из таблицы «Текущий матч». Изменение счёта на табло записывается обратно в очередь. В режиме «Испытание» синхронизация недоступна.",
+	},
 }
 
 var (
@@ -411,12 +416,17 @@ var Ru = Ui{
 			Answer:   "Изменяет размер элементов интерфейса. Значение применяется поверх автоматического масштабирования под разрешение экрана.",
 		},
 		HideLogsWindowLabel:             "Скрыть окно с логами",
+		MatchFormatModeLabel:            "Режим форматов матча",
+		FormatModeAll:                   "ВСЕ",
+		FormatModeFT:                    "FT",
+		FormatModeBO:                    "BO",
 		UpdatesTitle:                    "Обновления",
 		CheckUpdatesOnStartUpLabel:      "Проверять обновления при запуске",
 		IgnoredVersionLabel:             "Игнорируемая версия",
 		IgnoredVersionEmpty:             "Не задана",
 		ResetIgnoredVersion:             "Сбросить игнорируемую версию",
 		HotkeysTitle:                    "Горячие клавиши",
+		DisableHotkeysLabel:             "Отключить горячие клавиши",
 		HotkeysGeneralSection:           "Общие",
 		HotkeysToolsWidgetsSection:      "Инструменты/виджеты",
 		HotkeysBracketWidgetSection:     "Виджет сетки",

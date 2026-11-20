@@ -509,11 +509,15 @@ type SettingsPanel struct {
 	NoResultsTitle       string
 	NoResultsDescription string
 
-	AppearanceTitle     string
-	LanguageLabel       string
-	InterfaceScaleLabel string
-	InterfaceScaleHint  HelpQA
-	HideLogsWindowLabel string
+	AppearanceTitle      string
+	LanguageLabel        string
+	InterfaceScaleLabel  string
+	InterfaceScaleHint   HelpQA
+	HideLogsWindowLabel  string
+	MatchFormatModeLabel string
+	FormatModeAll        string
+	FormatModeFT         string
+	FormatModeBO         string
 
 	UpdatesTitle               string
 	CheckUpdatesOnStartUpLabel string
@@ -522,6 +526,7 @@ type SettingsPanel struct {
 	ResetIgnoredVersion        string
 
 	HotkeysTitle                    string
+	DisableHotkeysLabel             string
 	HotkeysGeneralSection           string
 	HotkeysToolsWidgetsSection      string
 	HotkeysBracketWidgetSection     string

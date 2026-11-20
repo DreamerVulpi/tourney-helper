@@ -33,6 +33,7 @@ export const createDefaultScoreboardSlot = () => ({
   sideWidth: 460,
   plateMode: "builtin",
   format: "FT2",
+  syncWithQueue: false,
   P1: defaultScoreboardSide("P1"),
   P2: defaultScoreboardSide("P2"),
 });

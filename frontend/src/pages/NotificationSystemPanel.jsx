@@ -24,6 +24,7 @@ import { ToggleSwitch } from "../components/ui/ToggleSwitch.jsx";
 import { ValidationModal } from "../components/ValidationModal.jsx";
 import  NotificationMonitorModal from "../components/modals/NotificationMonitorModal.jsx"
 import { durationItems, listFormats } from "../utils/NotificationSystemPanel.jsx/lists.js";
+import { filterFormatOptions } from "../utils/formatMatches.js";
 import { listGames } from "../utils/listGames.js";
 import { ButtonFooter } from "../components/ui/ButtonFooter.jsx";
 import { NotificationButton } from "../hooks/NotificationSystemPanel/useButtonFooter.jsx";
@@ -78,6 +79,10 @@ const NotificationSystemPlate = ({
     duration:       60,
     stage,
   };
+  const formatItems = filterFormatOptions(
+    listFormats,
+    settings?.MatchFormatMode ?? settings?.matchFormatMode,
+  );
   const passcode    = notificationSystem?.stream?.passcode    ?? "0000";
   const linkToLobby = notificationSystem?.stream?.linkToLobby ?? "";
   const streamLobby = notificationSystem?.stream ?? {
@@ -298,7 +303,7 @@ const NotificationSystemPlate = ({
                       icon={Settings2}
                       themeClasses={themeClasses}
                       onChange={handleStandardFormatChange}
-                      items={listFormats}
+                      items={formatItems}
                     />
                     <Field
                       label={locale.RulesOfTournament.FinalFormat}
@@ -307,7 +312,7 @@ const NotificationSystemPlate = ({
                       themeClasses={themeClasses}
                       icon={Trophy}
                       onChange={handleFinalsFormatChange}
-                      items={listFormats}
+                      items={formatItems}
                     />
                     <Field
                       label={`${locale.RulesOfTournament.Rounds} (1-5)`}

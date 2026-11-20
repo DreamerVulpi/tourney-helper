@@ -79,6 +79,8 @@ func NewDefaultSettings() SettingsApplicationCfg {
 		DebugMode:             false,
 		UiScale:               1,
 		HideLogsWindow:        false,
+		DisableHotkeys:        false,
+		MatchFormatMode:       "all",
 		Hotkeys: map[string]string{
 			"sidePanelToggle":           "Ctrl+B",
 			"pageStart":                 "F8",
@@ -182,17 +184,18 @@ func NewDefaultWidgets() WidgetsCfg {
 	}
 
 	scoreboard := WidgetScoreboard{
-		Theme:        "default",
-		TitleMatch:   "CUSTOM NAME",
-		FontFamily:   "",
-		MainFontSize: 24,
-		HideLogos:    false,
-		HideFlags:    false,
-		Scale:        1.0,
-		SideGap:      480,
-		SideWidth:    460,
-		PlateMode:    "builtin",
-		Format:       "FT2",
+		Theme:         "default",
+		TitleMatch:    "CUSTOM NAME",
+		FontFamily:    "",
+		MainFontSize:  24,
+		HideLogos:     false,
+		HideFlags:     false,
+		Scale:         1.0,
+		SideGap:       480,
+		SideWidth:     460,
+		PlateMode:     "builtin",
+		Format:        "FT2",
+		SyncWithQueue: false,
 		P1: Side{
 			TeamTag:        "",
 			Name:           "Player 1",
