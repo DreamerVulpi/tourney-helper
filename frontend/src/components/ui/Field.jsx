@@ -149,7 +149,7 @@ function FieldBase({
         >
           <div className="relative flex items-center w-full">
             {Icon && (
-              <span className="absolute left-0 flex items-center shrink-0">
+              <span className="absolute left-0 top-1/2 flex -translate-y-1/2 items-center shrink-0">
                 <Icon
                   size={iconSize}
                   className="text-blue-600 shrink-0"
@@ -159,14 +159,14 @@ function FieldBase({
               </span>
             )}
 
-            <span className="w-full min-w-0 truncate px-10 text-center text-xs font-mono font-bold text-blue-600">
+            <span className="w-full min-w-0 truncate px-10 text-center text-xs font-mono font-bold leading-none text-blue-600">
               {value}
             </span>
           </div>
 
           <CopyButton
             text={value}
-            className="absolute right-2"
+            className="absolute right-2 top-1/2 -translate-y-1/2"
             themeClasses={themeClasses}
           />
         </div>

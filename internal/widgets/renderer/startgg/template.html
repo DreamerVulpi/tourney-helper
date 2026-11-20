@@ -188,29 +188,99 @@
     const BRACKET_ID = {{ .Id }};
     const BRACKET_LABEL = "{{ .Label | js }}";
 
-    const PLAYER_SEARCH_LANG = (new URLSearchParams(window.location.search)
-        .get('lang') || '').toUpperCase();
-    const PLAYER_SEARCH_LABELS = PLAYER_SEARCH_LANG.startsWith('RU')
-        ? {
-            placeholder: 'Поиск игрока...',
-            clearTitle: 'Очистить',
-            path: 'Путь',
-            winners: 'Виннеры',
-            losers: 'Лузеры',
-            final: 'Гранд-финал',
-            notFound: 'Игрок не найден',
-        }
-        : {
-            placeholder: 'Search player...',
-            clearTitle: 'Clear',
-            path: 'Path',
-            winners: 'Winners',
-            losers: 'Losers',
-            final: 'Grand Final',
-            notFound: 'Player not found',
-        };
+    function normalizeWidgetLang(lang) {
+        return String(lang || '').toUpperCase().startsWith('RU') ? 'RU' : 'EN';
+    }
+
+    function buildSearchLabels(lang) {
+        return lang === 'RU'
+            ? {
+                placeholder: 'Поиск игрока...',
+                clearTitle: 'Очистить',
+                path: 'Путь',
+                winners: 'Виннеры',
+                losers: 'Лузеры',
+                final: 'Гранд-финал',
+                notFound: 'Игрок не найден',
+            }
+            : {
+                placeholder: 'Search player...',
+                clearTitle: 'Clear',
+                path: 'Path',
+                winners: 'Winners',
+                losers: 'Losers',
+                final: 'Grand Final',
+                notFound: 'Player not found',
+            };
+    }
+
+    let WIDGET_LANG = normalizeWidgetLang(
+        new URLSearchParams(window.location.search).get('lang'),
+    );
+    let PLAYER_SEARCH_LABELS = buildSearchLabels(WIDGET_LANG);
+    document.documentElement.lang = WIDGET_LANG.toLowerCase();
 
     let refreshPlayerSearch = null;
+
+    function localizeRoundText(text) {
+        const value = String(text || '');
+        if (WIDGET_LANG !== 'RU') return value;
+
+        const roundMatch = value.match(/^(Winners|Losers) Round (\d+)$/);
+        if (roundMatch) {
+            const side = roundMatch[1] === 'Winners' ? 'Виннеры' : 'Лузеры';
+            return side + ', раунд ' + roundMatch[2];
+        }
+
+        if (/^Round \d+$/.test(value)) {
+            return value.replace(/^Round /, 'Раунд ');
+        }
+
+        switch (value) {
+            case 'Winners Quarter-Final':
+            case 'Winners Quarterfinal':
+                return 'Виннеры — четвертьфинал';
+            case 'Winners Semi-Final':
+            case 'Winners Semifinal':
+                return 'Виннеры — полуфинал';
+            case 'Winners Final':
+                return 'Финал виннеров';
+            case 'Losers Quarter-Final':
+            case 'Losers Quarterfinal':
+                return 'Лузеры — четвертьфинал';
+            case 'Losers Semi-Final':
+            case 'Losers Semifinal':
+                return 'Лузеры — полуфинал';
+            case 'Losers Final':
+                return 'Финал лузеров';
+            case 'Grand Final':
+                return 'Гранд-финал';
+            case 'Grand Final Reset':
+                return 'Гранд-финал (реванш)';
+            default:
+                return value;
+        }
+    }
+
+    function applyWidgetLanguage(lang) {
+        const next = normalizeWidgetLang(lang);
+        if (next === WIDGET_LANG) return false;
+
+        WIDGET_LANG = next;
+        PLAYER_SEARCH_LABELS = buildSearchLabels(next);
+        document.documentElement.lang = next.toLowerCase();
+
+        const input = document.getElementById('player-search-input');
+        if (input) input.placeholder = PLAYER_SEARCH_LABELS.placeholder;
+
+        const clear = document.getElementById('player-search-clear');
+        if (clear) {
+            clear.title = PLAYER_SEARCH_LABELS.clearTitle;
+            clear.setAttribute('aria-label', PLAYER_SEARCH_LABELS.clearTitle);
+        }
+
+        return true;
+    }
 
     // ============================================================
     // Bracket navigation
@@ -408,11 +478,12 @@
 
             const name = document.createElement('span');
             name.className = 'next-bracket-plate__name';
-            name.textContent =
+            name.textContent = localizeRoundText(
                 target.label ||
                 target.phaseName ||
                 target.displayIdentifier ||
-                '';
+                '',
+            );
             name.title = name.textContent;
 
             row.append(arrow, name);
@@ -545,7 +616,7 @@
 
         const round = document.createElement('div');
         round.className = 'path-card__round';
-        round.textContent = setData.fullRoundText || '';
+        round.textContent = localizeRoundText(setData.fullRoundText || '');
         round.title = round.textContent;
         head.appendChild(round);
 
@@ -846,8 +917,8 @@
             .forEach(round => {
                 const header = document.createElement('div');
                 header.className = 'round-header';
-                header.textContent = round.fullRoundText;
-                header.title = round.fullRoundText;
+                header.textContent = localizeRoundText(round.fullRoundText);
+                header.title = header.textContent;
                 header.style.left = `${(round.x + xOffset) * COLUMN_STEP}px`;
                 container.appendChild(header);
             });
@@ -1622,13 +1693,14 @@
 
     function applyFlagsAndRedraw(flags) {
         const prevMode = getBracketMode();
+        const langChanged = flags && flags.lang
+            ? applyWidgetLanguage(flags.lang)
+            : false;
 
         applyFlags(flags);
 
-        // Смена режима меняет расположение секций (например, losers
-        // в режиме "losers" переносится наверх), поэтому нужна
-        // полная пересборка разметки.
-        if (prevMode !== getBracketMode()) {
+        // Смена режима/языка требует полной пересборки разметки.
+        if (langChanged || prevMode !== getBracketMode()) {
             rebuildLayout();
             return;
         }

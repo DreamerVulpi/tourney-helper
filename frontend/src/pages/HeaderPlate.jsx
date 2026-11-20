@@ -324,7 +324,7 @@ const HeaderPlate = ({
                       {": "}
                       <span
                         title={widgetBaseUrl}
-                        className={`inline-block max-w-[18rem] select-all truncate align-bottom font-mono font-bold normal-case tracking-normal ${
+                        className={`relative top-[2px] inline-block max-w-[18rem] select-all truncate align-baseline leading-none font-mono font-bold normal-case tracking-normal ${
                           theme === "dark" ? "text-blue-200" : "text-blue-700"
                         }`}
                       >
