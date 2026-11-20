@@ -1418,7 +1418,7 @@ const WidgetScoreboardPlate = ({
           
           {/* Превью (Iframe) */}
           <div
-            className={`relative w-full h-38 shrink-0 rounded-[0.5rem] ${themeClasses.button}`}
+            className={`relative w-full flex-1 min-h-[9.5rem] rounded-[0.5rem] ${themeClasses.button}`}
           >
             {!isWidgetScoreboardRunning && (
               <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 flex flex-col gap-2 w-80">
@@ -1500,7 +1500,7 @@ const WidgetScoreboardPlate = ({
           </div>
 
           {/* Игроки: P1 — центр — P2 */}
-          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-3 items-start shrink-0 flex-1 min-w-0">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-3 items-start shrink-0 min-w-0">
             {/* Левая сторона (P1) */}
             {renderSideControls("P1", activeTabP1, setActiveTabP1)}
 
