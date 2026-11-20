@@ -68,6 +68,7 @@ import {
   filterFormatOptions,
 } from "../utils/formatMatches.js"
 import { DEFAULT_SCOREBOARD_SIDE as DEFAULT_SIDE, defaultScoreboardSide as defaultSideFor } from "../utils/widgetDefaults.js";
+import { PREVIEW_RESOLUTIONS, normalizePreviewResolution } from "../utils/widgetPreview.js";
 import { TabbedSection } from "../components/ui/tabbedSection.jsx";
 
 const clampScale = (s) => {
@@ -114,6 +115,18 @@ const FORMAT_SELECT_OPTIONS = [
   ...FORMAT_OPTIONS,
 ];
 
+const PREVIEW_ZOOM_MIN = 0.25;
+const PREVIEW_ZOOM_MAX = 4;
+const clampPreviewZoom = (value) =>
+  Math.max(PREVIEW_ZOOM_MIN, Math.min(PREVIEW_ZOOM_MAX, value));
+const PREVIEW_BACKDROP_STYLE = {
+  backgroundColor: "#0f172a",
+  backgroundImage:
+    "linear-gradient(45deg, rgba(148,163,184,0.12) 25%, transparent 25%), linear-gradient(-45deg, rgba(148,163,184,0.12) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, rgba(148,163,184,0.12) 75%), linear-gradient(-45deg, transparent 75%, rgba(148,163,184,0.12) 75%)",
+  backgroundSize: "20px 20px",
+  backgroundPosition: "0 0, 0 10px, 10px -10px, -10px 0px",
+};
+
 // Хелпер: частичный апдейт стороны P1/P2 + titleMatch через updateConfig
 const patchScoreboard = (updateConfig, patch) =>
   updateConfig("widgets", { scoreboard: patch });
@@ -154,6 +167,10 @@ const WidgetScoreboardPlate = ({
   const plateMode =
     scoreboard?.plateMode === "custom" ? "custom" : "builtin";
   const format = scoreboard?.format ?? "FT2";
+  const previewResolution =
+    PREVIEW_RESOLUTIONS.find(
+      (item) => item.value === normalizePreviewResolution(scoreboard?.previewResolution),
+    ) || PREVIEW_RESOLUTIONS[0];
   const scoreboardFormatOptions = filterFormatOptions(
     FORMAT_SELECT_OPTIONS,
     settings?.MatchFormatMode ?? settings?.matchFormatMode,
@@ -216,6 +233,15 @@ const WidgetScoreboardPlate = ({
   const readySideWidth = clampSideWidth(sideWidth);
   const [iframeLoaded, setIframeLoaded] = useState(false);
   const [activeRangeTab, setActiveRangeTab] = useState("scale");
+  const previewContainerRef = useRef(null);
+  const [previewContainerSize, setPreviewContainerSize] = useState({
+    width: 0,
+    height: 0,
+  });
+  const previewOverlayRef = useRef(null);
+  const previewDragRef = useRef(null);
+  const [previewZoom, setPreviewZoom] = useState(1);
+  const [previewPan, setPreviewPan] = useState({ x: 0, y: 0 });
   const [addLogoModal, setAddLogoModal] = useState({ open: false, side: null });
   const [addPlankModal, setAddPlankModal] = useState({ open: false, side: null });
   const [addIconModal, setAddIconModal] = useState({ open: false, side: null });
@@ -235,6 +261,144 @@ const WidgetScoreboardPlate = ({
   const [plankEdit, setPlankEdit] = useState({ open: false, name: null, dataUrl: "" });
   const [slotRename, setSlotRename] = useState({ open: false, index: null });
   const [slotReset, setSlotReset] = useState({ open: false, index: null });
+
+  useEffect(() => {
+    const el = previewContainerRef.current;
+    if (!el) return;
+
+    const update = () => {
+      setPreviewContainerSize({
+        width: el.clientWidth,
+        height: el.clientHeight,
+      });
+    };
+
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const previewScale = useMemo(() => {
+    const padding = 16;
+    const availableWidth = Math.max(0, previewContainerSize.width - padding);
+    if (!availableWidth) return 0.01;
+
+    const boardWidth = Math.max(1, readySideWidth * 2 + readyGap);
+    const canvasWidth = Math.max(1, previewResolution.width);
+    const widgetScale = Math.max(
+      0.1,
+      Math.min(1, (canvasWidth - 32) / boardWidth),
+    );
+
+    return Math.max(0.01, availableWidth / (boardWidth * widgetScale));
+  }, [
+    previewContainerSize.width,
+    previewResolution,
+    readySideWidth,
+    readyGap,
+  ]);
+
+  const clampPreviewPan = useCallback(
+    (x, y, scale) => {
+      const visualWidth = previewResolution.width * scale;
+      const visualHeight = previewResolution.height * scale;
+      const maxX = Math.max(
+        0,
+        (previewContainerSize.width + visualWidth) / 2 - 40,
+      );
+      const maxY = Math.max(
+        0,
+        (previewContainerSize.height + visualHeight) / 2 - 40,
+      );
+
+      return {
+        x: Math.max(-maxX, Math.min(maxX, x)),
+        y: Math.max(-maxY, Math.min(maxY, y)),
+      };
+    },
+    [previewContainerSize, previewResolution],
+  );
+
+  const resetPreviewTransform = useCallback(() => {
+    setPreviewZoom(1);
+    setPreviewPan({ x: 0, y: 0 });
+  }, []);
+
+  const applyPreviewZoom = useCallback(
+    (nextZoom) => {
+      const zoom = clampPreviewZoom(nextZoom);
+      setPreviewZoom(zoom);
+      setPreviewPan((current) =>
+        clampPreviewPan(current.x, current.y, previewScale * zoom),
+      );
+    },
+    [previewScale, clampPreviewPan],
+  );
+
+  useEffect(() => {
+    resetPreviewTransform();
+  }, [previewResolution.value, resetPreviewTransform]);
+
+  useEffect(() => {
+    setPreviewPan((current) =>
+      clampPreviewPan(current.x, current.y, previewScale * previewZoom),
+    );
+  }, [previewScale, previewZoom, clampPreviewPan]);
+
+  useEffect(() => {
+    if (!isWidgetScoreboardRunning) return;
+    const el = previewOverlayRef.current;
+    if (!el) return;
+
+    const handler = (event) => {
+      event.preventDefault();
+      applyPreviewZoom(previewZoom * (event.deltaY < 0 ? 1.1 : 0.9));
+    };
+
+    el.addEventListener("wheel", handler, { passive: false });
+    return () => el.removeEventListener("wheel", handler);
+  }, [isWidgetScoreboardRunning, previewZoom, applyPreviewZoom]);
+
+  const handlePreviewPointerDown = useCallback(
+    (event) => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+      previewDragRef.current = {
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        panX: previewPan.x,
+        panY: previewPan.y,
+      };
+    },
+    [previewPan],
+  );
+
+  const handlePreviewPointerMove = useCallback(
+    (event) => {
+      const drag = previewDragRef.current;
+      if (!drag) return;
+      event.preventDefault();
+      const scale = previewScale * previewZoom;
+      setPreviewPan(
+        clampPreviewPan(
+          drag.panX + event.clientX - drag.startX,
+          drag.panY + event.clientY - drag.startY,
+          scale,
+        ),
+      );
+    },
+    [previewScale, previewZoom, clampPreviewPan],
+  );
+
+  const handlePreviewPointerUp = useCallback((event) => {
+    if (previewDragRef.current?.pointerId === event.pointerId) {
+      previewDragRef.current = null;
+      event.currentTarget.releasePointerCapture?.(event.pointerId);
+    }
+  }, []);
 
   const handleWidgetScoreboardToggle = useStartToggle(
     isWidgetScoreboardRunning,
@@ -257,9 +421,10 @@ const WidgetScoreboardPlate = ({
     sideWidth: readySideWidth,
     plateMode,
     format,
+    previewResolution: previewResolution.value,
     P1: p1,
     P2: p2,
-  }), [themeScoreboard, titleMatch, fontFamily, mainFontSize, hideLogos, hideFlags, readyScale, readyGap, readySideWidth, plateMode, format, p1, p2]);
+  }), [themeScoreboard, titleMatch, fontFamily, mainFontSize, hideLogos, hideFlags, readyScale, readyGap, readySideWidth, plateMode, format, previewResolution.value, p1, p2]);
 
   // ---------- Обработчики конфига ----------
   const handleThemeChange = useCallback(
@@ -292,6 +457,13 @@ const WidgetScoreboardPlate = ({
   );
   const handleMainFontSizeChange = useCallback(
     (value) => patchScoreboard(updateConfig, { mainFontSize: clampMainFontSize(value) }),
+    [updateConfig],
+  );
+  const handlePreviewResolutionChange = useCallback(
+    (value) =>
+      patchScoreboard(updateConfig, {
+        previewResolution: normalizePreviewResolution(value),
+      }),
     [updateConfig],
   );
 
@@ -600,34 +772,29 @@ const WidgetScoreboardPlate = ({
 
   // ---------- URL ----------
   const widgetBaseUrl = `${widgetServerBaseUrl}/widgets/scoreboard`;
-  const baseIframeUrl = `${widgetBaseUrl}?preview=1`;
 
-  const scoreboardUrl = useMemo(
-    () => (widgetServerBaseUrl ? `${widgetServerBaseUrl}/s` : ""),
-    [widgetServerBaseUrl],
-  );
+  const canvasParam = `${previewResolution.width}x${previewResolution.height}`;
 
-  // В iframe всегда показываем уменьшенную демонстрацию 0.55x.
-  // Ползунок масштаба влияет только на внешние браузеры.
-  const iframeState = useMemo(
-    () => ({ ...scoreboardState, scale: 0.55 }),
-    [scoreboardState],
-  );
+  const scoreboardUrl = useMemo(() => {
+    if (!widgetServerBaseUrl) return "";
+    const params = new URLSearchParams();
+    if (canvasParam) params.set("canvas", canvasParam);
+    const query = params.toString();
+    return `${widgetServerBaseUrl}/s${query ? `?${query}` : ""}`;
+  }, [widgetServerBaseUrl, canvasParam]);
 
-  // ---------- Фиксируем src при старте ----------
-  // Смена любых параметров не перезагружает iframe:
-  // они применяются в реальном времени через postMessage.
-  const initialSrcRef = useRef(null);
+  const previewIframeUrl = useMemo(() => {
+    const params = new URLSearchParams();
+    params.set("preview", "1");
+    if (canvasParam) params.set("canvas", canvasParam);
+    return `${widgetBaseUrl}?${params.toString()}`;
+  }, [widgetBaseUrl, canvasParam]);
+
+  const iframeState = scoreboardState;
+
   useEffect(() => {
-    if (!isWidgetScoreboardRunning) {
-      initialSrcRef.current = null;
-      setIframeLoaded(false);
-      return;
-    }
-
-    initialSrcRef.current = baseIframeUrl;
     setIframeLoaded(false);
-  }, [isWidgetScoreboardRunning]);
+  }, [previewResolution.value, isWidgetScoreboardRunning]);
 
   // ---------- postMessage полного состояния в iframe ----------
   useEffect(() => {
@@ -1423,13 +1590,51 @@ const WidgetScoreboardPlate = ({
     <PanelTemplate themeClasses={themeClasses}>
       <div className="flex flex-col gap-4 flex-1 min-h-0 w-full">
         <div className="col-span-16 min-h-0 flex flex-col gap-4 h-full">
-          
           {/* Превью (Iframe) */}
           <div
-            className={`relative w-full flex-1 min-h-[9.5rem] rounded-[0.5rem] ${themeClasses.button}`}
+            ref={previewContainerRef}
+            className={`relative w-full flex-1 min-h-[9.5rem] overflow-hidden rounded-[0.5rem] ${themeClasses.button}`}
           >
+            {isWidgetScoreboardRunning && (
+              <div className="absolute bottom-14 left-3 z-20 w-auto max-w-[calc(100%-1.5rem)] translate-y-[8px]">
+                <div className={`flex flex-col gap-0.5 rounded-xl border px-2 py-0.5 ${themeClasses.solidField || themeClasses.field}`}>
+                  <span className="flex w-full items-center justify-center text-[10px] font-black uppercase italic">
+                    {locale.WidgetSizeLabel}
+                    <HelpHint
+                      title={locale.WidgetSizeLabel}
+                      text={locale.PreviewZoomHint}
+                      themeClasses={themeClasses}
+                      iconSize={12}
+                    />
+                  </span>
+
+                  <div className="flex flex-nowrap items-center gap-1 whitespace-nowrap">
+                    <div className="w-52">
+                      <Field
+                        variant="select"
+                        value={previewResolution.value}
+                        onChange={(value) => {
+                          resetPreviewTransform();
+                          handlePreviewResolutionChange(value);
+                        }}
+                        items={PREVIEW_RESOLUTIONS.map(({ value, label }) => ({
+                          value,
+                          label,
+                        }))}
+                        themeClasses={{
+                          ...themeClasses,
+                          field: themeClasses.solidField || themeClasses.field,
+                        }}
+                        height="1.6rem"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {!isWidgetScoreboardRunning && (
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 flex flex-col gap-2 w-80">
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-0 pointer-events-none flex flex-col gap-2 w-80">
                 <EmptyState
                   icon={Swords}
                   title={locale.WidgetNotRunning}
@@ -1440,28 +1645,52 @@ const WidgetScoreboardPlate = ({
 
             {isWidgetScoreboardRunning && scoreboardUrl && (
               <>
-                <iframe
-                  src={initialSrcRef.current || baseIframeUrl}
-                  ref={iframeRef_WidgetScoreboard}
-                  className="absolute inset-0 w-full h-full border-0 rounded-[0.5rem]"
-                  title="Scoreboard"
-                  allowtransparency="true"
-                  onLoad={() => setIframeLoaded(true)}
-                  style={{ background: "transparent" }}
+                <div className="absolute inset-0 flex items-start justify-center overflow-hidden">
+                  <div
+                    className="relative overflow-hidden rounded-[0.5rem] border border-white/15"
+                    style={{
+                      ...PREVIEW_BACKDROP_STYLE,
+                      width: previewResolution.width,
+                      height: previewResolution.height,
+                      flex: "0 0 auto",
+                      transform: `translate(${previewPan.x}px, ${previewPan.y}px) scale(${previewScale * previewZoom})`,
+                      transformOrigin: "top center",
+                    }}
+                  >
+                    <iframe
+                      src={previewIframeUrl}
+                      ref={iframeRef_WidgetScoreboard}
+                      className="absolute inset-0 w-full h-full border-0"
+                      title="Scoreboard"
+                      allowtransparency="true"
+                      onLoad={() => setIframeLoaded(true)}
+                      style={{ background: "transparent" }}
+                    />
+                  </div>
+                </div>
+
+                <div
+                  ref={previewOverlayRef}
+                  onPointerDown={handlePreviewPointerDown}
+                  onPointerMove={handlePreviewPointerMove}
+                  onPointerUp={handlePreviewPointerUp}
+                  onPointerCancel={handlePreviewPointerUp}
+                  className="absolute inset-0 z-[5] touch-none cursor-grab active:cursor-grabbing"
                 />
 
-                <div className="absolute bottom-4 left-3 z-10 w-72">
+                <div className="absolute bottom-4 left-3 z-10 w-72 translate-y-[8px]">
                   <Field
                     variant="copy"
                     icon={Link2}
                     iconHint={locale.LinkOfWidgetHint}
                     value={scoreboardUrl}
                     height="2rem"
+                    solid
                     themeClasses={themeClasses}
                   />
                 </div>
 
-                <div className="absolute bottom-4 right-4 z-10 w-80">
+                <div className="absolute bottom-4 right-4 z-10 w-80 translate-y-[8px]">
                   <TabbedRange
                     tabs={rangeTabs}
                     activeTab={activeRangeTab}
@@ -1470,7 +1699,7 @@ const WidgetScoreboardPlate = ({
                   />
                 </div>
 
-                <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 w-72">
+                <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 w-72 translate-y-[8px]">
                   <ToggleSwitch
                     label={locale.PlateModeLabel}
                     value={plateMode}
@@ -1488,6 +1717,7 @@ const WidgetScoreboardPlate = ({
                     ]}
                     color="amber"
                     compact
+                    solid
                     themeClasses={themeClasses}
                     onChange={handlePlateModeChange}
                   />

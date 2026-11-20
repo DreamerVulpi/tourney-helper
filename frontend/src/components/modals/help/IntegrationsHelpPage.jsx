@@ -1,6 +1,7 @@
 
 import { MailQuestion, Settings, TextSearch } from "lucide-react";
 import { QuestionAnswerBox } from "./QuestionAnswerBox.jsx"
+import { OpenURL } from "../../../../wailsjs/go/application/App.js";
 
 export function IntegrationsHelpPage(locale, themeClasses) {
     const blueDesign = {

@@ -26,6 +26,9 @@ const sideMatches = (side, target) =>
   String(side?.name ?? "") === target.name &&
   sidePoints(side) === target.points;
 
+const formatMatches = (value, target) =>
+  String(value ?? "").trim() === String(target ?? "").trim();
+
 const readSource = async (mode) => {
   if (mode === "matchmaking") {
     const data = await GetElectronicQueueLobbyData();
@@ -36,6 +39,7 @@ const readSource = async (mode) => {
       kind: "lobby",
       current,
       target: {
+        format: String(current?.format ?? "").trim(),
         P1: toSide(
           current.player1?.tag,
           current.player1?.name,
@@ -61,6 +65,7 @@ const readSource = async (mode) => {
     mode,
     entry,
     target: {
+      format: String(entry.format ?? "").trim(),
       P1: toSide(entry.teamTag1, entry.participantName1, entry.result1),
       P2: toSide(entry.teamTag2, entry.participantName2, entry.result2),
     },
@@ -82,7 +87,7 @@ const winningBout = (side, length) => ({
   winner: side,
 });
 
-const buildLobbyCurrentWithWins = (current, points1, points2) => {
+const buildLobbyCurrentWithWins = (current, points1, points2, format) => {
   const length = lobbyRoundLength(current);
   const bouts = Array.isArray(current?.bouts)
     ? current.bouts.map((bout) => ({
@@ -119,6 +124,7 @@ const buildLobbyCurrentWithWins = (current, points1, points2) => {
 
   return {
     ...current,
+    format,
     bouts,
     boutWins1: points1,
     boutWins2: points2,
@@ -129,19 +135,33 @@ const buildLobbyCurrentWithWins = (current, points1, points2) => {
   };
 };
 
-const writePoints = async (source, points1, points2) => {
+const writePoints = async (
+  source,
+  points1,
+  points2,
+  format,
+  resultsChanged,
+) => {
   if (source.kind === "lobby") {
     await UpdateElectronicQueueLobbyCurrent(
-      buildLobbyCurrentWithWins(source.current, points1, points2),
+      resultsChanged
+        ? buildLobbyCurrentWithWins(
+            source.current,
+            points1,
+            points2,
+            format,
+          )
+        : { ...source.current, format },
     );
     return;
   }
 
   await EditElectronicQueueEntry(source.mode, {
     ...source.entry,
+    format,
     result1: String(points1),
     result2: String(points2),
-    status: "in_progress",
+    ...(resultsChanged ? { status: "in_progress" } : {}),
   });
 };
 
@@ -189,6 +209,7 @@ export function useScoreboardQueueSync({
         const scoreboard = useAppStore.getState().widgets?.scoreboard;
         const current1 = sidePoints(scoreboard?.P1);
         const current2 = sidePoints(scoreboard?.P2);
+        const currentFormat = String(scoreboard?.format ?? "").trim();
         const previous = lastQueueRef.current;
 
         if (!initializedRef.current || !previous) {
@@ -196,6 +217,7 @@ export function useScoreboardQueueSync({
           lastQueueRef.current = target;
 
           if (
+            !formatMatches(scoreboard?.format, target.format) ||
             !sideMatches(scoreboard?.P1, target.P1) ||
             !sideMatches(scoreboard?.P2, target.P2)
           ) {
@@ -207,12 +229,23 @@ export function useScoreboardQueueSync({
         const scoreboardChanged =
           current1 !== previous.P1.points ||
           current2 !== previous.P2.points;
+        const formatChanged = !formatMatches(
+          currentFormat,
+          previous.format,
+        );
 
-        if (scoreboardChanged) {
-          await writePoints(source, current1, current2);
+        if (scoreboardChanged || formatChanged) {
+          await writePoints(
+            source,
+            current1,
+            current2,
+            currentFormat,
+            scoreboardChanged,
+          );
           if (cancelled) return;
 
           const merged = {
+            format: currentFormat,
             P1: { ...target.P1, points: current1 },
             P2: { ...target.P2, points: current2 },
           };
@@ -220,6 +253,7 @@ export function useScoreboardQueueSync({
 
           const latest = useAppStore.getState().widgets?.scoreboard;
           if (
+            !formatMatches(latest?.format, merged.format) ||
             !sideMatches(latest?.P1, merged.P1) ||
             !sideMatches(latest?.P2, merged.P2)
           ) {
@@ -230,6 +264,7 @@ export function useScoreboardQueueSync({
 
         lastQueueRef.current = target;
         if (
+          !formatMatches(scoreboard?.format, target.format) ||
           !sideMatches(scoreboard?.P1, target.P1) ||
           !sideMatches(scoreboard?.P2, target.P2)
         ) {

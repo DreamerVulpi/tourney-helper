@@ -32,23 +32,13 @@
         .scoreboard-wrapper {
             width: 100%;
             height: 100%;
-            padding: 16px;
+            padding: 0 16px 16px;
             display: flex;
-            align-items: center;
+            align-items: flex-start;
             justify-content: center;
         }
 
         .scoreboard-scale {
-            transform-origin: center center;
-        }
-
-        /* Preview in the app: keep the widget above the bottom controls. */
-        html.preview-mode .scoreboard-wrapper {
-            align-items: flex-start;
-            padding-top: 12px;
-        }
-
-        html.preview-mode .scoreboard-scale {
             transform-origin: top center;
         }
 
@@ -365,6 +355,26 @@
     const initialState = {{ .StateJSON }};
     const FLAG_BASE = '/widgets/scoreboard/flags/';
     const DEFAULT_RESET_ICON = 'lucide:Crown';
+
+    function parseCanvas(value) {
+        const raw = String(value || '').trim();
+        const parts = raw.split('x');
+        if (parts.length !== 2) return null;
+        const width = Number(parts[0]);
+        const height = Number(parts[1]);
+        if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+            return null;
+        }
+        return { width, height };
+    }
+
+    const urlCanvasSize = parseCanvas(new URLSearchParams(location.search).get('canvas'));
+    let canvasSize = urlCanvasSize;
+
+    function applyCanvas(state) {
+        const fromState = state ? parseCanvas(state.previewResolution) : null;
+        canvasSize = fromState || urlCanvasSize;
+    }
     const DEFAULT_RESET_ICON_DATA = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImJsYWNrIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgY2xhc3M9Imx1Y2lkZSBsdWNpZGUtY3Jvd24iIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMTEuNTYyIDMuMjY2YS41LjUgMCAwIDEgLjg3NiAwTDE1LjM5IDguODdhMSAxIDAgMCAwIDEuNTE2LjI5NEwyMS4xODMgNS41YS41LjUgMCAwIDEgLjc5OC41MTlsLTIuODM0IDEwLjI0NmExIDEgMCAwIDEtLjk1Ni43MzRINS44MWExIDEgMCAwIDEtLjk1Ny0uNzM0TDIuMDIgNi4wMmEuNS41IDAgMCAxIC43OTgtLjUxOWw0LjI3NiAzLjY2NGExIDEgMCAwIDAgMS41MTYtLjI5NHoiPjwvcGF0aD48cGF0aCBkPSJNNSAyMWgxNCI+PC9wYXRoPjwvc3ZnPg==';
 
     const FLAG_CODES = {
@@ -914,8 +924,8 @@
         // as an upper bound.
         const boardWidth = board ? board.offsetWidth : 0;
         const boardHeight = board ? board.offsetHeight : 0;
-        const availableWidth = Math.max(0, window.innerWidth - 32);
-        const availableHeight = Math.max(0, window.innerHeight - 32);
+        const availableWidth = Math.max(0, (canvasSize ? canvasSize.width : window.innerWidth) - 32);
+        const availableHeight = Math.max(0, (canvasSize ? canvasSize.height : window.innerHeight) - 32);
         const fitWidth = boardWidth > 0 ? availableWidth / boardWidth : safe;
         const fitHeight = boardHeight > 0 ? availableHeight / boardHeight : safe;
         const effective = Math.max(
@@ -994,6 +1004,7 @@
 
         applyPlayerFont(state.fontFamily);
         applyMainFontSize(state.mainFontSize);
+        applyCanvas(state);
 
         // Apply layout variables before measuring custom plate dimensions.
         applyGap(state.sideGap);
@@ -1021,7 +1032,9 @@
 
     window.addEventListener('message', (event) => {
         const data = event.data;
-        if (!data || data.type !== 'scoreboard:state-changed') return;
+        if (!data) return;
+
+        if (data.type !== 'scoreboard:state-changed') return;
         applyState(data.state);
     });
 

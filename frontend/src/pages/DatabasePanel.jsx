@@ -45,6 +45,11 @@ import { useThemeClasses } from "../hooks/App/useThemeClasses"
 import { useHotkeyAction } from "../hooks/App/useHotkeys.jsx";
 import { getThemeClasses } from "../utils/themeClasses";
 
+const GAME_OPTIONS = [
+  { label: "Tekken 8", value: "Tekken8" },
+  { label: "Street Fighter 6", value: "SF6" },
+];
+
 const DatabasePlate = ({ locale }) => {
   const theme               = useAppStore((s) => s.theme);
   const lang                = useAppStore((s) => s.lang);
@@ -64,6 +69,14 @@ const DatabasePlate = ({ locale }) => {
     const filters = ["all", "rating", "banned"];
     const currentIndex = filters.indexOf(activeFilter);
     setActiveFilter(filters[(currentIndex + 1) % filters.length]);
+  });
+
+  useHotkeyAction("nextGame", () => {
+    const currentIndex = GAME_OPTIONS.findIndex(
+      (game) => game.value === selectedGame,
+    );
+    const next = GAME_OPTIONS[(currentIndex + 1) % GAME_OPTIONS.length];
+    if (next) setSelectedGame(next.value);
   });
 
   const nameMessengerPlatform = "Discord";
@@ -1308,16 +1321,7 @@ const columns = prepareColumns(
                 variant="select"
                 value={selectedGame}
                 onChange={(value) => setSelectedGame(value)}
-                items={[
-                  {
-                    label: "Tekken 8",
-                    value: "Tekken8",
-                  },
-                  {
-                    label: "Street Fighter 6",
-                    value: "SF6",
-                  },
-                ]}
+                items={GAME_OPTIONS}
                 themeClasses={themeClasses}
                 height="56px"
               />

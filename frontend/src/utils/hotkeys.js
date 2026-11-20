@@ -4,6 +4,7 @@ export const HOTKEY_DEFAULTS = {
   pagePause: "F7",
   pageStop: "F9",
   nextMode: "F10",
+  nextGame: "Ctrl+G",
   scaleUp: "Ctrl+Up",
   scaleDown: "Ctrl+Down",
   toggleTheme: "Ctrl+T",

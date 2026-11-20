@@ -42,8 +42,15 @@ const normalizeScale = (value) => {
   return Math.min(MAX_SCALE, Math.max(MIN_SCALE, numeric));
 };
 
+const normalizeSearchText = (value) =>
+  String(value ?? "")
+    .toLowerCase()
+    .replace(/[«»"'„“”‘’`]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
 const matches = (text, query) =>
-  String(text ?? "").toLowerCase().includes(query);
+  normalizeSearchText(text).includes(normalizeSearchText(query));
 
 const BUTTON_TONES = {
   blue: "bg-blue-700 hover:bg-blue-600 text-white",
@@ -363,6 +370,7 @@ const SettingsPanel = ({ locale, updateConfig }) => {
         { id: "openHelp", label: locale.HotkeyOpenHelp },
         { id: "pageNotifications", label: locale.HotkeyPageNotifications },
         { id: "pageDatabase", label: locale.HotkeyPageDatabase },
+        { id: "nextGame", label: locale.HotkeyNextGame },
         { id: "pageWidgetBracket", label: locale.HotkeyPageWidgetBracket },
         { id: "pageWidgetScoreboard", label: locale.HotkeyPageWidgetScoreboard },
         {
@@ -485,7 +493,7 @@ const SettingsPanel = ({ locale, updateConfig }) => {
     ])
     .join(" ");
 
-  const normalizedQuery = query.trim().toLowerCase();
+  const normalizedQuery = normalizeSearchText(query);
   const showAllHotkeys =
     !normalizedQuery ||
     matches(`${locale.HotkeysTitle} hotkeys keyboard shortcuts`, normalizedQuery);

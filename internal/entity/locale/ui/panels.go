@@ -175,17 +175,30 @@ type WidgetScoreboardPanel struct {
 	SearchLabel string
 	NoClients   string
 
-	ListOfThemes              string
-	ThemeHint                 HelpQA
-	Format                    string
-	FormatHint                HelpQA
-	FormatPlaceholder         string
-	ScaleTab                  string
-	GapTab                    string
-	PlateWidthTab             string
-	ScoreTab                  string
-	ResetTab                  string
-	SlotLabel                 string
+	ListOfThemes      string
+	ThemeHint         HelpQA
+	Format            string
+	FormatHint        HelpQA
+	FormatPlaceholder string
+	ScaleTab          string
+	GapTab            string
+	PlateWidthTab     string
+	ScoreTab          string
+	ResetTab          string
+	SlotLabel         string
+
+	PreviewModeLabel          string
+	WidgetSizeLabel           string
+	PreviewZoomHint           string
+	PreviewModeAuto           string
+	PreviewModeFixed          string
+	PreviewMovedTitle         string
+	PreviewMovedDescription   string
+	PreviewWindowTitle        string
+	PreviewWindowClose        string
+	PreviewZoomIn             string
+	PreviewZoomOut            string
+	PreviewZoomReset          string
 	SlotHint                  HelpQA
 	SlotNameLabel             string
 	RenameSlotTitle           string
@@ -537,6 +550,7 @@ type SettingsPanel struct {
 	HotkeyPagePause                 string
 	HotkeyPageStop                  string
 	HotkeyNextMode                  string
+	HotkeyNextGame                  string
 	HotkeyScaleUp                   string
 	HotkeyScaleDown                 string
 	HotkeyToggleTheme               string

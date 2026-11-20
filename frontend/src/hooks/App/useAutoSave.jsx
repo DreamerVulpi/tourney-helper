@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { debounce } from "../../utils/debounce";
+import { normalizePreviewResolution } from "../../utils/widgetPreview.js";
 
 import {
   SaveToolsCfg,
@@ -67,6 +68,8 @@ const serializeScoreboard = (s) => ({
   plateMode:       s?.plateMode       || "builtin",
   format:          s?.format          ?? "FT2",
   syncWithQueue:   Boolean(s?.syncWithQueue),
+  previewMode:     s?.previewMode === "fixed" ? "fixed" : "auto",
+  previewResolution: normalizePreviewResolution(s?.previewResolution),
   P1: serializeSide(s?.P1, "Player 1"),
   P2: serializeSide(s?.P2, "Player 2"),
 });

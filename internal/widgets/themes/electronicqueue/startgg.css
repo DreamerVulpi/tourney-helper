@@ -9,10 +9,11 @@
  */
 
 :root {
-    --eq-bg: #141414;
+    --eq-bg: transparent;
     --eq-surface: #ffffff;
     --eq-surface-alt: #f4f5f7;
     --eq-header-bg: #3b4350;
+    --eq-column-header-bg: #343b46;
     --eq-header-color: #ffffff;
     --eq-text: #111111;
     --eq-muted: #6b7280;
@@ -62,16 +63,28 @@
 }
 
 .eq-table thead th {
-    background: var(--eq-header-bg);
+    background: var(--eq-column-header-bg, var(--eq-header-bg));
     color: var(--eq-header-color);
     border-bottom: 1px solid var(--eq-border);
+    border-top: 1px solid var(--eq-border);
+    border-right: 1px solid var(--eq-border);
     font-size: var(--eq-header-size);
 }
 
 .eq-table tbody td {
     background: var(--eq-surface);
     border-bottom: 1px solid var(--eq-border);
+    border-right: 1px solid var(--eq-border);
     font-size: var(--eq-font-size);
+}
+
+.eq-table thead th:first-child,
+.eq-table tbody td:first-child {
+    border-left: 1px solid var(--eq-border);
+}
+
+.eq-table tbody tr:last-child td {
+    border-bottom: 1px solid var(--eq-border);
 }
 
 .eq-table tbody tr:nth-child(even) td {

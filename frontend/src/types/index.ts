@@ -59,6 +59,8 @@ export interface WidgetScoreboard {
   plateMode: string;
   format: string;
   syncWithQueue: boolean;
+  previewMode: string;
+  previewResolution: string;
   P1: ScoreboardSide;
   P2: ScoreboardSide;
 }

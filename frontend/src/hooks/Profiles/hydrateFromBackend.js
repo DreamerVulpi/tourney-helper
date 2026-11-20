@@ -10,6 +10,7 @@ import {
 } from "../../../wailsjs/go/application/App.js";
 import { useAppStore } from "../../store/useAppStore";
 import { pruneSelections } from "../../utils/integrations.js";
+import { normalizePreviewResolution } from "../../utils/widgetPreview.js";
 import { resolveHotkeys } from "../../utils/hotkeys.js";
 
 const normalizeSide = (side, fallbackName) => ({
@@ -54,6 +55,8 @@ const normalizeScoreboard = (s) => ({
   plateMode:       s?.plateMode       || "builtin",
   format:          s?.format          ?? "FT2",
   syncWithQueue:   Boolean(s?.syncWithQueue),
+  previewMode:     s?.previewMode === "fixed" ? "fixed" : "auto",
+  previewResolution: normalizePreviewResolution(s?.previewResolution),
   P1: normalizeSide(s?.P1, "Player 1"),
   P2: normalizeSide(s?.P2, "Player 2"),
 });

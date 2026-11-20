@@ -4,11 +4,11 @@
 <p align="center"> <img style="padding: 10px" align="center" alt="TourneyHelper label" src="./branding/exports/label.png" width="350"> </p>
 
 <p align="center">
-    <b> A universal toolkit to simplify tournament organization. </b>
+    <b> A universal toolkit for simplifying event/tournament organization </b>
 </p>
 <p align="center">
     <a href="https://pkg.go.dev/github.com/dreamervulpi/tourney-helper"><img src="https://img.shields.io/badge/Go.dev-reference-007d9c?logo=go&logoColor=white" alt="Go.dev"></a>
-    <a href="https://github.com/DreamerVulpi/tourney-helper/releases"><img src="https://img.shields.io/badge/Version-0.6.0-blue" alt="Version project"></a>
+    <a href="https://github.com/DreamerVulpi/tourney-helper/releases"><img src="https://img.shields.io/badge/Version-0.7.0-blue" alt="Version project"></a>
     <a href="https://dreamervulpi.github.io/tourney-helper-website/"><img src="https://img.shields.io/badge/Project website-blue" alt="Project website"></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/📄 License-MIT-green?logo=&logoColor=white" alt="License"></a>
     <a href="https://github.com/DreamerVulpi/tourney-helper/issues"><img src="https://img.shields.io/badge/🪲 Report a bug-Issues-red" alt="ReportBug"></a>
@@ -20,10 +20,15 @@
 
 ## 💡 Features
 
-### Current version ```0.6.0```
+### Current version ```0.7.0```
 * Support for retrieving data from the [start.gg](https://www.start.gg/) tournament platform;
 * Support for sending messages via [Discord](https://discord.com/);
 * Support for retrieving game IDs for the following games: Tekken 8 and Street Fighter 6;
+* A help system to make the app easier to use;
+* A system of hotkeys that you can customize to your liking;
+* The ability to crop images before adding them to a widget;
+* A central widget hub for convenient use of widgets on TVs and/or large screens;
+* Widgets that work on the same local network;
 
 ### 📨 Automated Notification System for Tournament participants
 * Support for retrieving data from the [start.gg](https://www.start.gg/) tournament platform;
@@ -72,6 +77,30 @@
 * Support for customizing built-in tiles via CSS and using custom tiles as images with automatic text layout;
 * Support for third-party themes (a sample file is located in `widgets/scoreboard/themes/startgg.css`);
 * A single link for using the widget;
+* Ability to sync with the electronic queue widget;
+
+### 📋 Queue Widget
+* 5 modes for different scenarios:
+    * Online:
+        * Ability to specify match ID, match format, match, results, and status;
+    * Offline:
+        * Ability to specify match ID, table ID, match format, match, results, and status;
+    * Duels:
+        * Ability to specify match format, match details, edit match progression, status, and reorder participants;
+        * Point system for match wins;
+        * Ability to summarize results and save them as text files;
+    * Lobby:
+        * Same functionality as the standard lobby;
+        * Ability to set a player’s status to AFK;
+        * Point system for match wins, winning streaks, and rounds;
+    * Challenge:
+        * Ability to specify participants and track progress in completing challenges;
+        * Ability to specify up to 5 challenges for the mode;
+        * Point system for completing each challenge;
+        * Ability to summarize results and display and save them as text files;
+* Audio notifications when new participants or pairs are added;
+* Integration with the "Player Database" to add players in any mode;
+* Ability to import a text file in "Lobby" and "Trial" modes;
 
 ### 👥 Profile and Integration System
 * Ability to create, duplicate, export, and import pre-configured settings for all widgets and tools, including authentication;

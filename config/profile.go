@@ -63,6 +63,12 @@ func applyWidgetsDefaults(cfg *WidgetsCfg, meta *toml.MetaData) {
 	if cfg.Scoreboard.MainFontSize <= 0 {
 		cfg.Scoreboard.MainFontSize = 24
 	}
+	if cfg.Scoreboard.PreviewMode == "" {
+		cfg.Scoreboard.PreviewMode = "auto"
+	}
+	if cfg.Scoreboard.PreviewResolution == "" {
+		cfg.Scoreboard.PreviewResolution = "1920x1080"
+	}
 	if cfg.ElectronicQueue.Theme == "" {
 		cfg.ElectronicQueue.Theme = "default"
 	}
