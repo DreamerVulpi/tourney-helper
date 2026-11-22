@@ -531,15 +531,18 @@ type SettingsPanel struct {
 	NoResultsTitle       string
 	NoResultsDescription string
 
-	AppearanceTitle      string
-	LanguageLabel        string
-	InterfaceScaleLabel  string
-	InterfaceScaleHint   HelpQA
-	HideLogsWindowLabel  string
-	MatchFormatModeLabel string
-	FormatModeAll        string
-	FormatModeFT         string
-	FormatModeBO         string
+	AppearanceTitle            string
+	CustomizationTitle         string
+	FormatOffsetLabel          string
+	BracketWidgetLanguageLabel string
+	LanguageLabel              string
+	InterfaceScaleLabel        string
+	InterfaceScaleHint         HelpQA
+	HideLogsWindowLabel        string
+	MatchFormatModeLabel       string
+	FormatModeAll              string
+	FormatModeFT               string
+	FormatModeBO               string
 
 	UpdatesTitle               string
 	CheckUpdatesOnStartUpLabel string

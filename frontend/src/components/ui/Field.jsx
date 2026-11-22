@@ -103,6 +103,7 @@ function FieldBase({
           }
           items={items}
           onChange={onChange}
+          disabled={disabled}
           icon={Icon}
           iconSize={iconSize}
           themeClasses={themeClasses}
@@ -345,6 +346,7 @@ function FieldBase({
           selectedValue={value}
           items={items}
           onChange={onChange}
+          disabled={disabled}
           icon={Icon}
           iconSize={iconSize}
           themeClasses={themeClasses}

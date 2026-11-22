@@ -248,8 +248,8 @@ html.transparent-bg .scoreboard {
 .center {
     position: absolute;
     left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
+    top: 0;
+    transform: translateX(-50%);
     width: auto;
     max-width: var(--sb-center-gap);
     padding: 0;
@@ -282,18 +282,6 @@ html.transparent-bg .scoreboard {
 
 .center.title-empty .title {
     display: none;
-}
-
-/* Без названия ивента формат поднимается на уровень верхнего края плашек. */
-.center.title-empty {
-    top: 0;
-    transform: translateX(-50%);
-}
-
-/* Без формата название ивента поднимается на уровень верхнего края плашек. */
-.center.format-empty {
-    top: 0;
-    transform: translateX(-50%);
 }
 
 .title::before {

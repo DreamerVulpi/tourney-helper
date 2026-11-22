@@ -54,11 +54,20 @@ func (a *App) LoadSettingsApp() (config.SettingsApplicationCfg, error) {
 	if cfg.UiScale <= 0 {
 		cfg.UiScale = 1
 	}
+	cfg.EnsureFormatOffset()
 
 	logger.Log(entityLogger.Success,
 		"The program's configuration settings have been successfully loaded")
 	a.Locale = &cfg
 	return cfg, nil
+}
+
+func resolveBracketWidgetLanguage(cfg config.SettingsApplicationCfg) string {
+	lang := strings.TrimSpace(cfg.BracketWidgetLanguage)
+	if lang == "" {
+		lang = strings.TrimSpace(cfg.Language)
+	}
+	return lang
 }
 
 func (a *App) SaveSettingsApp(cfg config.SettingsApplicationCfg) error {
@@ -70,6 +79,13 @@ func (a *App) SaveSettingsApp(cfg config.SettingsApplicationCfg) error {
 	a.OAuthServer.SetLanguage(locale.Lang(a.SettingsCfg.Language))
 	if a.WidgetServer != nil {
 		a.WidgetServer.SetLanguage(a.SettingsCfg.Language)
+		a.WidgetServer.SetBracketLanguage(resolveBracketWidgetLanguage(cfg))
+		state := a.WidgetServer.GetScoreboardState()
+		state.FormatOffset = config.DefaultFormatOffset
+		if a.SettingsCfg.FormatOffset != nil {
+			state.FormatOffset = *a.SettingsCfg.FormatOffset
+		}
+		a.WidgetServer.SetScoreboardState(state)
 	}
 	a.mu.Unlock()
 	return nil

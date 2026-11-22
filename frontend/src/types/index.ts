@@ -10,9 +10,11 @@ export interface Settings {
   SidePanelCollapsed: boolean;
   DebugMode: boolean;
   UiScale: number;
+  FormatOffset: number;
   HideLogsWindow: boolean;
   DisableHotkeys: boolean;
   MatchFormatMode: string;
+  BracketWidgetLanguage: string;
   Hotkeys: Hotkeys;
 }
 
@@ -61,6 +63,7 @@ export interface WidgetScoreboard {
   syncWithQueue: boolean;
   previewMode: string;
   previewResolution: string;
+  formatOffset: number;
   P1: ScoreboardSide;
   P2: ScoreboardSide;
 }

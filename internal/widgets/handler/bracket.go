@@ -24,10 +24,11 @@ type BracketFlags struct {
 	Scale       float64 `json:"scale"`
 	AutoRefresh bool    `json:"autoRefresh"`
 
-	// Текущая сетка/тема для короткой ссылки /b. Обновляются, когда
-	// программа меняет настройки уже запущенного виджета.
+	// Текущая сетка/тема/язык для короткой ссылки /b. Обновляются,
+	// когда программа меняет настройки уже запущенного виджета.
 	BracketID string `json:"bracketId,omitempty"`
 	Theme     string `json:"theme,omitempty"`
+	Lang      string `json:"lang,omitempty"`
 }
 
 type Handler struct {
@@ -35,6 +36,7 @@ type Handler struct {
 	flags          BracketFlags
 	currentID      string
 	currentTheme   string
+	currentLang    string
 	active         bool
 	flagsMu        sync.RWMutex
 }
@@ -53,6 +55,12 @@ func (h *Handler) SetBracketService(bracketService *service.BracketService) {
 func (h *Handler) SetActive(active bool) {
 	h.flagsMu.Lock()
 	h.active = active
+	h.flagsMu.Unlock()
+}
+
+func (h *Handler) SetBracketLanguage(lang string) {
+	h.flagsMu.Lock()
+	h.currentLang = strings.TrimSpace(lang)
 	h.flagsMu.Unlock()
 }
 
@@ -130,6 +138,7 @@ func (h *Handler) GetCurrentBracket(c *gin.Context) {
 	h.flagsMu.RLock()
 	id := h.currentID
 	theme := h.currentTheme
+	lang := h.currentLang
 	h.flagsMu.RUnlock()
 
 	if id == "" {
@@ -150,8 +159,16 @@ func (h *Handler) GetCurrentBracket(c *gin.Context) {
 	}
 
 	target := "/b/" + url.PathEscape(id)
+
+	params := url.Values{}
 	if theme != "" {
-		target += "?theme=" + url.QueryEscape(theme)
+		params.Set("theme", theme)
+	}
+	if lang != "" {
+		params.Set("lang", lang)
+	}
+	if encoded := params.Encode(); encoded != "" {
+		target += "?" + encoded
 	}
 
 	c.Redirect(http.StatusFound, target)
@@ -254,6 +271,9 @@ func (h *Handler) SetBracketFlags(c *gin.Context) {
 	}
 	if theme := strings.TrimSpace(f.Theme); theme != "" {
 		h.currentTheme = theme
+	}
+	if lang := strings.TrimSpace(f.Lang); lang != "" {
+		h.currentLang = lang
 	}
 	h.flagsMu.Unlock()
 

@@ -6,6 +6,7 @@ import {
   KeyboardOff,
   Languages,
   Lock,
+  Move,
   Palette,
   Pencil,
   RefreshCw,
@@ -31,6 +32,13 @@ import {
   resolveHotkeys,
 } from "../utils/hotkeys";
 import { OpenLogsFolder, ExportCurrentLog } from "../../wailsjs/go/application/App.js";
+import {
+  DEFAULT_FORMAT_OFFSET,
+  FORMAT_OFFSET_STEP,
+  MAX_FORMAT_OFFSET,
+  MIN_FORMAT_OFFSET,
+  normalizeFormatOffset,
+} from "../utils/formatOffset.js";
 
 const MIN_SCALE = 0.8;
 const MAX_SCALE = 1.4;
@@ -265,6 +273,16 @@ const SettingsPanel = ({ locale, updateConfig }) => {
     settings?.DisableHotkeys ?? settings?.disableHotkeys ?? false;
   const matchFormatMode =
     settings?.MatchFormatMode ?? settings?.matchFormatMode ?? "all";
+  const formatOffset = normalizeFormatOffset(
+    settings?.FormatOffset ?? settings?.formatOffset ?? DEFAULT_FORMAT_OFFSET,
+  );
+  const rawBracketWidgetLanguage =
+    settings?.BracketWidgetLanguage ?? settings?.bracketWidgetLanguage ?? "";
+  const bracketWidgetLanguage = ["EN", "RU"].includes(
+    String(rawBracketWidgetLanguage).toUpperCase(),
+  )
+    ? String(rawBracketWidgetLanguage).toUpperCase()
+    : "";
   const ignoredVersion = settings?.IgnoredVersion ?? settings?.ignoredVersion ?? "";
   const storedHotkeys = settings?.Hotkeys ?? settings?.hotkeys ?? {};
   const hotkeys = resolveHotkeys(storedHotkeys);
@@ -303,6 +321,18 @@ const SettingsPanel = ({ locale, updateConfig }) => {
 
   const handleMatchFormatModeChange = (value) => {
     updateConfig("settings", { MatchFormatMode: value });
+  };
+
+  const handleFormatOffsetChange = (value) => {
+    updateConfig("settings", {
+      FormatOffset: normalizeFormatOffset(value),
+    });
+  };
+
+  const handleBracketWidgetLanguageChange = (value) => {
+    updateConfig("settings", {
+      BracketWidgetLanguage: value === "EN" || value === "RU" ? value : "",
+    });
   };
 
   const handleHotkeyChange = (actionId, combo) => {
@@ -619,6 +649,61 @@ const SettingsPanel = ({ locale, updateConfig }) => {
                 color="blue"
                 themeClasses={themeClasses}
               />
+            </div>
+          ),
+        },
+      ],
+    },
+    {
+      id: "customization",
+      title: locale.CustomizationTitle,
+      icon: Move,
+      keywords: `customization appearance scoreboard format offset px ${locale.FormatOffsetLabel} widget language ${locale.BracketWidgetLanguageLabel}`,
+      items: [
+        {
+          id: "customizationControls",
+          keywords: `widget language locale bracket ${locale.BracketWidgetLanguageLabel} scoreboard format offset px ${locale.FormatOffsetLabel}`,
+          node: (
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="w-full max-w-[18rem]">
+                <Field
+                  label={locale.BracketWidgetLanguageLabel}
+                  variant="select"
+                  value={bracketWidgetLanguage}
+                  icon={Languages}
+                  height="2.75rem"
+                  selectTextClassName="text-sm"
+                  onChange={handleBracketWidgetLanguageChange}
+                  items={[
+                    { label: "-", value: "" },
+                    { label: "EN", value: "EN" },
+                    { label: "RU", value: "RU" },
+                  ]}
+                  themeClasses={themeClasses}
+                />
+              </div>
+
+              <div className="flex w-[15rem] shrink-0 flex-col items-center gap-1">
+                <span
+                  className={`text-center text-[10px] font-black uppercase italic px-1 ${themeClasses.label}`}
+                >
+                  {locale.FormatOffsetLabel}
+                </span>
+                <CompactStepper
+                  value={formatOffset}
+                  min={MIN_FORMAT_OFFSET}
+                  max={MAX_FORMAT_OFFSET}
+                  step={FORMAT_OFFSET_STEP}
+                  onChange={handleFormatOffsetChange}
+                  editable
+                  suffix="px"
+                  valueClassName="w-16"
+                  resetValue={DEFAULT_FORMAT_OFFSET}
+                  resetLabel={locale.HotkeyReset}
+                  className="h-11"
+                  themeClasses={themeClasses}
+                />
+              </div>
             </div>
           ),
         },

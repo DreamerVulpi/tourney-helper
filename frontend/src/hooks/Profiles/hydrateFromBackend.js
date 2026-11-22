@@ -11,6 +11,7 @@ import {
 import { useAppStore } from "../../store/useAppStore";
 import { pruneSelections } from "../../utils/integrations.js";
 import { normalizePreviewResolution } from "../../utils/widgetPreview.js";
+import { DEFAULT_FORMAT_OFFSET, normalizeFormatOffset } from "../../utils/formatOffset.js";
 import { resolveHotkeys } from "../../utils/hotkeys.js";
 
 const normalizeSide = (side, fallbackName) => ({
@@ -169,6 +170,9 @@ export async function hydrateFromBackend({ markLoaded = false } = {}) {
       settings.SidePanelCollapsed ?? settings.sidePanelCollapsed ?? false;
     const debugMode =
       settings.DebugMode ?? settings.debugMode ?? false;
+    const formatOffset = normalizeFormatOffset(
+      settings.FormatOffset ?? settings.formatOffset ?? DEFAULT_FORMAT_OFFSET,
+    );
     const rawUiScale = Number(settings.UiScale ?? settings.uiScale ?? 1);
     const uiScale =
       Number.isFinite(rawUiScale) && rawUiScale > 0
@@ -183,6 +187,16 @@ export async function hydrateFromBackend({ markLoaded = false } = {}) {
     const matchFormatMode = ["all", "ft", "bo"].includes(rawFormatMode)
       ? rawFormatMode
       : "all";
+    const rawBracketWidgetLanguage =
+      settings.BracketWidgetLanguage ?? settings.bracketWidgetLanguage ?? "";
+    const normalizedBracketWidgetLanguage = String(
+      rawBracketWidgetLanguage,
+    ).toUpperCase();
+    const bracketWidgetLanguage = ["EN", "RU"].includes(
+      normalizedBracketWidgetLanguage,
+    )
+      ? normalizedBracketWidgetLanguage
+      : "";
     const storedHotkeys = settings.Hotkeys ?? settings.hotkeys ?? {};
     const hotkeys = resolveHotkeys(storedHotkeys);
 
@@ -198,9 +212,11 @@ export async function hydrateFromBackend({ markLoaded = false } = {}) {
       SidePanelCollapsed: sidePanelCollapsed,
       DebugMode: debugMode,
       UiScale: uiScale,
+      FormatOffset: formatOffset,
       HideLogsWindow: hideLogsWindow,
       DisableHotkeys: disableHotkeys,
       MatchFormatMode: matchFormatMode,
+      BracketWidgetLanguage: bracketWidgetLanguage,
       Hotkeys: hotkeys,
     }));
 

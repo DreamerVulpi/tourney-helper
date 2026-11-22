@@ -42,6 +42,11 @@ const ImageCropModal = ({
     setSaving(false);
     setError("");
     setSource(null);
+    dragRef.current = null;
+    window.getSelection()?.removeAllRanges();
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
   }, [isOpen, imageSrc]);
 
   useEffect(() => {
@@ -204,10 +209,15 @@ const ImageCropModal = ({
     );
   }, [source, geometry, size, frameVersion]);
 
+  const clearTextSelection = useCallback(() => {
+    window.getSelection()?.removeAllRanges();
+  }, []);
+
   const handlePointerDown = useCallback(
     (event) => {
       if (!geometry || saving) return;
       event.preventDefault();
+      clearTextSelection();
       event.currentTarget.setPointerCapture?.(event.pointerId);
       dragRef.current = {
         pointerId: event.pointerId,
@@ -217,7 +227,7 @@ const ImageCropModal = ({
         panY: geometry.panY,
       };
     },
-    [geometry, saving],
+    [geometry, saving, clearTextSelection],
   );
 
   const handlePointerMove = useCallback(
@@ -239,6 +249,25 @@ const ImageCropModal = ({
       event.currentTarget.releasePointerCapture?.(event.pointerId);
     }
   }, []);
+
+  const handleLostPointerCapture = useCallback(() => {
+    dragRef.current = null;
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const clearDrag = () => {
+      dragRef.current = null;
+    };
+
+    window.addEventListener("pointerup", clearDrag);
+    window.addEventListener("pointercancel", clearDrag);
+    return () => {
+      window.removeEventListener("pointerup", clearDrag);
+      window.removeEventListener("pointercancel", clearDrag);
+    };
+  }, [isOpen]);
 
   const handleVideoTimeChange = useCallback(
     (value) => {
@@ -328,8 +357,9 @@ const ImageCropModal = ({
       footer={footer}
       layer="110"
       width="max-w-2xl"
+      cardClassName="select-none"
     >
-      <div className="p-6 space-y-3">
+      <div className="p-6 space-y-3 select-none">
         <div
           ref={containerRef}
           className={`relative mx-auto w-full max-w-[420px] overflow-hidden rounded-xl border ${themeClasses.field}`}
@@ -341,6 +371,7 @@ const ImageCropModal = ({
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
+            onLostPointerCapture={handleLostPointerCapture}
             className="absolute inset-0 h-full w-full touch-none cursor-grab active:cursor-grabbing"
           />
         </div>
@@ -350,18 +381,20 @@ const ImageCropModal = ({
             <span className={`text-[10px] font-black uppercase italic px-1 ${themeClasses.label}`}>
               {locale.CropFrameLabel}
             </span>
-            <Field
-              variant="range"
-              solid
-              min={0}
-              max={Math.max(0.01, videoDuration)}
-              step={0.01}
-              value={Math.min(videoTime, Math.max(0.01, videoDuration))}
-              onChange={handleVideoTimeChange}
-              resetValue={0}
-              formatValue={(value) => `${parseFloat(value).toFixed(2)}s`}
-              themeClasses={themeClasses}
-            />
+            <div onPointerDownCapture={clearTextSelection} onMouseDownCapture={clearTextSelection}>
+              <Field
+                variant="range"
+                solid
+                min={0}
+                max={Math.max(0.01, videoDuration)}
+                step={0.01}
+                value={Math.min(videoTime, Math.max(0.01, videoDuration))}
+                onChange={handleVideoTimeChange}
+                resetValue={0}
+                formatValue={(value) => `${parseFloat(value).toFixed(2)}s`}
+                themeClasses={themeClasses}
+              />
+            </div>
           </div>
         )}
 
@@ -369,18 +402,20 @@ const ImageCropModal = ({
           <span className={`text-[10px] font-black uppercase italic px-1 ${themeClasses.label}`}>
             {locale.CropZoomLabel}
           </span>
-          <Field
-            variant="range"
-            solid
-            min={0.1}
-            max={4}
-            step={0.05}
-            value={zoom}
-            onChange={(value) => setZoom(parseFloat(value))}
-            resetValue={1}
-            formatValue={(value) => `${parseFloat(value).toFixed(2)}×`}
-            themeClasses={themeClasses}
-          />
+          <div onPointerDownCapture={clearTextSelection} onMouseDownCapture={clearTextSelection}>
+            <Field
+              variant="range"
+              solid
+              min={0.1}
+              max={4}
+              step={0.05}
+              value={zoom}
+              onChange={(value) => setZoom(parseFloat(value))}
+              resetValue={1}
+              formatValue={(value) => `${parseFloat(value).toFixed(2)}×`}
+              themeClasses={themeClasses}
+            />
+          </div>
         </div>
 
         <p className="text-[10px] leading-relaxed opacity-50">{locale.CropHint}</p>

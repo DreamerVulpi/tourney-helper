@@ -69,6 +69,7 @@ import {
 } from "../utils/formatMatches.js"
 import { DEFAULT_SCOREBOARD_SIDE as DEFAULT_SIDE, defaultScoreboardSide as defaultSideFor } from "../utils/widgetDefaults.js";
 import { PREVIEW_RESOLUTIONS, normalizePreviewResolution } from "../utils/widgetPreview.js";
+import { DEFAULT_FORMAT_OFFSET, normalizeFormatOffset } from "../utils/formatOffset.js";
 import { TabbedSection } from "../components/ui/tabbedSection.jsx";
 
 const clampScale = (s) => {
@@ -153,6 +154,9 @@ const WidgetScoreboardPlate = ({
   const widgets = useAppStore((s) => s.widgets);
   const settings = useAppStore((s) => s.settings);
   const scoreboard = widgets?.scoreboard;
+  const formatOffset = normalizeFormatOffset(
+    settings?.FormatOffset ?? settings?.formatOffset ?? DEFAULT_FORMAT_OFFSET,
+  );
 
   // ---- поля из конфига (единый источник истины) ----
   const themeScoreboard = scoreboard?.theme || "default";
@@ -422,9 +426,10 @@ const WidgetScoreboardPlate = ({
     plateMode,
     format,
     previewResolution: previewResolution.value,
+    formatOffset,
     P1: p1,
     P2: p2,
-  }), [themeScoreboard, titleMatch, fontFamily, mainFontSize, hideLogos, hideFlags, readyScale, readyGap, readySideWidth, plateMode, format, previewResolution.value, p1, p2]);
+  }), [themeScoreboard, titleMatch, fontFamily, mainFontSize, hideLogos, hideFlags, readyScale, readyGap, readySideWidth, plateMode, format, previewResolution.value, formatOffset, p1, p2]);
 
   // ---------- Обработчики конфига ----------
   const handleThemeChange = useCallback(
@@ -852,6 +857,7 @@ const WidgetScoreboardPlate = ({
   });
 
   useHotkeyAction("widgetNextTheme", () => {
+    if (plateMode === "custom") return;
     if (themeOptions.length === 0) return;
     const currentIndex = themeOptions.findIndex(
       (option) => option.value === themeScoreboard,
@@ -1907,6 +1913,7 @@ const WidgetScoreboardPlate = ({
                       icon={Paintbrush}
                       onChange={handleThemeChange}
                       value={themeScoreboard}
+                      disabled={plateMode === "custom"}
                       themeClasses={themeClasses}
                       items={themeOptions}
                     />

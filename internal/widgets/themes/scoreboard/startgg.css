@@ -1,4 +1,4 @@
-/* scoreboard-startgg-theme-v17 */
+/* scoreboard-startgg-theme-v18 */
 /*
  * Start.gg theme for tourney-helper scoreboard widget.
  *
@@ -244,8 +244,8 @@ html.transparent-bg .scoreboard {
 .center {
     position: absolute;
     left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
+    top: 0;
+    transform: translateX(-50%);
     width: auto;
     max-width: var(--sb-center-gap);
     padding: 0;
@@ -278,16 +278,6 @@ html.transparent-bg .scoreboard {
 
 .center.title-empty .title {
     display: none;
-}
-
-.center.title-empty {
-    top: 0;
-    transform: translateX(-50%);
-}
-
-.center.format-empty {
-    top: 0;
-    transform: translateX(-50%);
 }
 
 .title::before {

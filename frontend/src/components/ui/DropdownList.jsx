@@ -5,6 +5,7 @@ import { HIDDEN_MENU_STYLE, useFloatingMenu } from "./useFloatingMenu.jsx";
 
 export function DropdownList({
   editable = false,
+  disabled = false,
   selectedValue,
   items,
   onChange,
@@ -50,12 +51,13 @@ export function DropdownList({
   const isSearching =
     editable && inputValue !== (selectedLabel ?? String(selectedValue));
 
+  const query = inputValue.trim().toLowerCase();
   const filteredItems =
     editable && isSearching
       ? items.filter(
           (item) =>
-            item.label.toLowerCase().includes(inputValue.toLowerCase()) ||
-            item.value.toLowerCase().includes(inputValue.toLowerCase()),
+            String(item.label ?? "").toLowerCase().includes(query) ||
+            String(item.value ?? "").toLowerCase().includes(query),
         )
       : items;
 
@@ -64,6 +66,7 @@ export function DropdownList({
       <button
         type="button"
         style={style}
+        disabled={disabled}
         onClick={() => setIsOpen((prev) => !prev)}
         className={`
           w-full
@@ -75,6 +78,8 @@ export function DropdownList({
           overflow-hidden
           rounded-xl
           border
+          disabled:opacity-50
+          disabled:cursor-not-allowed
           
           ${themeClasses.field}
           ${className}
@@ -86,14 +91,20 @@ export function DropdownList({
           {editable ? (
             <input
               value={inputValue}
+              disabled={disabled}
               onChange={(e) => {
                 const value = e.target.value.replace(/^\s+/, "");
                 setInputValue(value);
-                onChange(value);
                 setIsOpen(true);
               }}
               onClick={(e) => e.stopPropagation()}
               onFocus={() => setIsOpen(true)}
+              onBlur={() => {
+                const value = inputValue.trim();
+                if (value !== String(selectedValue ?? "")) {
+                  onChange(value);
+                }
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   const value = inputValue.trim();
@@ -103,6 +114,7 @@ export function DropdownList({
                 }
 
                 if (e.key === "Escape") {
+                  setInputValue(displayValue);
                   setIsOpen(false);
                 }
               }}
@@ -132,7 +144,7 @@ export function DropdownList({
         />
       </button>
 
-      {isOpen &&
+      {isOpen && !disabled &&
         createPortal(
           <div
             ref={menuRef}
@@ -151,6 +163,7 @@ export function DropdownList({
               <button
                 key={item.value}
                 type="button"
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   setInputValue(item.label);
                   onChange(item.value);

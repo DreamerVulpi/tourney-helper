@@ -52,7 +52,13 @@ func (a *App) LaunchWidgetScoreboard(cfgWidgets config.WidgetsCfg) error {
 	scoreboardService := service.NewScoreboardService(renderer)
 
 	a.WidgetServer.SetScoreboardService(scoreboardService)
-	a.WidgetServer.SetScoreboardState(cfgWidgets.Scoreboard)
+
+	scoreboardState := cfgWidgets.Scoreboard
+	scoreboardState.FormatOffset = config.DefaultFormatOffset
+	if a.SettingsCfg.FormatOffset != nil {
+		scoreboardState.FormatOffset = *a.SettingsCfg.FormatOffset
+	}
+	a.WidgetServer.SetScoreboardState(scoreboardState)
 
 	a.mu.Lock()
 	if a.scoreboardRunning {

@@ -21,6 +21,7 @@ export function Modal({
   anchorRect = null,
   offset = 8,
   placement = "top",
+  cardClassName = "",
 }) {
   if (!isOpen) return null;
 
@@ -53,6 +54,7 @@ export function Modal({
           overflow-hidden
           border
           ${themeClasses.card}
+          ${cardClassName}
         `}
       >
         {/* Header */}

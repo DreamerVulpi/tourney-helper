@@ -209,6 +209,7 @@ func (a *App) LoadProfile() error {
 		logger.Log(entityLogger.Warning, "settings not loaded, using defaults: "+err.Error())
 		settingsCfg = config.NewDefaultSettings()
 	}
+	settingsCfg.EnsureFormatOffset()
 	a.SettingsCfg = settingsCfg
 	if a.WidgetServer != nil {
 		a.WidgetServer.SetLanguage(settingsCfg.Language)

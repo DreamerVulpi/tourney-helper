@@ -149,6 +149,13 @@ const WidgetBracketPanel = ({
   const autoRefresh     = bracket?.autoRefresh     ?? false;
 
   const settings = useAppStore((s) => s.settings);
+  const rawBracketWidgetLanguage = String(
+    settings?.BracketWidgetLanguage ?? settings?.bracketWidgetLanguage ?? "",
+  ).toUpperCase();
+  const bracketWidgetLanguage = ["EN", "RU"].includes(rawBracketWidgetLanguage)
+    ? rawBracketWidgetLanguage
+    : "";
+  const widgetLang = bracketWidgetLanguage || lang;
   const selections = settings?.integrationsSelections || {};
   const authorizations = useAppStore((s) => s.authorizations);
 
@@ -326,7 +333,7 @@ const WidgetBracketPanel = ({
 
       setIframeSrc(buildBracketURL(widgetBaseUrl, bracketId, {
           theme: themeBracket,
-          lang,
+          lang: widgetLang,
           clearBackground,
           hideStages,
           bracketMode,
@@ -337,7 +344,7 @@ const WidgetBracketPanel = ({
       }));
       setIframeLoaded(false);
       // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isWidgetBracketRunning, widgetBaseUrl, bracketId, themeBracket, lang]);
+  }, [isWidgetBracketRunning, widgetBaseUrl, bracketId, themeBracket, widgetLang]);
 
  
 
@@ -358,7 +365,7 @@ const WidgetBracketPanel = ({
                       bracketMode: bracketMode,
                       scale: readyScale,
                       autoRefresh: autoRefresh,
-                      lang,
+                      lang: widgetLang,
                   },
               },
               "*",
@@ -374,7 +381,7 @@ const WidgetBracketPanel = ({
       bracketMode,
       readyScale,
       autoRefresh,
-      lang,
+      widgetLang,
       isWidgetBracketRunning,
       iframeSrc,
       iframeRef_WidgetBracket,

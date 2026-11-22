@@ -109,6 +109,7 @@ func (a *App) LaunchWidgetBracket(
 	bracketService := service.NewBracketService(provider, renderer)
 	a.WidgetServer.SetBracketService(bracketService)
 	a.WidgetServer.SetBracketState(cfgWidgets.Bracket)
+	a.WidgetServer.SetBracketLanguage(resolveBracketWidgetLanguage(a.SettingsCfg))
 
 	a.mu.Lock()
 	if a.bracketRunning {

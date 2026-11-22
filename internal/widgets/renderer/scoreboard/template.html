@@ -263,6 +263,12 @@
             color: var(--sb-format-color);
         }
 
+        /* When both the event title and format are present, keep the title
+           in place and move the format plate by the configured offset. */
+        .center:not(.title-empty):not(.format-empty) .format {
+            margin-top: var(--sb-format-offset, 95px);
+        }
+
         .hidden {
             display: none !important;
         }
@@ -277,6 +283,7 @@
             border-bottom: none;
             box-shadow: none;
             background-color: transparent;
+            background-image: none;
             background-size: 100% 100%;
             background-position: center;
             background-repeat: no-repeat;
@@ -287,6 +294,45 @@
 
         .side.custom-plate .side-content {
             transform: none !important;
+        }
+
+        /* Custom plates use neutral text styling instead of theme colors. */
+        .side.custom-plate .name,
+        .side.custom-plate .team-tag,
+        .side.custom-plate .score,
+        .scoreboard.custom-plates .title,
+        .scoreboard.custom-plates .format {
+            color: #ffffff;
+            text-shadow: 0 1px 2px rgba(128, 128, 128, 0.8);
+        }
+
+        /* No theme glows/shadows on custom plates. */
+        .side.custom-plate .flag,
+        .side.custom-plate .flag img,
+        .side.custom-plate .logo,
+        .side.custom-plate .reset-icon::before {
+            box-shadow: none;
+            filter: none;
+        }
+
+        .side.custom-plate .reset-icon {
+            color: #ffffff;
+        }
+
+        .side.custom-plate .reset-icon::before {
+            background: transparent;
+            border-color: transparent;
+        }
+
+        /* The middle event plate is hidden in custom mode; only text remains. */
+        .scoreboard.custom-plates .center {
+            border: none;
+            background: transparent;
+        }
+
+        .scoreboard.custom-plates .title::before,
+        .scoreboard.custom-plates .format::before {
+            display: none;
         }
 
         /* Do not paint theme plate elements over the custom image. */
@@ -798,7 +844,7 @@
         }
 
         const sideEl = byId(prefix + '-side');
-        const customPlate = plateMode === 'custom' && !!side.plateImage;
+        const customPlate = plateMode === 'custom';
         const customReset = showReset && !resetIsLucide;
         const resetOverflow = showReset && (!resetIsLucide || resetScale > 1);
         if (resetEl) resetEl.classList.toggle('custom', customReset);
@@ -806,7 +852,7 @@
             sideEl.classList.toggle('custom-plate', customPlate);
             sideEl.classList.toggle('reset-overflow', resetOverflow);
 
-            if (customPlate) {
+            if (customPlate && side.plateImage) {
                 const url = resolvePlankUrl(side.plateImage);
                 sideEl.style.backgroundImage = `url(${url})`;
 
@@ -841,6 +887,17 @@
                 const el = byId(id);
                 if (el) el.style.fontFamily = value;
             });
+    }
+
+    function applyFormatOffset(offset) {
+        const parsed = Number(offset);
+        const safe = Number.isFinite(parsed)
+            ? Math.max(0, Math.round(parsed))
+            : 95;
+        document.documentElement.style.setProperty(
+            '--sb-format-offset',
+            safe + 'px',
+        );
     }
 
     function applyMainFontSize(size) {
@@ -1004,6 +1061,7 @@
 
         applyPlayerFont(state.fontFamily);
         applyMainFontSize(state.mainFontSize);
+        applyFormatOffset(state.formatOffset);
         applyCanvas(state);
 
         // Apply layout variables before measuring custom plate dimensions.
@@ -1012,6 +1070,11 @@
 
         applySide('p1', state.P1, !!state.hideLogos, !!state.hideFlags, state.plateMode);
         applySide('p2', state.P2, !!state.hideLogos, !!state.hideFlags, state.plateMode);
+
+        const boardEl = document.querySelector('.scoreboard');
+        if (boardEl) {
+            boardEl.classList.toggle('custom-plates', state.plateMode === 'custom');
+        }
 
         fitAllNameFonts();
 

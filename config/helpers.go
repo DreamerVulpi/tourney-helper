@@ -69,7 +69,17 @@ func NewEmptyAuthorizations() AuthorizationsCfg {
 	}
 }
 
+const DefaultFormatOffset = 95
+
+func (s *SettingsApplicationCfg) EnsureFormatOffset() {
+	if s.FormatOffset == nil {
+		value := DefaultFormatOffset
+		s.FormatOffset = &value
+	}
+}
+
 func NewDefaultSettings() SettingsApplicationCfg {
+	formatOffset := DefaultFormatOffset
 	return SettingsApplicationCfg{
 		Language:              "EN",
 		Theme:                 "Dark",
@@ -78,6 +88,7 @@ func NewDefaultSettings() SettingsApplicationCfg {
 		SidePanelCollapsed:    false,
 		DebugMode:             false,
 		UiScale:               1,
+		FormatOffset:          &formatOffset,
 		HideLogsWindow:        false,
 		DisableHotkeys:        false,
 		MatchFormatMode:       "all",
@@ -198,6 +209,7 @@ func NewDefaultWidgets() WidgetsCfg {
 		Format:            "FT2",
 		PreviewMode:       "auto",
 		PreviewResolution: "1920x1080",
+		FormatOffset:      95,
 		SyncWithQueue:     false,
 		P1: Side{
 			TeamTag:        "",

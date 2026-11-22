@@ -6,10 +6,19 @@ export function useBracketFlagsSync() {
   const bracket = useAppStore((s) => s.widgets?.bracket);
   const isLoaded = useAppStore((s) => s.isLoaded);
   const widgetBaseUrl = useAppStore((s) => s.widgetBaseUrl);
+  const settings = useAppStore((s) => s.settings);
+  const programLang = useAppStore((s) => s.lang);
 
   useEffect(() => {
     if (!isLoaded) return;
     if (!bracket) return;
+
+    const rawWidgetLang = String(
+      settings?.BracketWidgetLanguage ?? settings?.bracketWidgetLanguage ?? "",
+    ).toUpperCase();
+    const widgetLang = ["EN", "RU"].includes(rawWidgetLang)
+      ? rawWidgetLang
+      : programLang;
 
     const flags = {
       transparent: !!bracket.clearBackground,
@@ -19,6 +28,7 @@ export function useBracketFlagsSync() {
       autoRefresh: !!bracket.autoRefresh,
       bracketId:   bracket.bracketId || "",
       theme:       bracket.theme || "",
+      lang:        widgetLang || "",
     };
 
     try {
@@ -46,5 +56,5 @@ export function useBracketFlagsSync() {
     }).catch((err) => {
       console.warn("[bracket-sync] POST flags failed:", err);
     });
-  }, [bracket, isLoaded, widgetBaseUrl]);
+  }, [bracket, isLoaded, widgetBaseUrl, settings, programLang]);
 }

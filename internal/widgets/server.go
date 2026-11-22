@@ -314,6 +314,10 @@ func (s *Server) SetBracketState(state config.WidgetBracket) {
 	s.bracket.SetBracketState(state)
 }
 
+func (s *Server) SetBracketLanguage(lang string) {
+	s.bracket.SetBracketLanguage(lang)
+}
+
 func (s *Server) SetScoreboardService(scoreboardService *service.ScoreboardService) {
 	s.scoreboard.SetScoreboardService(scoreboardService)
 }
@@ -324,6 +328,10 @@ func (s *Server) SetScoreboardActive(active bool) {
 
 func (s *Server) SetScoreboardState(state config.WidgetScoreboard) {
 	s.scoreboard.SetState(state)
+}
+
+func (s *Server) GetScoreboardState() config.WidgetScoreboard {
+	return s.scoreboard.GetState()
 }
 
 func (s *Server) SetElectronicQueueService(service *service.ElectronicQueueService) {
