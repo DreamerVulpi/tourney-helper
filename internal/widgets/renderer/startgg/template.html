@@ -373,6 +373,7 @@
 
     const MAX_PLAYER_TAG_LENGTH = 10;
     const MAX_PLAYER_NAME_LENGTH = 13;
+    const MAX_PLAYER_NAME_NO_TAG_LENGTH = 20;
 
     function truncateWithEllipsis(value, maxLength) {
         const text = String(value || '');
@@ -409,13 +410,17 @@
             playerDiv.dataset.slot = player.slot;
             playerDiv.dataset.nickname = player.nickname || '';
 
+            const hasPrefix = !!String(player.prefix || '').trim();
             const displayPrefix = truncateWithEllipsis(
                 player.prefix,
                 MAX_PLAYER_TAG_LENGTH,
             );
+            const nameLimit = hasPrefix
+                ? MAX_PLAYER_NAME_LENGTH
+                : MAX_PLAYER_NAME_NO_TAG_LENGTH;
             const displayNickname = truncateWithEllipsis(
                 player.nickname,
-                MAX_PLAYER_NAME_LENGTH,
+                nameLimit,
             );
 
             playerDiv.innerHTML = `
