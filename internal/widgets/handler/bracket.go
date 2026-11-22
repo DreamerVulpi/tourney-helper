@@ -23,6 +23,11 @@ type BracketFlags struct {
 	BracketMode string  `json:"bracketMode"`
 	Scale       float64 `json:"scale"`
 	AutoRefresh bool    `json:"autoRefresh"`
+
+	// Текущая сетка/тема для короткой ссылки /b. Обновляются, когда
+	// программа меняет настройки уже запущенного виджета.
+	BracketID string `json:"bracketId,omitempty"`
+	Theme     string `json:"theme,omitempty"`
 }
 
 type Handler struct {
@@ -244,6 +249,12 @@ func (h *Handler) SetBracketFlags(c *gin.Context) {
 
 	h.flagsMu.Lock()
 	h.flags = f
+	if id := strings.TrimSpace(f.BracketID); id != "" {
+		h.currentID = id
+	}
+	if theme := strings.TrimSpace(f.Theme); theme != "" {
+		h.currentTheme = theme
+	}
 	h.flagsMu.Unlock()
 
 	c.JSON(http.StatusOK, f)

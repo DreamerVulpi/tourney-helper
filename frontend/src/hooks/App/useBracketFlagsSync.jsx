@@ -17,6 +17,8 @@ export function useBracketFlagsSync() {
       bracketMode: bracket.bracketMode || "all",
       scale:       typeof bracket.scale === "number" && bracket.scale > 0 ? bracket.scale : 1.0,
       autoRefresh: !!bracket.autoRefresh,
+      bracketId:   bracket.bracketId || "",
+      theme:       bracket.theme || "",
     };
 
     try {

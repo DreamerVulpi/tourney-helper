@@ -107,6 +107,11 @@ body {
     z-index: 20;
 }
 
+/* LIVE-полоса расширяет матч, не отнимая ширину у ников/тегов. */
+.set-wrapper--live {
+    width: calc(var(--node-width) + var(--live-width));
+}
+
 /* ============================================================
  * Сет — flex-контейнер: игроки + опциональная полоса LIVE
  * ============================================================ */
@@ -789,17 +794,23 @@ body::-webkit-scrollbar-button {
     flex-wrap: nowrap;
     align-items: center;
     gap: 10px;
+    /* Место под заголовок раунда, который не участвует в вертикальном
+       центрировании: стрелки и плашки выравниваются по центру сета. */
+    padding-top: 26px;
 }
 
 .path-card {
+    position: relative;
     flex: 0 0 auto;
     width: var(--node-width);
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
 }
 
 .path-card__head {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    margin-bottom: 5px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -815,6 +826,15 @@ body::-webkit-scrollbar-button {
     font-weight: 700;
     letter-spacing: 0.03em;
     color: var(--text-muted, #a0aab8);
+}
+
+/* Флаг "Скрыть этапы" действует и на карточки пути игрока. */
+html.hide-rounds .path-card__round {
+    display: none;
+}
+
+html.hide-rounds .path-card__head {
+    justify-content: flex-end;
 }
 
 .path-card__result {
@@ -848,4 +868,47 @@ body::-webkit-scrollbar-button {
     font-size: 18px;
     font-weight: 800;
     opacity: 0.85;
+}
+
+/* ================================================================
+ * Player path — next/previous bracket links
+ * ================================================================ */
+
+.player-path__link {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
+    max-width: 360px;
+    padding: 9px 14px;
+    border: 1px solid var(--set-border, #444);
+    border-left: 3px solid var(--primary, #155dfc);
+    border-radius: var(--set-radius, 0);
+    background: var(--set-bg, #1b1b1b);
+    color: var(--text-color, #f1f5f9);
+    font-family: var(--font-family, sans-serif);
+    font-size: 12px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+    transition: filter 0.15s ease;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+
+.player-path__link:hover {
+    filter: brightness(1.08);
+}
+
+.player-path__link-arrow {
+    flex: 0 0 auto;
+    color: var(--primary, #155dfc);
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.player-path__link-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }

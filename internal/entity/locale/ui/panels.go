@@ -32,6 +32,7 @@ type ProfilesPanel struct {
 	Rename                      string
 	Share                       string
 	ImportProfile               string
+	ExportCurrentProfile        string
 	Placeholder                 string
 	DuplicateProfile            string
 	RenameProfile               string
@@ -39,6 +40,12 @@ type ProfilesPanel struct {
 	PlaceholderProfile          string
 	ConfirmButtonDuplicateLabel string
 	ConfirmButtonRenameLabel    string
+	ExportProfileWarningTitle   string
+	ExportProfileWarningMessage string
+	ExportProfileConfirmButton  string
+	ExportContentWarningTitle   string
+	ExportContentWarningMessage string
+	ExportContentConfirmButton  string
 	SearchLabel                 string
 	NoItemsLabel                string
 	ErrorFillParams             string
@@ -51,6 +58,8 @@ type ProfilesPanel struct {
 	ImportWidgetsContent        string
 	ExportWidgetsContentMsg     string
 	ImportWidgetsContentMsg     string
+	ProfileBlockLabel           string
+	WidgetsContentBlockLabel    string
 	ColumnProfileName           string
 	ColumnCreatedAt             string
 	ColumnLastOpenedAt          string

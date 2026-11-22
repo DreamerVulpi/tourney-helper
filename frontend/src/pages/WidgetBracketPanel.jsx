@@ -532,6 +532,7 @@ const WidgetBracketPanel = ({
             {urlValidation.valid !== false && isWidgetBracketRunning && bracketUrl && iframeSrc && (
                 <>
                     <iframe
+                        key={iframeSrc}
                         src={iframeSrc}
                         ref={iframeRef_WidgetBracket}
                         className="absolute inset-0 block w-full h-full border-0 rounded-[0.5rem]"

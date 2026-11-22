@@ -18,6 +18,7 @@ const ConfirmModal = ({
   borderClass,
   textClass,
   danger = true,
+  confirmTone = "default",
   theme = "dark",
   themeClasses,
 }) => {
@@ -38,9 +39,12 @@ const ConfirmModal = ({
   const resolvedText =
     textClass ?? (isDark ? "text-slate-300" : "text-slate-600");
 
-  const btnBg = danger
-    ? "bg-red-600 hover:bg-red-500"
-    : "bg-blue-600 hover:bg-blue-500";
+  const btnBg =
+    confirmTone === "amber"
+      ? "bg-amber-600 hover:bg-amber-500"
+      : danger
+        ? "bg-red-600 hover:bg-red-500"
+        : "bg-blue-600 hover:bg-blue-500";
 
   const footer = (
     <button

@@ -108,18 +108,19 @@
         return isNaN(parsed) ? fallback : parsed;
     }
 
-    let NODE_WIDTH, NODE_HEIGHT, LINK_WIDTH, NODE_GAP, COLUMN_STEP, TOTAL_COLUMNS;
+    let NODE_WIDTH, NODE_HEIGHT, LINK_WIDTH, NODE_GAP, LIVE_WIDTH, COLUMN_STEP, TOTAL_COLUMNS;
 
     function readConfig() {
         NODE_WIDTH  = getCSSPx('--node-width', 220);
         NODE_HEIGHT = getCSSPx('--node-height', 76);
         LINK_WIDTH  = getCSSPx('--link-width', 60);
         NODE_GAP    = getCSSPx('--node-gap', 40);
+        LIVE_WIDTH  = getCSSPx('--live-width', 28);
 
         COLUMN_STEP = NODE_WIDTH + LINK_WIDTH;
 
         console.log('Bracket config:', {
-            NODE_WIDTH, NODE_HEIGHT, LINK_WIDTH, NODE_GAP, COLUMN_STEP,
+            NODE_WIDTH, NODE_HEIGHT, LINK_WIDTH, NODE_GAP, LIVE_WIDTH, COLUMN_STEP,
         });
     }
 
@@ -202,6 +203,8 @@
                 losers: 'Лузеры',
                 final: 'Гранд-финал',
                 notFound: 'Игрок не найден',
+                previousBracket: 'Предыдущая сетка',
+                nextBracket: 'Следующая сетка',
             }
             : {
                 placeholder: 'Search player...',
@@ -211,6 +214,8 @@
                 losers: 'Losers',
                 final: 'Grand Final',
                 notFound: 'Player not found',
+                previousBracket: 'Previous bracket',
+                nextBracket: 'Next bracket',
             };
     }
 
@@ -366,6 +371,15 @@
                 : '';
     }
 
+    const MAX_PLAYER_TAG_LENGTH = 10;
+    const MAX_PLAYER_NAME_LENGTH = 13;
+
+    function truncateWithEllipsis(value, maxLength) {
+        const text = String(value || '');
+        if (text.length <= maxLength) return text;
+        return text.slice(0, Math.max(0, maxLength - 3)) + '...';
+    }
+
     function buildPlayersDiv(setData, targetPlayerId) {
         const playersDiv = document.createElement('div');
         playersDiv.className = 'set-players';
@@ -393,11 +407,21 @@
                 + (isLoser  ? ' loser'  : '')
                 + (isTarget ? ' highlighted' : '');
             playerDiv.dataset.slot = player.slot;
+            playerDiv.dataset.nickname = player.nickname || '';
+
+            const displayPrefix = truncateWithEllipsis(
+                player.prefix,
+                MAX_PLAYER_TAG_LENGTH,
+            );
+            const displayNickname = truncateWithEllipsis(
+                player.nickname,
+                MAX_PLAYER_NAME_LENGTH,
+            );
 
             playerDiv.innerHTML = `
                 ${player.nickname ? `
-                    ${player.prefix ? `<div class="player-prefix">${player.prefix}</div>` : ""}
-                    <div class="player-name">${player.nickname}</div>
+                    ${displayPrefix ? `<div class="player-prefix">${displayPrefix}</div>` : ""}
+                    <div class="player-name">${displayNickname}</div>
                     <div class="player-score">${player.score}</div>
                 ` : `<div class="player-name">—</div>`}
             `;
@@ -411,6 +435,9 @@
     function createSetElement(setData) {
         const wrapper = document.createElement('div');
         wrapper.className = 'set-wrapper';
+        if (setData.stream) {
+            wrapper.classList.add('set-wrapper--live');
+        }
 
         const div = document.createElement('div');
         div.className = 'set';
@@ -496,7 +523,7 @@
     // Рендерит плашки "куда ведёт следующий бой" под финальными нодами
     // секции. Возвращает максимальную нижнюю границу в пикселях, чтобы
     // можно было расширить высоту секции.
-    function appendNextBracketPlates(roots, container) {
+    function appendNextBracketPlates(roots, container, columnLefts) {
         let maxBottom = 0;
 
         roots.forEach(root => {
@@ -507,7 +534,7 @@
             if (!targets.length) return;
 
             const plate = createNextBracketPlate(targets, BRACKET_ID);
-            const left = (root.x || 0) * COLUMN_STEP;
+            const left = columnLefts[root.x || 0] || 0;
             const top = ((root.y || 0) + 1) * (NODE_HEIGHT + NODE_GAP);
 
             plate.style.left = `${left}px`;
@@ -607,6 +634,74 @@
         return result;
     }
 
+    function getPlayerLastSet(playerData) {
+        const order = ['winners', 'losers', 'final'];
+        let last = null;
+
+        order.forEach(section => {
+            const sets = sortPathSets(
+                section,
+                playerData.sets.filter(setData => setData.section === section),
+            );
+            if (sets.length) last = sets[sets.length - 1];
+        });
+
+        return last;
+    }
+
+    function getPlayerNextBracketTarget(playerData) {
+        const last = getPlayerLastSet(playerData);
+        if (!last) return null;
+
+        const winnerId = getWinnerId(last);
+        if (!winnerId) return null;
+
+        const won = String(winnerId) === String(playerData.id);
+        const side = won ? 'winner' : 'loser';
+        const targets = last.nextBrackets || [];
+
+        return targets.find(target =>
+            target.side === side &&
+            target.phaseGroupId &&
+            Number(target.phaseGroupId) !== Number(BRACKET_ID),
+        ) || null;
+    }
+
+    function getPlayerPreviousBracket() {
+        const params = new URLSearchParams(window.location.search);
+        const id = params.get('from');
+        if (!id) return null;
+
+        return {
+            id,
+            name: params.get('fromName') || `Phase group ${id}`,
+        };
+    }
+
+    function createPathLinkButton(direction, label, onClick) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'player-path__link player-path__link--' + direction;
+        button.title = label;
+
+        const arrow = document.createElement('span');
+        arrow.className = 'player-path__link-arrow';
+        arrow.textContent = direction === 'previous' ? '←' : '→';
+
+        const text = document.createElement('span');
+        text.className = 'player-path__link-text';
+        text.textContent = label;
+
+        if (direction === 'previous') {
+            button.append(arrow, text);
+        } else {
+            button.append(text, arrow);
+        }
+
+        button.addEventListener('click', onClick);
+        return button;
+    }
+
     function createPathCard(setData, targetPlayerId) {
         const card = document.createElement('div');
         card.className = 'path-card';
@@ -656,17 +751,38 @@
             { key: 'final', title: PLAYER_SEARCH_LABELS.final },
         ];
 
-        let rendered = 0;
+        const groupData = groups
+            .map(group => ({
+                ...group,
+                sets: sortPathSets(
+                    group.key,
+                    playerData.sets.filter(setData => setData.section === group.key),
+                ),
+            }))
+            .filter(group => group.sets.length > 0);
 
-        groups.forEach(group => {
-            const sets = sortPathSets(
-                group.key,
-                playerData.sets.filter(setData => setData.section === group.key),
-            );
-            if (!sets.length) return;
+        if (!groupData.length) {
+            const empty = document.createElement('div');
+            empty.className = 'player-path__header';
+            empty.textContent = PLAYER_SEARCH_LABELS.notFound;
+            inner.appendChild(empty);
+            return;
+        }
 
-            rendered += sets.length;
+        const previousBracket = getPlayerPreviousBracket();
+        const nextTarget = getPlayerNextBracketTarget(playerData);
 
+        const addTrackItem = (track, element, arrowText = '→') => {
+            if (track.children.length > 0) {
+                const arrow = document.createElement('div');
+                arrow.className = 'path-arrow';
+                arrow.textContent = arrowText;
+                track.appendChild(arrow);
+            }
+            track.appendChild(element);
+        };
+
+        groupData.forEach((group, groupIndex) => {
             const row = document.createElement('div');
             row.className = 'player-path__row';
 
@@ -678,26 +794,55 @@
             const track = document.createElement('div');
             track.className = 'player-path__track';
 
-            sets.forEach((setData, index) => {
-                if (index > 0) {
-                    const arrow = document.createElement('div');
-                    arrow.className = 'path-arrow';
-                    arrow.textContent = '→';
-                    track.appendChild(arrow);
-                }
-                track.appendChild(createPathCard(setData, playerData.id));
+            // Переход с предыдущей сетки — перед самым первым боем игрока.
+            if (groupIndex === 0 && previousBracket) {
+                addTrackItem(track, createPathLinkButton(
+                    'previous',
+                    PLAYER_SEARCH_LABELS.previousBracket + ': ' +
+                        localizeRoundText(previousBracket.name),
+                    () => navigateToBracket(previousBracket.id, null, null),
+                ));
+            }
+
+            const hasPreviousLink =
+                groupIndex === 0 && !!previousBracket;
+
+            group.sets.forEach((setData, setIndex) => {
+                // Между «предыдущей сеткой» и первым боем стрелка направлена
+                // к предыдущей сетке (влево), между боями — вправо.
+                const arrowText =
+                    hasPreviousLink && setIndex === 0 ? '←' : '→';
+
+                addTrackItem(
+                    track,
+                    createPathCard(setData, playerData.id),
+                    arrowText,
+                );
             });
+
+            // Переход на следующую сетку — после самого последнего боя игрока.
+            if (groupIndex === groupData.length - 1 && nextTarget) {
+                const targetName = localizeRoundText(
+                    nextTarget.label ||
+                    nextTarget.phaseName ||
+                    nextTarget.displayIdentifier ||
+                    '',
+                ) || ('Phase group ' + nextTarget.phaseGroupId);
+
+                addTrackItem(track, createPathLinkButton(
+                    'next',
+                    PLAYER_SEARCH_LABELS.nextBracket + ': ' + targetName,
+                    () => navigateToBracket(
+                        nextTarget.phaseGroupId,
+                        BRACKET_ID,
+                        BRACKET_LABEL,
+                    ),
+                ));
+            }
 
             row.appendChild(track);
             inner.appendChild(row);
         });
-
-        if (!rendered) {
-            const empty = document.createElement('div');
-            empty.className = 'player-path__header';
-            empty.textContent = PLAYER_SEARCH_LABELS.notFound;
-            inner.appendChild(empty);
-        }
     }
 
     function setupPlayerSearch() {
@@ -892,8 +1037,37 @@
         });
     }
 
-    // xOffset — на сколько колонок сдвинуть заголовки внутри секции.
-    function renderRoundHeaders(headersContainerId, setsMap, xOffset = 0) {
+    // Ширина колонки увеличивается на LIVE_WIDTH, если в ней есть LIVE-матч.
+    // Это сохраняет прежний зазор между матчами в последующих этапах.
+    function computeColumnExtras(setsMap, maxDepth) {
+        const extras = new Array(Math.max(0, maxDepth) + 1).fill(0);
+
+        setsMap.forEach(setData => {
+            const x = Number(setData.x);
+            if (!Number.isFinite(x) || x < 0) return;
+            if (setData.stream) extras[x] = LIVE_WIDTH;
+        });
+
+        return extras;
+    }
+
+    function buildColumnLefts(extras) {
+        const lefts = new Array(extras.length);
+        let offset = 0;
+
+        for (let x = 0; x < extras.length; x++) {
+            lefts[x] = offset;
+            offset += COLUMN_STEP + (extras[x] || 0);
+        }
+
+        return lefts;
+    }
+
+    function computeSectionWidth(maxDepth, extras, lefts) {
+        return lefts[maxDepth] + NODE_WIDTH + (extras[maxDepth] || 0);
+    }
+
+    function renderRoundHeaders(headersContainerId, setsMap, columnLefts) {
         const container = document.getElementById(headersContainerId);
         if (!container) return;
         container.innerHTML = '';
@@ -919,7 +1093,7 @@
                 header.className = 'round-header';
                 header.textContent = localizeRoundText(round.fullRoundText);
                 header.title = header.textContent;
-                header.style.left = `${(round.x + xOffset) * COLUMN_STEP}px`;
+                header.style.left = `${columnLefts[round.x] || 0}px`;
                 container.appendChild(header);
             });
     }
@@ -930,7 +1104,7 @@
 
     // Рендерит секцию в контейнер. Позиционирует саму секцию
     // (position:absolute) по X/Y в координатах .bracket-content.
-    function renderSection(sectionName, containerId, headersContainerId, xOffset = 0, yOffset = 0) {
+    function renderSection(sectionName, containerId, headersContainerId, sectionLeft = 0, yOffset = 0) {
         const container = document.getElementById(containerId);
         if (!container) return null;
 
@@ -939,7 +1113,7 @@
         const { setsMap, roots } = buildTree(sectionName);
         if (setsMap.size === 0) {
             if (section) section.classList.add('hidden');
-            return { setsMap, roots, maxDepth: 0, xOffset, yOffset, width: 0, height: 0 };
+            return { setsMap, roots, maxDepth: 0, left: sectionLeft, yOffset, width: 0, height: 0 };
         }
 
         if (roots.length === 0) {
@@ -963,9 +1137,12 @@
         centerParents(roots);
         compressVertically(roots);
 
+        const columnExtras = computeColumnExtras(setsMap, maxDepth);
+        const columnLefts = buildColumnLefts(columnExtras);
+
         setsMap.forEach(setData => {
             const element = createSetElement(setData);
-            const left = (setData.x || 0) * COLUMN_STEP;   // внутри секции — от 0
+            const left = columnLefts[setData.x || 0] || 0;   // внутри секции — от 0
             const top  = (setData.y || 0) * (NODE_HEIGHT + NODE_GAP);
             element.style.left = `${left}px`;
             element.style.top  = `${top}px`;
@@ -979,9 +1156,9 @@
             }
         });
 
-        const plateBottom = appendNextBracketPlates(roots, container);
+        const plateBottom = appendNextBracketPlates(roots, container, columnLefts);
 
-        const width  = (maxDepth + 1) * COLUMN_STEP - LINK_WIDTH;
+        const width  = computeSectionWidth(maxDepth, columnExtras, columnLefts);
         const baseHeight = (maxY + 1) * (NODE_HEIGHT + NODE_GAP) - NODE_GAP;
         const height = Math.max(baseHeight, plateBottom);
 
@@ -990,17 +1167,17 @@
 
         // позиционируем саму секцию в координатах .bracket-content
         if (section) {
-            section.style.left = `${xOffset * COLUMN_STEP}px`;
+            section.style.left = `${sectionLeft}px`;
             section.style.top  = `${yOffset}px`;
         }
 
-        renderRoundHeaders(headersContainerId, setsMap, 0);  // внутри секции offset 0
-        return { setsMap, roots, maxDepth, xOffset, yOffset, width, height };
+        renderRoundHeaders(headersContainerId, setsMap, columnLefts);
+        return { setsMap, roots, maxDepth, left: sectionLeft, yOffset, width, height };
     }
 
     // final-секция рендерится отдельно: сдвиг по X = winnersColumns,
     // по Y — подгоняем так, чтобы roots[0].y совпал с winnersRootY.
-    function renderFinalSection(winnersRootY, xOffset, yOffset) {
+    function renderFinalSection(winnersRootY, sectionLeft, yOffset) {
         const container = document.getElementById('final-nodes');
         if (!container) return null;
 
@@ -1023,6 +1200,9 @@
         centerParents(roots);
         compressVertically(roots);
 
+        const columnExtras = computeColumnExtras(setsMap, maxDepth);
+        const columnLefts = buildColumnLefts(columnExtras);
+
         let rootY = 0;
         if (roots.length > 0 && typeof roots[0].y === 'number') rootY = roots[0].y;
 
@@ -1031,7 +1211,7 @@
         setsMap.forEach(setData => {
             const finalY = (setData.y || 0) + offsetY;
             const element = createSetElement(setData);
-            const left = (setData.x || 0) * COLUMN_STEP;
+            const left = columnLefts[setData.x || 0] || 0;
             element.style.left = `${left}px`;
             element.style.top  = `${finalY * (NODE_HEIGHT + NODE_GAP)}px`;
             container.appendChild(element);
@@ -1045,9 +1225,9 @@
             }
         });
 
-        const plateBottom = appendNextBracketPlates(roots, container);
+        const plateBottom = appendNextBracketPlates(roots, container, columnLefts);
 
-        const width  = (maxDepth + 1) * COLUMN_STEP - LINK_WIDTH;
+        const width  = computeSectionWidth(maxDepth, columnExtras, columnLefts);
         const baseHeight = (maxY + 1) * (NODE_HEIGHT + NODE_GAP) - NODE_GAP;
         const height = Math.max(baseHeight, plateBottom);
 
@@ -1055,12 +1235,12 @@
         container.style.height = `${height}px`;
 
         if (section) {
-            section.style.left = `${xOffset * COLUMN_STEP}px`;
+            section.style.left = `${sectionLeft}px`;
             section.style.top  = `${yOffset}px`;
         }
 
-        renderRoundHeaders('final-headers', setsMap, 0);
-        return { setsMap, roots, maxDepth, xOffset, yOffset, width, height };
+        renderRoundHeaders('final-headers', setsMap, columnLefts);
+        return { setsMap, roots, maxDepth, left: sectionLeft, yOffset, width, height };
     }
 
     function renderConnections() {
@@ -1084,6 +1264,26 @@
         svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
         svg.style.width  = `${width}px`;
         svg.style.height = `${height}px`;
+
+        // Максимальный правый край колонки с учётом LIVE-плашки.
+        // Нужен, чтобы соседние матчи, образующие следующий бой, строили
+        // общую вертикаль связи на одинаковом расстоянии.
+        const columnRightMap = new Map();
+        content.querySelectorAll('.set-wrapper').forEach(wrapper => {
+            const section = wrapper.closest('.bracket-section');
+            if (!section) return;
+
+            const rect = wrapper.getBoundingClientRect();
+            if (rect.width === 0 && rect.height === 0) return;
+
+            const key = section.id + '|' + (wrapper.style.left || '0px');
+            const right = (rect.right - contentRect.left) / scale;
+            const prev = columnRightMap.get(key);
+
+            if (prev === undefined || right > prev) {
+                columnRightMap.set(key, right);
+            }
+        });
 
         connections.forEach(conn => {
             const fromEl = document.getElementById(`set-${conn.fromSetID}`);
@@ -1118,7 +1318,14 @@
             const x2 = (toRect.left - contentRect.left) / scale;
             const y2 = (toRect.top + toRect.height / 2 - contentRect.top) / scale;
 
-            const midX = (x1 + x2) / 2;
+            const fromWrapper = fromEl.closest('.set-wrapper');
+            const columnKey = fromSectionId + '|' +
+                (fromWrapper?.style.left || '0px');
+            const columnRight = columnRightMap.get(columnKey) ?? x1;
+
+            // Вертикаль связи — на середине между правым краем колонки
+            // (с учётом LIVE) и левым краем следующего матча.
+            const midX = (columnRight + x2) / 2;
 
             const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
             path.classList.add('connection');
@@ -1190,39 +1397,25 @@
         clearLayout();
 
         readConfig();
-        TOTAL_COLUMNS = computeTotalColumns();
 
         const mode = getBracketMode();
-
-        const winnersColumns = computeSectionColumns('winners');
-        const finalColumns   = computeSectionColumns('final');
-        const losersColumns  = computeSectionColumns('losers');
-
-        // X-сдвиги (в колонках):
-        //   winners — 0
-        //   final   — сразу после winners
-        //   losers  — выравниваем по ПРАВОМУ краю с final,
-        //             а в режиме "losers" начинаем с 0
-        const winnersXOffset = 0;
-        const finalXOffset   = winnersColumns;
-        const losersXOffset  = mode === 'losers'
-            ? 0
-            : Math.max(0, (finalXOffset + finalColumns) - losersColumns);
 
         // Сначала рендерим winners, чтобы узнать высоту и root Y.
         const winnersResult = renderSection(
             'winners', 'winners-nodes', 'winners-headers',
-            winnersXOffset, 0
+            0, 0
         );
 
         const winnersHeight = winnersResult?.height ?? 0;
         const winnersRootY  = winnersResult?.roots?.[0]?.y ?? 0;
 
-        // Final: X — сразу после winners, Y — выравниваем по winnersRootY.
-        // Но секция final абсолютная, внутри неё offsetY уже применён
-        // к нодам, так что top секции = 0 (выравнивание ушло в ноды).
+        // Final: X — сразу после фактической ширины winners (с учётом LIVE),
+        // Y — выравниваем по winnersRootY.
         const finalYOffset = 0;
-        const finalResult = renderFinalSection(winnersRootY, finalXOffset, finalYOffset);
+        const finalLeft = winnersResult && winnersResult.width > 0
+            ? winnersResult.width + LINK_WIDTH
+            : 0;
+        const finalResult = renderFinalSection(winnersRootY, finalLeft, finalYOffset);
 
         // Losers: в режиме "losers" показываем их в начале (сверху),
         // в остальных режимах — под winners + отступ между рядами.
@@ -1231,8 +1424,30 @@
 
         const losersResult = renderSection(
             'losers', 'losers-nodes', 'losers-headers',
-            losersXOffset, losersYOffset
+            0, losersYOffset
         );
+
+        // Выравниваем losers по правому краю final (или зарезервированной
+        // финальной колонки, если final-сетов нет).
+        if (losersResult && mode !== 'losers') {
+            let rightAnchor = 0;
+
+            if (finalResult) {
+                rightAnchor = finalResult.left + finalResult.width;
+            } else if (winnersResult && winnersResult.width > 0) {
+                rightAnchor =
+                    winnersResult.width + LINK_WIDTH + NODE_WIDTH;
+            }
+
+            const losersLeft = Math.max(0, rightAnchor - losersResult.width);
+            const losersSection = document.getElementById('losers-section');
+
+            if (losersSection) {
+                losersSection.style.left = `${losersLeft}px`;
+            }
+
+            losersResult.left = losersLeft;
+        }
 
         // Общая ширина/высота .bracket-content — по видимым секциям.
         const content = document.getElementById('bracket-content');
@@ -1253,7 +1468,7 @@
             let totalHeight = 0;
 
             visible.forEach(res => {
-                totalWidth  = Math.max(totalWidth,  res.xOffset * COLUMN_STEP + res.width);
+                totalWidth  = Math.max(totalWidth,  res.left + res.width);
                 totalHeight = Math.max(totalHeight, res.yOffset + res.height);
             });
 
@@ -1321,7 +1536,11 @@
                     const nameEl = playerEl.querySelector('.player-name');
                     if (!nameEl) return;
 
-                    if (nameEl.textContent.trim() === nickname) {
+                    const fullName =
+                        playerEl.dataset.nickname ||
+                        nameEl.textContent.trim();
+
+                    if (fullName === nickname) {
                         playerEl.classList.add('highlighted');
                         const slot = playerEl.dataset.slot;
                         if (slot !== undefined) highlightedSlots.add(`${setId}:${slot}`);
@@ -1366,7 +1585,9 @@
             const nameEl = playerEl.querySelector('.player-name');
             if (!nameEl) return;
 
-            const nickname = nameEl.textContent.trim();
+            const nickname =
+                playerEl.dataset.nickname ||
+                nameEl.textContent.trim();
             if (!nickname || nickname === '—') return;
             if (nickname === currentNickname) return;
 

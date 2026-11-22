@@ -151,7 +151,16 @@ func (a *App) SaveWidgetsCfg(cfg config.WidgetsCfg) error {
 
 	a.mu.Lock()
 	a.WidgetsCfg = cfg
+	bracketRunning := a.bracketRunning
 	a.mu.Unlock()
+
+	// Если виджет сетки уже запущен, обновляем активную сетку/тему и флаги
+	// на сервере, чтобы короткая ссылка /b и внешние браузеры/OBS сразу
+	// подхватывали изменения без перезапуска виджета.
+	if bracketRunning && a.WidgetServer != nil {
+		a.WidgetServer.SetBracketState(cfg.Bracket)
+	}
+
 	return nil
 }
 
