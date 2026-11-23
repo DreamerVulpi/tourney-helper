@@ -123,6 +123,8 @@ func (s *Server) SetLanguage(language string) {
 	s.mu.Lock()
 	s.language = language
 	s.mu.Unlock()
+
+	s.electronicQueue.SetLanguage(language)
 }
 
 func (s *Server) Language() string {
@@ -344,6 +346,10 @@ func (s *Server) SetElectronicQueueActive(active bool) {
 
 func (s *Server) SetElectronicQueueState(state config.WidgetElectronicQueue) {
 	s.electronicQueue.SetState(state)
+}
+
+func (s *Server) UpdateElectronicQueueConfig(state config.WidgetElectronicQueue) {
+	s.electronicQueue.UpdateConfig(state)
 }
 
 func (s *Server) SetElectronicQueuePaused(paused bool) {

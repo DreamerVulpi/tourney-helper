@@ -1,0 +1,45 @@
+import { defaultScoreboardSide } from "./widgetDefaults.js";
+import { normalizePreviewResolution } from "./widgetPreview.js";
+import { DEFAULT_FORMAT_OFFSET, normalizeFormatOffset } from "./formatOffset.js";
+
+const clampScale = (value) => {
+  const numeric = parseFloat(value);
+  if (!Number.isFinite(numeric) || numeric <= 0) return 1;
+  return Math.max(0.5, Math.min(2, numeric));
+};
+
+const clampGap = (value) => {
+  const numeric = parseFloat(value);
+  if (!Number.isFinite(numeric)) return 480;
+  return Math.max(100, Math.min(900, numeric));
+};
+
+const clampSideWidth = (value) => {
+  const numeric = parseFloat(value);
+  if (!Number.isFinite(numeric)) return 460;
+  return Math.max(200, Math.min(1920, numeric));
+};
+
+export function buildScoreboardWidgetState(scoreboard, settings) {
+  const board = scoreboard || {};
+
+  return {
+    theme: board.theme || "default",
+    titleMatch: board.titleMatch ?? "CUSTOM NAME",
+    fontFamily: board.fontFamily ?? "",
+    mainFontSize: board.mainFontSize ?? 24,
+    hideLogos: board.hideLogos ?? false,
+    hideFlags: board.hideFlags ?? false,
+    scale: clampScale(board.scale ?? 1),
+    sideGap: clampGap(board.sideGap ?? 480),
+    sideWidth: clampSideWidth(board.sideWidth ?? 460),
+    plateMode: board.plateMode === "custom" ? "custom" : "builtin",
+    format: board.format ?? "FT2",
+    previewResolution: normalizePreviewResolution(board.previewResolution),
+    formatOffset: normalizeFormatOffset(
+      settings?.FormatOffset ?? settings?.formatOffset ?? DEFAULT_FORMAT_OFFSET,
+    ),
+    P1: board.P1 ?? defaultScoreboardSide("P1"),
+    P2: board.P2 ?? defaultScoreboardSide("P2"),
+  };
+}

@@ -28,6 +28,7 @@ import UpdateModal from "../components/modals/UpdateModal.jsx"
 import ProgressModal from "../components/modals/ProgressModal.jsx";
 import { useAuthorizedIntegrations } from "../hooks/App/useAuthorizedIntegrations.jsx";
 import { useScoreboardQueueSync } from "../hooks/App/useScoreboardQueueSync.jsx";
+import { useScoreboardWidgetSync } from "../hooks/App/useScoreboardWidgetSync.jsx";
 import { filterValidSelection, getAllBusyIds, getBusyUsage } from "../utils/integrations";
 import IntegrationItem from "../components/ui/IntegrationItem"
 
@@ -145,10 +146,10 @@ const HeaderPlate = ({
   const queueSyncEnabled = Boolean(widgets?.scoreboard?.syncWithQueue);
 
   useScoreboardQueueSync({
-    activeTab,
     enabled: queueSyncEnabled,
     updateConfig,
   });
+  useScoreboardWidgetSync();
 
   const TAB_CLIENT_CONFIG = useMemo(() => ({
     notifications: [

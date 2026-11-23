@@ -84,6 +84,7 @@ const emptyEntry = {
   status: "waiting",
   result1: "0",
   result2: "0",
+  broadcast: false,
   trialFlags: Array(5).fill(0),
 };
 
@@ -195,6 +196,7 @@ const ElectronicQueueEntryModal = ({
       status: normalizeStatus(entry?.status),
       result1: String(entry?.result1 ?? "").trim() || "0",
       result2: String(entry?.result2 ?? "").trim() || "0",
+      broadcast: Boolean(entry?.broadcast),
       trialFlags: Array.from({ length: 5 }, (_, index) => {
         const value = Number(entry?.trialFlags?.[index]) || 0;
         return value === 1 || value === -1 ? value : 0;

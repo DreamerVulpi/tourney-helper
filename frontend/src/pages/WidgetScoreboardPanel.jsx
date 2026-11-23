@@ -482,12 +482,13 @@ const WidgetScoreboardPlate = ({
 
     // Смена сторон (Swap)
   const handleSwitchSides = useCallback(() => {
-    // Меняем стороны местами целиком
+    const swapSidesSeq = Number(scoreboard?.swapSidesSeq) || 0;
     patchScoreboard(updateConfig, {
       P1: { ...p2 },
       P2: { ...p1 },
+      swapSidesSeq: swapSidesSeq + 1,
     });
-  }, [updateConfig, p1, p2]);
+  }, [updateConfig, p1, p2, scoreboard]);
 
   // Сброс счета (Reset)
   const handleResetScore = useCallback(() => {
@@ -820,26 +821,14 @@ const WidgetScoreboardPlate = ({
     sendState();
     iframe.addEventListener("load", sendState);
 
-    const syncTimer = setTimeout(() => {
-      fetch(`${widgetBaseUrl}/state`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(scoreboardState),
-      }).catch((err) => {
-        console.warn("[scoreboard] state sync failed:", err);
-      });
-    }, 150);
-
     return () => {
       iframe.removeEventListener("load", sendState);
-      clearTimeout(syncTimer);
     };
   }, [
     isWidgetScoreboardRunning,
     iframeRef_WidgetScoreboard,
     scoreboardState,
     iframeState,
-    widgetBaseUrl,
   ]);
 
   const isStartDisabled = isProcessing || isWidgetScoreboardRunning;

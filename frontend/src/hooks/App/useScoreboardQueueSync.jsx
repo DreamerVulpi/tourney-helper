@@ -135,6 +135,65 @@ const buildLobbyCurrentWithWins = (current, points1, points2, format) => {
   };
 };
 
+const swapLobbyBoutSides = (bout) => ({
+  rounds1: Array.isArray(bout?.rounds2) ? [...bout.rounds2] : [],
+  rounds2: Array.isArray(bout?.rounds1) ? [...bout.rounds1] : [],
+  winner:
+    Number(bout?.winner) === 1
+      ? 2
+      : Number(bout?.winner) === 2
+        ? 1
+        : 0,
+});
+
+const swapLobbyCurrentSides = (current, points1, points2, format) => {
+  const swapped = {
+    ...current,
+    format,
+    player1: current?.player2 ?? null,
+    player2: current?.player1 ?? null,
+    rounds1: Array.isArray(current?.rounds2) ? [...current.rounds2] : [],
+    rounds2: Array.isArray(current?.rounds1) ? [...current.rounds1] : [],
+    bouts: Array.isArray(current?.bouts)
+      ? current.bouts.map(swapLobbyBoutSides)
+      : [],
+    boutWins1: Math.max(0, Number(current?.boutWins2) || 0),
+    boutWins2: Math.max(0, Number(current?.boutWins1) || 0),
+    result1: String(current?.result2 ?? "").trim() || "0",
+    result2: String(current?.result1 ?? "").trim() || "0",
+  };
+
+  if (
+    swapped.boutWins1 !== points1 ||
+    swapped.boutWins2 !== points2
+  ) {
+    return buildLobbyCurrentWithWins(swapped, points1, points2, format);
+  }
+
+  return swapped;
+};
+
+const writeSwap = async (source, points1, points2, format) => {
+  if (source.kind === "lobby") {
+    await UpdateElectronicQueueLobbyCurrent(
+      swapLobbyCurrentSides(source.current, points1, points2, format),
+    );
+    return;
+  }
+
+  const entry = source.entry;
+  await EditElectronicQueueEntry(source.mode, {
+    ...entry,
+    format,
+    teamTag1: entry.teamTag2,
+    participantName1: entry.participantName2,
+    teamTag2: entry.teamTag1,
+    participantName2: entry.participantName1,
+    result1: String(points1),
+    result2: String(points2),
+  });
+};
+
 const writePoints = async (
   source,
   points1,
@@ -166,22 +225,21 @@ const writePoints = async (
 };
 
 export function useScoreboardQueueSync({
-  activeTab,
   enabled,
   updateConfig,
 }) {
   const eqMode = useAppStore(
     (s) => s.widgets?.electronicQueue?.mode || "online",
   );
+  const activeScoreboardSlot = useAppStore(
+    (s) => s.widgets?.activeScoreboardSlot ?? 0,
+  );
   const lastQueueRef = useRef(null);
   const initializedRef = useRef(false);
+  const lastSwapSeqRef = useRef(0);
 
   useEffect(() => {
-    if (
-      activeTab !== "widgetScoreboard" ||
-      !enabled ||
-      eqMode === "trial"
-    ) {
+    if (!enabled || eqMode === "trial") {
       return;
     }
 
@@ -190,6 +248,8 @@ export function useScoreboardQueueSync({
 
     lastQueueRef.current = null;
     initializedRef.current = false;
+    lastSwapSeqRef.current =
+      Number(useAppStore.getState().widgets?.scoreboard?.swapSidesSeq) || 0;
 
     const sync = async () => {
       if (busy) return;
@@ -211,6 +271,26 @@ export function useScoreboardQueueSync({
         const current2 = sidePoints(scoreboard?.P2);
         const currentFormat = String(scoreboard?.format ?? "").trim();
         const previous = lastQueueRef.current;
+        const swapSeq = Number(scoreboard?.swapSidesSeq) || 0;
+        const swapDelta = swapSeq - lastSwapSeqRef.current;
+
+        if (swapDelta > 0) {
+          if (swapDelta % 2 === 1) {
+            await writeSwap(source, current1, current2, currentFormat);
+            if (cancelled) return;
+
+            lastSwapSeqRef.current = swapSeq;
+            lastQueueRef.current = {
+              format: currentFormat,
+              P1: { ...target.P2, points: current1 },
+              P2: { ...target.P1, points: current2 },
+            };
+            initializedRef.current = true;
+            return;
+          }
+
+          lastSwapSeqRef.current = swapSeq;
+        }
 
         if (!initializedRef.current || !previous) {
           initializedRef.current = true;
@@ -284,7 +364,7 @@ export function useScoreboardQueueSync({
       cancelled = true;
       clearInterval(timer);
     };
-  }, [activeTab, enabled, eqMode, updateConfig]);
+  }, [enabled, eqMode, activeScoreboardSlot, updateConfig]);
 }
 
 export default useScoreboardQueueSync;

@@ -168,6 +168,12 @@ func (a *App) SaveWidgetsCfg(cfg config.WidgetsCfg) error {
 	a.mu.Lock()
 	a.WidgetsCfg = cfg
 	bracketRunning := a.bracketRunning
+	scoreboardRunning := a.scoreboardRunning
+	electronicQueueRunning := a.electronicQueueRunning
+	formatOffset := config.DefaultFormatOffset
+	if a.SettingsCfg.FormatOffset != nil {
+		formatOffset = *a.SettingsCfg.FormatOffset
+	}
 	a.mu.Unlock()
 
 	// Если виджет сетки уже запущен, обновляем активную сетку/тему и флаги
@@ -175,6 +181,16 @@ func (a *App) SaveWidgetsCfg(cfg config.WidgetsCfg) error {
 	// подхватывали изменения без перезапуска виджета.
 	if bracketRunning && a.WidgetServer != nil {
 		a.WidgetServer.SetBracketState(cfg.Bracket)
+	}
+
+	if scoreboardRunning && a.WidgetServer != nil {
+		state := cfg.Scoreboard
+		state.FormatOffset = formatOffset
+		a.WidgetServer.SetScoreboardState(state)
+	}
+
+	if electronicQueueRunning && a.WidgetServer != nil {
+		a.WidgetServer.UpdateElectronicQueueConfig(cfg.ElectronicQueue)
 	}
 
 	return nil

@@ -125,6 +125,38 @@ func (h *ElectronicQueueHandler) GetState() entity.ElectronicQueueState {
 	return h.state
 }
 
+// UpdateConfig applies config-backed fields without resetting runtime-only
+// fields such as pause, language, trial-ranked mode, alerts or the current
+// table scale selection.
+func (h *ElectronicQueueHandler) UpdateConfig(state config.WidgetElectronicQueue) {
+	h.stateMu.Lock()
+	defer h.stateMu.Unlock()
+
+	next := h.state
+	next.Theme = state.Theme
+	next.Mode = state.Mode
+	next.OnlineScale = state.OnlineScale
+	next.OfflineScale = state.OfflineScale
+	next.LobbyScale = state.LobbyScale
+	next.Scale = 0
+	next.TrialPointValue = state.TrialPointValue
+	next.TrialFailPenalty = state.TrialFailPenalty
+	next.TrialWinStreakBonus = state.TrialWinStreakBonus
+	next.LobbyPointValue = state.LobbyPointValue
+	next.LobbyWinStreakBonus = state.LobbyWinStreakBonus
+	next.LobbyRoundPointValue = state.LobbyRoundPointValue
+	next.LobbyWinStreakLimit = state.LobbyWinStreakLimit
+	next.LobbyRoundCells = state.LobbyRoundCells
+	next.Muted = state.Muted
+	h.state = normalizeElectronicQueueState(next)
+}
+
+func (h *ElectronicQueueHandler) SetLanguage(lang string) {
+	h.stateMu.Lock()
+	h.state.Lang = strings.ToUpper(strings.TrimSpace(lang))
+	h.stateMu.Unlock()
+}
+
 func (h *ElectronicQueueHandler) Available() bool {
 	h.stateMu.RLock()
 	defer h.stateMu.RUnlock()
