@@ -1733,7 +1733,11 @@ const WidgetElectronicQueue = ({
       if (!entry?.id || entry.status === status) return;
 
       const previous = entry;
-      const updated = { ...entry, status };
+      const updated = {
+        ...entry,
+        status,
+        ...(status === "done" ? { broadcast: false } : {}),
+      };
       setEntries((prev) =>
         prev.map((item) => (item.id === entry.id ? updated : item)),
       );

@@ -8,6 +8,7 @@ export const HOTKEY_DEFAULTS = {
   scaleUp: "Ctrl+Up",
   scaleDown: "Ctrl+Down",
   toggleTheme: "Ctrl+T",
+  nextLanguage: "Ctrl+Shift+L",
   toggleLogsWindow: "Ctrl+L",
   cycleTournamentClient: "Ctrl+Shift+1",
   cycleDeliveryClient: "Ctrl+Shift+2",
@@ -48,6 +49,8 @@ export const HOTKEY_DEFAULTS = {
   queueToggleSound: "Alt+M",
   queueSummarize: "Alt+T",
 };
+
+export const REPEATABLE_HOTKEY_ACTIONS = new Set(["scaleUp", "scaleDown"]);
 
 const MODIFIER_ORDER = ["Ctrl", "Alt", "Shift", "Meta"];
 

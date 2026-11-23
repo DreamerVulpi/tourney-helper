@@ -453,6 +453,7 @@ var Ru = Ui{
 		HotkeyScaleUp:                   "Увеличить масштабирование",
 		HotkeyScaleDown:                 "Уменьшить масштабирование",
 		HotkeyToggleTheme:               "Сменить тему",
+		HotkeyNextLanguage:              "Смена языка",
 		HotkeyToggleLogsWindow:          "Скрыть окно с логами",
 		HotkeyCycleTournamentClient:     "Сменить OAuth клиент турнирной платформы",
 		HotkeyCycleDeliveryClient:       "Сменить OAuth клиент метода отправки",
@@ -809,7 +810,7 @@ var Ru = Ui{
 		Participants: "Участники",
 		Participant:  "Участник",
 		Status:       "Статус",
-		Results:      "Результаты",
+		Results:      "Итоги",
 		DQ:           "ТП",
 		Options:      "Опции",
 

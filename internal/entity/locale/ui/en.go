@@ -967,6 +967,7 @@ Switch between slots to change the appearance and data without reconfiguring eve
 		HotkeyScaleUp:                   "Increase scale",
 		HotkeyScaleDown:                 "Decrease scale",
 		HotkeyToggleTheme:               "Toggle theme",
+		HotkeyNextLanguage:              "Switch language",
 		HotkeyToggleLogsWindow:          "Hide logs window",
 		HotkeyCycleTournamentClient:     "Switch tournament OAuth client",
 		HotkeyCycleDeliveryClient:       "Switch delivery OAuth client",

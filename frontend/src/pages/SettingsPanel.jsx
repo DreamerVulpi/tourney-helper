@@ -377,6 +377,7 @@ const SettingsPanel = ({ locale, updateConfig }) => {
       actions: [
         { id: "sidePanelToggle", label: locale.HotkeyToggleSidePanel },
         { id: "toggleTheme", label: locale.HotkeyToggleTheme },
+        { id: "nextLanguage", label: locale.HotkeyNextLanguage },
         {
           id: "toggleLogsWindow",
           label: locale.HotkeyToggleLogsWindow,

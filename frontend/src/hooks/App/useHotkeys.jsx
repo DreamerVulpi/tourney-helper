@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useAppStore } from "../../store/useAppStore";
 import {
+  REPEATABLE_HOTKEY_ACTIONS,
   comboFromEvent,
   normalizeHotkey,
   resolveHotkeys,
@@ -51,7 +52,7 @@ export function useHotkeysEngine() {
     const bindings = resolveHotkeys(storedHotkeys);
 
     const handleKeyDown = (event) => {
-      if (event.repeat || isTypingTarget(event.target)) return;
+      if (isTypingTarget(event.target)) return;
 
       const combo = comboFromEvent(event);
       if (!combo) return;
@@ -61,6 +62,10 @@ export function useHotkeysEngine() {
 
         const handler = handlers.get(actionId);
         if (!handler) continue;
+
+        if (event.repeat && !REPEATABLE_HOTKEY_ACTIONS.has(actionId)) {
+          return;
+        }
 
         event.preventDefault();
         event.stopPropagation();

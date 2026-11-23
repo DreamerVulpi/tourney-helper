@@ -331,6 +331,9 @@ func (db *Database) AddElectronicQueueEntry(ctx context.Context, mode string, en
 		return entityWidgets.ElectronicQueueEntry{}, fmt.Errorf("electronic queue is not available in this mode")
 	}
 	entry = normalizeElectronicQueueEntryForMode(entry, mode)
+	if entry.Status == entityWidgets.ElectronicQueueStatusDone {
+		entry.Broadcast = false
+	}
 
 	participants, err := encodeParticipants(
 		entry.TeamTag1,
@@ -402,6 +405,9 @@ func (db *Database) EditElectronicQueueEntry(ctx context.Context, mode string, e
 		return fmt.Errorf("electronic queue is not available in this mode")
 	}
 	entry = normalizeElectronicQueueEntryForMode(entry, mode)
+	if entry.Status == entityWidgets.ElectronicQueueStatusDone {
+		entry.Broadcast = false
+	}
 	table := electronicQueueTableName(mode)
 
 	participants, err := encodeParticipants(

@@ -52,6 +52,7 @@ const HeaderPlate = ({
   const theme        = useAppStore((s) => s.theme);
   const setTheme     = useAppStore((s) => s.setTheme);
   const lang         = useAppStore((s) => s.lang);
+  const setLang      = useAppStore((s) => s.setLang);
   const activeTab    = useAppStore((s) => s.activeTab);
   const activeModal  = useAppStore((s) => s.activeModal);
   const setActiveModal = useAppStore((s) => s.setActiveModal);
@@ -74,6 +75,12 @@ const HeaderPlate = ({
   const changeTheme = createThemeChanger(theme, setTheme, updateConfig);
 
   useHotkeyAction("toggleTheme", changeTheme);
+
+  useHotkeyAction("nextLanguage", () => {
+    const next = String(lang).toUpperCase() === "RU" ? "EN" : "RU";
+    setLang(next);
+    updateConfig("settings", { Language: next });
+  });
 
   useHotkeyAction("openHelp", () => {
     setActiveModal("help");

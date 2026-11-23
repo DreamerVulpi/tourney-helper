@@ -102,6 +102,7 @@ func NewDefaultSettings() SettingsApplicationCfg {
 			"scaleUp":                   "Ctrl+Up",
 			"scaleDown":                 "Ctrl+Down",
 			"toggleTheme":               "Ctrl+T",
+			"nextLanguage":              "Ctrl+Shift+L",
 			"toggleLogsWindow":          "Ctrl+L",
 			"cycleTournamentClient":     "Ctrl+Shift+1",
 			"cycleDeliveryClient":       "Ctrl+Shift+2",
