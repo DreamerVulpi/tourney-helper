@@ -531,6 +531,8 @@ const WidgetElectronicQueue = ({
     (s) => s.setStatusWidgetElectronicQueue,
   );
   const widgets = useAppStore((s) => s.widgets);
+  const activeTab = useAppStore((s) => s.activeTab);
+  const isHotkeyPageActive = activeTab === "widgetElectronicQueue";
   const themeClasses = useThemeClasses(getThemeClasses);
 
   const electronicQueue = widgets?.electronicQueue ?? {};
@@ -2843,12 +2845,12 @@ const WidgetElectronicQueue = ({
   useHotkeyAction("pageStart", () => {
     if (isStartDisabled) return;
     handleToggle();
-  });
+  }, isHotkeyPageActive);
 
   useHotkeyAction("pageStop", () => {
     if (!isWidgetElectronicQueueRunning || isStopDisabled) return;
     handleToggle();
-  });
+  }, isHotkeyPageActive);
 
   useHotkeyAction("widgetNextTheme", () => {
     if (themeOptions.length === 0) return;
@@ -2857,26 +2859,26 @@ const WidgetElectronicQueue = ({
     );
     const next = themeOptions[(currentIndex + 1) % themeOptions.length];
     if (next) handleThemeChange(next.value);
-  });
+  }, isHotkeyPageActive);
 
   useHotkeyAction("pagePause", () => {
     if (!isWidgetElectronicQueueRunning) return;
     setPaused((prev) => !prev);
-  });
+  }, isHotkeyPageActive);
 
   useHotkeyAction("nextMode", () => {
     const modes = ["online", "offline", "lobby", "matchmaking", "trial"];
     const currentIndex = modes.indexOf(mode);
     handleModeChange(modes[(currentIndex + 1) % modes.length]);
-  });
+  }, isHotkeyPageActive);
 
   useHotkeyAction("scaleUp", () => {
     handleTableScaleChange(clampTableScale(tableScale + 5));
-  });
+  }, isHotkeyPageActive);
 
   useHotkeyAction("scaleDown", () => {
     handleTableScaleChange(clampTableScale(tableScale - 5));
-  });
+  }, isHotkeyPageActive);
 
   useHotkeyAction("queueToggleSound", () => {
     updateConfig("widgets", {

@@ -156,7 +156,7 @@ export function DropdownList({
               rounded-xl
               border
               shadow-xl
-              ${themeClasses.field}
+              ${themeClasses.listMenu || themeClasses.solidField || themeClasses.field}
             `}
           >
             {filteredItems.map((item) => (

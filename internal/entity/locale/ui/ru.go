@@ -469,6 +469,8 @@ var Ru = Ui{
 		HotkeyP1ScoreDown:               "P1: -счёт",
 		HotkeyP2ScoreUp:                 "P2: +счёт",
 		HotkeyP2ScoreDown:               "P2: -счёт",
+		HotkeyP1AddPlayerFromDb:         "P1: добавить игрока из базы данных",
+		HotkeyP2AddPlayerFromDb:         "P2: добавить игрока из базы данных",
 		HotkeyP1ShowReset:               "P1: лого ресета",
 		HotkeyP1ShowFlag:                "P1: флаг",
 		HotkeyP1ShowLogo:                "P1: логотип",
@@ -671,8 +673,12 @@ var Ru = Ui{
 		LogoPathPlaceholder: "Путь к логотипу",
 		AddLogoButton:       "Добавить логотип",
 
-		PlateModeLabel:            "Плашки",
-		BuiltInMode:               "Встроенные",
+		PlateModeLabel: "Режим плашек",
+		PlateModeHint: HelpQA{
+			Question: "Режим плашек",
+			Answer:   "Определяет вид плашек виджета. «Тема» — оформление согласно выбранной теме, «Свои» — изображения, загруженные пользователем.",
+		},
+		BuiltInMode:               "Тема",
 		CustomMode:                "Свои",
 		PlankLabel:                "Плашка",
 		PlankPlaceholder:          "Плашка",

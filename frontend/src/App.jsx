@@ -279,7 +279,11 @@ const App = () => {
                     locale={locale.DatabasePanel}
                   />
                 )}
-                {activeTab === "widgetBracket" && (
+                <div
+                  className={
+                    activeTab === "widgetBracket" ? "contents" : "hidden"
+                  }
+                >
                   <WidgetBracketPanel
                     locale={locale.WidgetBracketPanel}
                     updateConfig={updateConfig}
@@ -294,7 +298,7 @@ const App = () => {
                     urlValidation={urlValidationWidgetBracket}
                     setURLValidation={setURLValidationWidgetBracket}
                   />
-                )}
+                </div>
 
                 {activeTab === "integrations" && (
                   <IntegrationsPanel
@@ -317,9 +321,14 @@ const App = () => {
                 )}
 
                 
-                {activeTab === "widgetScoreboard" && (
+                <div
+                  className={
+                    activeTab === "widgetScoreboard" ? "contents" : "hidden"
+                  }
+                >
                   <WidgetScoreboardPanel
                     locale={locale.WidgetScoreboardPanel}
+                    pickerLocale={locale.WidgetElectronicQueuePanel}
                     updateConfig={updateConfig}
                     selectWidgetSlot={selectWidgetSlot}
                     renameWidgetSlot={renameWidgetSlot}
@@ -330,9 +339,15 @@ const App = () => {
                     setIsWidgetScoreboardRunning={setIsWidgetScoreboardRunning}
                     iframeRef_WidgetScoreboard={iframeRef_WidgetScoreboard}
                   />
-                )}
+                </div>
 
-                {activeTab === "widgetElectronicQueue" && (
+                <div
+                  className={
+                    activeTab === "widgetElectronicQueue"
+                      ? "contents"
+                      : "hidden"
+                  }
+                >
                   <WidgetElectronicQueue
                     locale={locale.WidgetElectronicQueuePanel}
                     updateConfig={updateConfig}
@@ -341,7 +356,7 @@ const App = () => {
                     isWidgetElectronicQueueRunning={isWidgetElectronicQueueRunning}
                     setIsWidgetElectronicQueueRunning={setIsWidgetElectronicQueueRunning}
                   />
-                )}
+                </div>
               </main>
 
               {!hideLogsWindow && (

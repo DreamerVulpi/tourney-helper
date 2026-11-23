@@ -33,6 +33,8 @@ export const HOTKEY_DEFAULTS = {
   p1ScoreDown: "Alt+2",
   p2ScoreUp: "Alt+3",
   p2ScoreDown: "Alt+4",
+  p1AddPlayerFromDb: "Ctrl+Alt+1",
+  p2AddPlayerFromDb: "Ctrl+Alt+2",
   p1ShowReset: "Alt+Q",
   p1ShowFlag: "Alt+W",
   p1ShowLogo: "Alt+E",

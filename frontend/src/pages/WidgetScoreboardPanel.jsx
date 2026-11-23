@@ -52,6 +52,7 @@ import AddLogoModal from "../components/modals/AddLogoModal.jsx";
 import AddPlankModal from "../components/modals/AddPlankModal.jsx";
 import AddIconModal from "../components/modals/AddIconModal.jsx";
 import ImageCropModal from "../components/modals/ImageCropModal.jsx";
+import ElectronicQueueParticipantPickerModal from "../components/modals/ElectronicQueueParticipantPickerModal.jsx";
 import { ResetIconPicker, ResetIconPreview } from "../components/ui/ResetIconPicker.jsx";
 import { ToggleSwitch } from "../components/ui/ToggleSwitch.jsx";
 import ConfirmModal from "../components/modals/ConfirmModal.jsx";
@@ -134,6 +135,7 @@ const patchScoreboard = (updateConfig, patch) =>
 
 const WidgetScoreboardPlate = ({
   locale,
+  pickerLocale,
   updateConfig,
   selectWidgetSlot,
   renameWidgetSlot,
@@ -153,6 +155,8 @@ const WidgetScoreboardPlate = ({
   const themeClasses = useThemeClasses(getThemeClasses);
   const widgets = useAppStore((s) => s.widgets);
   const settings = useAppStore((s) => s.settings);
+  const activeTab = useAppStore((s) => s.activeTab);
+  const isHotkeyPageActive = activeTab === "widgetScoreboard";
   const scoreboard = widgets?.scoreboard;
   const formatOffset = normalizeFormatOffset(
     settings?.FormatOffset ?? settings?.formatOffset ?? DEFAULT_FORMAT_OFFSET,
@@ -265,6 +269,7 @@ const WidgetScoreboardPlate = ({
   const [plankEdit, setPlankEdit] = useState({ open: false, name: null, dataUrl: "" });
   const [slotRename, setSlotRename] = useState({ open: false, index: null });
   const [slotReset, setSlotReset] = useState({ open: false, index: null });
+  const [playerPicker, setPlayerPicker] = useState({ open: false, side: null });
 
   useEffect(() => {
     const el = previewContainerRef.current;
@@ -508,6 +513,22 @@ const WidgetScoreboardPlate = ({
       });
     },
     [updateConfig, scoreboard],
+  );
+
+  const handlePlayerPicked = useCallback(
+    (player) => {
+      const name = String(
+        player?.gameNickname ||
+          player?.nickname ||
+          player?.messengerLogin ||
+          "",
+      ).trim();
+      if (!name || !playerPicker.side) return;
+
+      updateSide(playerPicker.side, { name });
+      setPlayerPicker({ open: false, side: null });
+    },
+    [playerPicker.side, updateSide],
   );
 
   // Переключение видимости (Глазик)
@@ -838,12 +859,12 @@ const WidgetScoreboardPlate = ({
   useHotkeyAction("pageStart", () => {
     if (isStartDisabled) return;
     handleWidgetScoreboardToggle();
-  });
+  }, isHotkeyPageActive);
 
   useHotkeyAction("pageStop", () => {
     if (!isWidgetScoreboardRunning || isStopDisabled) return;
     handleWidgetScoreboardToggle();
-  });
+  }, isHotkeyPageActive);
 
   useHotkeyAction("widgetNextTheme", () => {
     if (plateMode === "custom") return;
@@ -853,32 +874,39 @@ const WidgetScoreboardPlate = ({
     );
     const next = themeOptions[(currentIndex + 1) % themeOptions.length];
     if (next) handleThemeChange(next.value);
-  });
+  }, isHotkeyPageActive);
 
   useHotkeyAction("widgetNextSlot", () => {
     const slotCount = scoreboardSlotItems.length || 5;
     const next = (Number(activeScoreboardSlot) + 1) % slotCount;
     selectWidgetSlot?.("scoreboard", next);
-  });
+  }, isHotkeyPageActive);
 
   useHotkeyAction("nextMode", () => {
     const modes = ["builtin", "custom"];
     const currentIndex = modes.indexOf(plateMode);
     handlePlateModeChange(modes[(currentIndex + 1) % modes.length]);
-  });
+  }, isHotkeyPageActive);
 
   useHotkeyAction("scaleUp", () => {
     handleScaleChange(clampScale(readyScale + 0.05));
-  });
+  }, isHotkeyPageActive);
 
   useHotkeyAction("scaleDown", () => {
     handleScaleChange(clampScale(readyScale - 0.05));
-  });
+  }, isHotkeyPageActive);
 
   useHotkeyAction("p1ScoreUp", () => handleScoreChange("P1", 1));
   useHotkeyAction("p1ScoreDown", () => handleScoreChange("P1", -1));
   useHotkeyAction("p2ScoreUp", () => handleScoreChange("P2", 1));
   useHotkeyAction("p2ScoreDown", () => handleScoreChange("P2", -1));
+
+  useHotkeyAction("p1AddPlayerFromDb", () =>
+    setPlayerPicker({ open: true, side: "P1" }),
+  );
+  useHotkeyAction("p2AddPlayerFromDb", () =>
+    setPlayerPicker({ open: true, side: "P2" }),
+  );
 
   useHotkeyAction("p1ShowReset", () =>
     handleToggleVisibility("P1", "showReset"),
@@ -972,23 +1000,35 @@ const WidgetScoreboardPlate = ({
   // Блок с именем
   const nameField = (
     <div key="name" className={`flex-1 min-w-0 ${isP2 ? "pl-4" : "pr-4"}`}>
-      <Field
-        icon={User}
-        variant="input"
-        label={
-          <>
-            {side}
-            <HelpHint
-              hint={locale.PlayerNameHint}
-              themeClasses={themeClasses}
-            />
-          </>
-        }
-        value={data.name}
-        onChange={(val) => updateSide(side, { name: val })}
-        themeClasses={themeClasses}
-        placeholder={locale.PlayerNamePlaceholder}
-      />
+      <div className="relative min-w-0">
+        <Field
+          icon={User}
+          variant="input"
+          inputClassName="pr-9"
+          label={
+            <>
+              {side}
+              <HelpHint
+                hint={locale.PlayerNameHint}
+                themeClasses={themeClasses}
+              />
+            </>
+          }
+          value={data.name}
+          onChange={(val) => updateSide(side, { name: val })}
+          themeClasses={themeClasses}
+          placeholder={locale.PlayerNamePlaceholder}
+        />
+        <button
+          type="button"
+          onClick={() => setPlayerPicker({ open: true, side })}
+          title={pickerLocale?.PickParticipantButton}
+          aria-label={pickerLocale?.PickParticipantButton}
+          className="absolute right-1 bottom-[0.3rem] z-10 flex h-6 w-6 items-center justify-center rounded-md border border-blue-500/30 bg-blue-600/10 text-blue-500 transition-colors hover:bg-blue-600 hover:text-white"
+        >
+          <Plus size={12} />
+        </button>
+      </div>
     </div>
   );
 
@@ -1694,29 +1734,6 @@ const WidgetScoreboardPlate = ({
                   />
                 </div>
 
-                <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 w-72 translate-y-[8px]">
-                  <ToggleSwitch
-                    label={locale.PlateModeLabel}
-                    value={plateMode}
-                    options={[
-                      {
-                        value: "builtin",
-                        label: locale.BuiltInMode,
-                        icon: Layers,
-                      },
-                      {
-                        value: "custom",
-                        label: locale.CustomMode,
-                        icon: ImageIcon,
-                      },
-                    ]}
-                    color="amber"
-                    compact
-                    solid
-                    themeClasses={themeClasses}
-                    onChange={handlePlateModeChange}
-                  />
-                </div>
               </>
             )}
 
@@ -1738,78 +1755,106 @@ const WidgetScoreboardPlate = ({
             {renderSideControls("P1", activeTabP1, setActiveTabP1)}
 
             {/* Центр (Настройки матча) */}
-            <div className="flex flex-col gap-2 items-center w-[17rem]">
-              {/* Слот виджета */}
-              <div className="w-full">
-                <Field
-                  variant="multiselect"
-                  single
-                  label={
-                    <>
-                      {locale.SlotLabel}
-                      <HotkeyHint
-                        actionId="widgetNextSlot"
-                        hint={locale.SlotHint}
-                        themeClasses={themeClasses}
-                      />
-                    </>
-                  }
-                  icon={Boxes}
-                  value={[String(activeScoreboardSlot)]}
-                  onChange={(values) =>
-                    selectWidgetSlot?.(
-                      "scoreboard",
-                      Number(values?.[0] ?? 0),
-                    )
-                  }
-                  items={scoreboardSlotItems}
-                  locale={locale}
-                  themeClasses={themeClasses}
-                  height="1.9rem"
-                  maxVisible={5}
-                  renderItem={(item) => (
-                    <span className="flex items-center gap-2 min-w-0 flex-1">
-                      <span className="truncate flex-1 min-w-0">
-                        {item.label}
+            <div className="flex flex-col gap-2 items-center w-[18rem]">
+              {/* Слот + формат */}
+              <div className="w-full flex flex-row gap-1 items-start">
+                <div className="flex-1 min-w-0">
+                  <Field
+                    variant="multiselect"
+                    single
+                    label={
+                      <>
+                        {locale.SlotLabel}
+                        <HotkeyHint
+                          actionId="widgetNextSlot"
+                          hint={locale.SlotHint}
+                          themeClasses={themeClasses}
+                        />
+                      </>
+                    }
+                    icon={Boxes}
+                    value={[String(activeScoreboardSlot)]}
+                    onChange={(values) =>
+                      selectWidgetSlot?.(
+                        "scoreboard",
+                        Number(values?.[0] ?? 0),
+                      )
+                    }
+                    items={scoreboardSlotItems}
+                    locale={locale}
+                    themeClasses={themeClasses}
+                    height="1.9rem"
+                    maxVisible={5}
+                    renderItem={(item) => (
+                      <span className="flex items-center gap-2 min-w-0 flex-1">
+                        <span className="truncate flex-1 min-w-0">
+                          {item.label}
+                        </span>
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          title={locale.RenameSlotTitle}
+                          onMouseDown={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSlotRename({
+                              open: true,
+                              index: Number(item.value),
+                            });
+                          }}
+                          className="shrink-0 p-1 rounded hover:bg-white/10 cursor-pointer"
+                        >
+                          <Pencil size={12} />
+                        </span>
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          title={locale.ResetSlotTitle}
+                          onMouseDown={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSlotReset({
+                              open: true,
+                              index: Number(item.value),
+                            });
+                          }}
+                          className="shrink-0 p-1 rounded text-red-400 hover:bg-red-500/10 cursor-pointer"
+                        >
+                          <RotateCcw size={12} />
+                        </span>
                       </span>
-                      <span
-                        role="button"
-                        tabIndex={0}
-                        title={locale.RenameSlotTitle}
-                        onMouseDown={(e) => e.stopPropagation()}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSlotRename({
-                            open: true,
-                            index: Number(item.value),
-                          });
-                        }}
-                        className="shrink-0 p-1 rounded hover:bg-white/10 cursor-pointer"
-                      >
-                        <Pencil size={12} />
-                      </span>
-                      <span
-                        role="button"
-                        tabIndex={0}
-                        title={locale.ResetSlotTitle}
-                        onMouseDown={(e) => e.stopPropagation()}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSlotReset({
-                            open: true,
-                            index: Number(item.value),
-                          });
-                        }}
-                        className="shrink-0 p-1 rounded text-red-400 hover:bg-red-500/10 cursor-pointer"
-                      >
-                        <RotateCcw size={12} />
-                      </span>
-                    </span>
-                  )}
+                    )}
                 />
+                </div>
+
+                <div className="w-[8rem] shrink-0">
+                  <Field
+                    variant="multiselect"
+                    single
+                    searchable
+                    icon={Swords}
+                    label={
+                      <>
+                        {locale.Format}
+                        <HotkeyHint
+                          actionId="toggleFormatVisibility"
+                          hint={locale.FormatHint}
+                          themeClasses={themeClasses}
+                        />
+                      </>
+                    }
+                    value={[format]}
+                    onChange={handleFormatChange}
+                    items={scoreboardFormatOptions}
+                    locale={locale}
+                    themeClasses={themeClasses}
+                    height="1.9rem"
+                    placeholder={locale.FormatPlaceholder}
+                  />
+                </div>
               </div>
 
-              {/* Title Event + кнопки со стрелками */}
+              {/* Title Event + тема */}
               <div className="w-full flex flex-row gap-1 items-end">
                 <div className="flex-1 min-w-0">
                   <Field
@@ -1819,96 +1864,105 @@ const WidgetScoreboardPlate = ({
                     onChange={handleTitleChange}
                     themeClasses={themeClasses}
                     icon={Trophy}
+                    height="1.9rem"
                     placeholder={locale.TitleEventPlaceholder}
                   />
                 </div>
-                <div className="flex flex-col items-center gap-0.5 shrink-0">
-                  <HotkeyHint
-                    actionId="switchSides"
-                    hint={locale.SwitchSidesHint}
+                <div className="w-[8.5rem] shrink-0">
+                  <Field
+                    variant="select"
+                    label={
+                      <>
+                        {locale.ListOfThemes}
+                        <HotkeyHint
+                          actionId="widgetNextTheme"
+                          hint={locale.ThemeHint}
+                          themeClasses={themeClasses}
+                        />
+                      </>
+                    }
+                    icon={Paintbrush}
+                    onChange={handleThemeChange}
+                    value={themeScoreboard}
+                    disabled={plateMode === "custom"}
                     themeClasses={themeClasses}
-                    className=""
+                    items={themeOptions}
+                    height="1.9rem"
                   />
-                  <button
-                    type="button"
-                    onClick={handleSwitchSides}
-                    style={{ height: "1.9rem" }}
-                    className={`w-9 shrink-0 flex items-center justify-center rounded-xl border text-xs font-black uppercase italic ${themeClasses.button}`}
-                    title={locale.SwitchSidesTitle}
-                  >
-                    <ArrowLeftRight size={16} className="text-blue-500" />
-                  </button>
-                </div>
-                <div className="flex flex-col items-center gap-0.5 shrink-0">
-                  <HotkeyHint
-                    actionId="resetScores"
-                    hint={locale.ResetScoreHint}
-                    themeClasses={themeClasses}
-                    className=""
-                  />
-                  <button
-                    type="button"
-                    onClick={handleResetScore}
-                    style={{ height: "1.9rem" }}
-                    className={`w-9 shrink-0 flex items-center justify-center rounded-xl border text-xs font-black uppercase italic ${themeClasses.button}`}
-                    title={locale.ResetScoreTitle}
-                  >
-                    <RotateCcw size={16} className="text-blue-500" />
-                  </button>
                 </div>
               </div>
 
-              {/* Format + Theme */}
-              <div className="w-full flex flex-col gap-2">
-                <div className="flex flex-row gap-1 w-full mt-1 items-start">
-                  <div className="flex-1 min-w-0">
-                    <Field
-                      variant="multiselect"
-                      single
-                      searchable
-                      icon={Swords}
-                      label={
-                        <>
-                          {locale.Format}
-                          <HotkeyHint
-                            actionId="toggleFormatVisibility"
-                            hint={locale.FormatHint}
-                            themeClasses={themeClasses}
-                          />
-                        </>
-                      }
-                      value={[format]}
-                      onChange={handleFormatChange}
-                      items={scoreboardFormatOptions}
-                      locale={locale}
+              {/* Кнопки сторон + режим плашек */}
+              <div className="w-full flex flex-row items-end gap-1">
+                <div className="flex flex-1 min-w-0 flex-row items-end justify-center gap-1">
+                  <div className="flex flex-col items-center gap-0.5 shrink-0">
+                    <HotkeyHint
+                      actionId="switchSides"
+                      hint={locale.SwitchSidesHint}
                       themeClasses={themeClasses}
-                      height="1.9rem"
-                      placeholder={locale.FormatPlaceholder}
+                      className=""
                     />
+                    <button
+                      type="button"
+                      onClick={handleSwitchSides}
+                      style={{ height: "1.9rem" }}
+                      className={`w-9 shrink-0 flex items-center justify-center rounded-xl border text-xs font-black uppercase italic ${themeClasses.button}`}
+                      title={locale.SwitchSidesTitle}
+                    >
+                      <ArrowLeftRight size={16} className="text-blue-500" />
+                    </button>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <Field
-                      variant="select"
-                      label={
-                        <>
-                          {locale.ListOfThemes}
-                          <HotkeyHint
-                            actionId="widgetNextTheme"
-                            hint={locale.ThemeHint}
-                            themeClasses={themeClasses}
-                          />
-                        </>
-                      }
-                      icon={Paintbrush}
-                      onChange={handleThemeChange}
-                      value={themeScoreboard}
-                      disabled={plateMode === "custom"}
+                  <div className="flex flex-col items-center gap-0.5 shrink-0">
+                    <HotkeyHint
+                      actionId="resetScores"
+                      hint={locale.ResetScoreHint}
                       themeClasses={themeClasses}
-                      items={themeOptions}
+                      className=""
                     />
+                    <button
+                      type="button"
+                      onClick={handleResetScore}
+                      style={{ height: "1.9rem" }}
+                      className={`w-9 shrink-0 flex items-center justify-center rounded-xl border text-xs font-black uppercase italic ${themeClasses.button}`}
+                      title={locale.ResetScoreTitle}
+                    >
+                      <RotateCcw size={16} className="text-blue-500" />
+                    </button>
                   </div>
                 </div>
-                
+
+                <div className="w-[11rem] shrink-0">
+                  <ToggleSwitch
+                    label={
+                      <>
+                        {locale.PlateModeLabel}
+                        <HelpHint
+                          hint={locale.PlateModeHint}
+                          themeClasses={themeClasses}
+                        />
+                      </>
+                    }
+                    value={plateMode}
+                    options={[
+                      {
+                        value: "builtin",
+                        label: locale.BuiltInMode,
+                        icon: Layers,
+                      },
+                      {
+                        value: "custom",
+                        label: locale.CustomMode,
+                        icon: ImageIcon,
+                      },
+                    ]}
+                    color="amber"
+                    compact
+                    solid
+                    bare
+                    themeClasses={themeClasses}
+                    onChange={handlePlateModeChange}
+                  />
+                </div>
               </div>
 
               {/* Start / Stop Кнопка */}
@@ -2223,6 +2277,14 @@ const WidgetScoreboardPlate = ({
         onClose={() => setLogoError("")}
         message={logoError}
         locale={{ ErrorFillParams: locale.ErrorTitle, OkButtonLabel: locale.OkButtonLabel }}
+        themeClasses={themeClasses}
+      />
+
+      <ElectronicQueueParticipantPickerModal
+        isOpen={playerPicker.open}
+        onClose={() => setPlayerPicker({ open: false, side: null })}
+        onSelect={handlePlayerPicked}
+        locale={pickerLocale}
         themeClasses={themeClasses}
       />
     </PanelTemplate>

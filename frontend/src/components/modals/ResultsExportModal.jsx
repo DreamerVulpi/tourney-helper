@@ -39,6 +39,7 @@ const ResultsExportModal = ({
       themeClasses={themeClasses}
       footer={footer}
       width="max-w-2xl"
+      portal
     >
       <div className="p-6">
         <div

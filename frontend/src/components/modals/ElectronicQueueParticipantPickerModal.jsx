@@ -137,6 +137,7 @@ const ElectronicQueueParticipantPickerModal = ({
       footer={footer}
       width="max-w-2xl"
       layer="110"
+      portal
     >
       <div className="space-y-3 p-6">
         <div className="relative">

@@ -544,8 +544,12 @@ Switch between slots to change the appearance and data without reconfiguring eve
 		LogoPathPlaceholder: "Logo path",
 		AddLogoButton:       "Add logo",
 
-		PlateModeLabel:            "Plates",
-		BuiltInMode:               "Built-in",
+		PlateModeLabel: "Plate mode",
+		PlateModeHint: HelpQA{
+			Question: "Plate mode",
+			Answer:   "Controls the widget plate appearance. 'Theme' uses the selected theme design, 'Custom' uses images uploaded by the user.",
+		},
+		BuiltInMode:               "Theme",
 		CustomMode:                "Custom",
 		PlankLabel:                "Plank",
 		PlankPlaceholder:          "Plank",
@@ -983,6 +987,8 @@ Switch between slots to change the appearance and data without reconfiguring eve
 		HotkeyP1ScoreDown:               "P1: -score",
 		HotkeyP2ScoreUp:                 "P2: +score",
 		HotkeyP2ScoreDown:               "P2: -score",
+		HotkeyP1AddPlayerFromDb:         "P1: add player from database",
+		HotkeyP2AddPlayerFromDb:         "P2: add player from database",
 		HotkeyP1ShowReset:               "P1: reset icon",
 		HotkeyP1ShowFlag:                "P1: flag",
 		HotkeyP1ShowLogo:                "P1: logo",

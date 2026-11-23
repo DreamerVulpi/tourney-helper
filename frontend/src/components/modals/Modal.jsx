@@ -21,6 +21,7 @@ export function Modal({
   anchorRect = null,
   offset = 8,
   placement = "top",
+  portal = false,
   cardClassName = "",
 }) {
   if (!isOpen) return null;
@@ -46,6 +47,7 @@ export function Modal({
       anchorRect={anchorRect}
       offset={offset}
       placement={placement}
+      portal={portal}
     >
       <div
         className={`

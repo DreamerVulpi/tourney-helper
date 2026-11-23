@@ -465,6 +465,10 @@ const SettingsPanel = ({ locale, updateConfig }) => {
           actions: [
             { id: "p1ScoreUp", label: locale.HotkeyP1ScoreUp },
             { id: "p1ScoreDown", label: locale.HotkeyP1ScoreDown },
+            {
+              id: "p1AddPlayerFromDb",
+              label: locale.HotkeyP1AddPlayerFromDb,
+            },
             { id: "p1ShowReset", label: locale.HotkeyP1ShowReset },
             { id: "p1ShowFlag", label: locale.HotkeyP1ShowFlag },
             { id: "p1ShowLogo", label: locale.HotkeyP1ShowLogo },
@@ -476,6 +480,10 @@ const SettingsPanel = ({ locale, updateConfig }) => {
           actions: [
             { id: "p2ScoreUp", label: locale.HotkeyP2ScoreUp },
             { id: "p2ScoreDown", label: locale.HotkeyP2ScoreDown },
+            {
+              id: "p2AddPlayerFromDb",
+              label: locale.HotkeyP2AddPlayerFromDb,
+            },
             { id: "p2ShowReset", label: locale.HotkeyP2ShowReset },
             { id: "p2ShowFlag", label: locale.HotkeyP2ShowFlag },
             { id: "p2ShowLogo", label: locale.HotkeyP2ShowLogo },

@@ -257,6 +257,7 @@ type WidgetScoreboardPanel struct {
 	AddLogoButton       string
 
 	PlateModeLabel            string
+	PlateModeHint             HelpQA
 	BuiltInMode               string
 	CustomMode                string
 	PlankLabel                string
@@ -582,6 +583,8 @@ type SettingsPanel struct {
 	HotkeyP1ScoreDown               string
 	HotkeyP2ScoreUp                 string
 	HotkeyP2ScoreDown               string
+	HotkeyP1AddPlayerFromDb         string
+	HotkeyP2AddPlayerFromDb         string
 	HotkeyP1ShowReset               string
 	HotkeyP1ShowFlag                string
 	HotkeyP1ShowLogo                string

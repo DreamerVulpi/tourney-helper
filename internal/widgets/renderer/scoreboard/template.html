@@ -882,7 +882,7 @@
             ? `${JSON.stringify(family)}, var(--sb-font-family)`
             : '';
 
-        ['p1-name', 'p2-name', 'p1-team-tag', 'p2-team-tag', 'p1-score', 'p2-score']
+        ['p1-name', 'p2-name', 'p1-team-tag', 'p2-team-tag', 'p1-score', 'p2-score', 'title-match', 'format']
             .forEach((id) => {
                 const el = byId(id);
                 if (el) el.style.fontFamily = value;

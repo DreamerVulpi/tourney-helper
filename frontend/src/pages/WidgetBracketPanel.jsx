@@ -106,6 +106,8 @@ const WidgetBracketPanel = ({
   const lang           = useAppStore((s) => s.lang);
   const widgetBaseUrl  = useAppStore((s) => s.widgetBaseUrl);
   const setStatusWidgetBracket = useAppStore((s) => s.setStatusWidgetBracket);
+  const activeTab = useAppStore((s) => s.activeTab);
+  const isHotkeyPageActive = activeTab === "widgetBracket";
   
   // ---- производные ----
   const themeClasses = useThemeClasses(getThemeClasses);
@@ -437,12 +439,12 @@ const WidgetBracketPanel = ({
   useHotkeyAction("pageStart", () => {
     if (isStartDisabled) return;
     handleWidgetBracketToggle();
-  });
+  }, isHotkeyPageActive);
 
   useHotkeyAction("pageStop", () => {
     if (!isWidgetBracketRunning || isStopDisabled) return;
     handleWidgetBracketToggle();
-  });
+  }, isHotkeyPageActive);
 
   useHotkeyAction("widgetNextTheme", () => {
     if (themeOptions.length === 0) return;
@@ -451,27 +453,27 @@ const WidgetBracketPanel = ({
     );
     const next = themeOptions[(currentIndex + 1) % themeOptions.length];
     if (next) handleThemeBracketChange(next.value);
-  });
+  }, isHotkeyPageActive);
 
   useHotkeyAction("widgetNextSlot", () => {
     const slotCount = bracketSlotItems.length || 5;
     const next = (Number(activeBracketSlot) + 1) % slotCount;
     selectWidgetSlot?.("bracket", next);
-  });
+  }, isHotkeyPageActive);
 
   useHotkeyAction("nextMode", () => {
     const modes = ["all", "winners", "losers"];
     const currentIndex = modes.indexOf(bracketMode);
     handleBracketModeChange(modes[(currentIndex + 1) % modes.length]);
-  });
+  }, isHotkeyPageActive);
 
   useHotkeyAction("scaleUp", () => {
     handleScaleChange(clampScale(readyScale + 0.05));
-  });
+  }, isHotkeyPageActive);
 
   useHotkeyAction("scaleDown", () => {
     handleScaleChange(clampScale(readyScale - 0.05));
-  });
+  }, isHotkeyPageActive);
 
   useHotkeyAction("bracketClearBackground", () => {
     handleClearBackgroundChange(!clearBackground);

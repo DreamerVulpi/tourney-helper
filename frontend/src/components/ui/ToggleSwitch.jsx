@@ -16,6 +16,7 @@ function ToggleSwitchBase({
   solid = false,
   compact = false,
   dense = false,
+  bare = false,
 
   className = "",
   themeClasses,
@@ -68,19 +69,21 @@ function ToggleSwitchBase({
         ? "p-2 gap-2"
         : "p-3 gap-2";
 
+    const containerClass = bare
+      ? "gap-1"
+      : `${containerSpacing} rounded-xl border ${
+          solid
+            ? (themeClasses.solidField || 'bg-slate-800 border-white/10 text-white')
+            : `${themeClasses.field} ${style.container}`
+        }`;
+
     return (
       <div
         className={`
           w-full
           flex
           flex-col
-          ${containerSpacing}
-          rounded-xl
-          border
-          ${solid
-            ? (themeClasses.solidField || 'bg-slate-800 border-white/10 text-white')
-            : `${themeClasses.field} ${style.container}`
-          }
+          ${containerClass}
           ${className}
         `}
       >
