@@ -590,12 +590,20 @@ const WidgetScoreboardPlate = ({
       ...side,
       scoreOffsetX: -(Number(side?.scoreOffsetX) || 0),
     });
+    const nextP1 = mirrorScoreOffset(p2);
+    const nextP2 = mirrorScoreOffset(p1);
+
+    if (plateMode === "custom") {
+      nextP1.plateImage = p1?.plateImage ?? "";
+      nextP2.plateImage = p2?.plateImage ?? "";
+    }
+
     patchScoreboard(updateConfig, {
-      P1: mirrorScoreOffset(p2),
-      P2: mirrorScoreOffset(p1),
+      P1: nextP1,
+      P2: nextP2,
       swapSidesSeq: swapSidesSeq + 1,
     });
-  }, [updateConfig, p1, p2, scoreboard]);
+  }, [updateConfig, p1, p2, plateMode, scoreboard]);
 
   const handleToggleWidgetVisibility = useCallback(() => {
     patchScoreboard(updateConfig, { hidden: !hidden });
