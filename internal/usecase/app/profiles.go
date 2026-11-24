@@ -220,6 +220,36 @@ func (a *App) LoadProfile() error {
 		logger.Log(entityLogger.Warning, "widgets configs not loaded, using defaults values: "+err.Error())
 		widgetsCfg = config.NewDefaultWidgets()
 	}
+
+	migratedWidgetImages := false
+	if widgetsCfg.Scoreboard.FormatOffset <= 0 {
+		offset := config.DefaultFormatOffset
+		if settingsCfg.FormatOffset != nil && *settingsCfg.FormatOffset > 0 {
+			offset = *settingsCfg.FormatOffset
+		}
+		widgetsCfg.Scoreboard.FormatOffset = offset
+		migratedWidgetImages = true
+	}
+	if widgetsCfg.Scoreboard.TitlePlateImage == "" && settingsCfg.TitlePlateImage != "" {
+		widgetsCfg.Scoreboard.TitlePlateImage = settingsCfg.TitlePlateImage
+		migratedWidgetImages = true
+	}
+	if widgetsCfg.Scoreboard.FormatPlateImage == "" && settingsCfg.FormatPlateImage != "" {
+		widgetsCfg.Scoreboard.FormatPlateImage = settingsCfg.FormatPlateImage
+		migratedWidgetImages = true
+	}
+	if migratedWidgetImages {
+		widgetsCfg.SyncActiveSlots()
+		if saveErr := config.SaveWidgets(a.ActiveProfile, widgetsCfg); saveErr != nil {
+			logger.Log(entityLogger.Warning, "widget image migration failed: "+saveErr.Error())
+		}
+		settingsCfg.TitlePlateImage = ""
+		settingsCfg.FormatPlateImage = ""
+		if saveErr := config.SaveSettings(a.ActiveProfile, settingsCfg); saveErr != nil {
+			logger.Log(entityLogger.Warning, "settings image migration cleanup failed: "+saveErr.Error())
+		}
+		a.SettingsCfg = settingsCfg
+	}
 	a.WidgetsCfg = widgetsCfg
 
 	toolsCfg, err := config.LoadTools(a.ActiveProfile)

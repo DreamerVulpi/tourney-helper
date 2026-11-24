@@ -181,6 +181,10 @@ func (a *App) ImportProfile() (string, error) {
 			return "", fmt.Errorf("failed to restore widget content: %w", err)
 		}
 
+		if a.WidgetServer != nil {
+			a.WidgetServer.BumpScoreboardAssetsVersion()
+		}
+
 		if err := os.RemoveAll(widgetsSrc); err != nil {
 			return "", fmt.Errorf("failed to clean imported widget content: %w", err)
 		}

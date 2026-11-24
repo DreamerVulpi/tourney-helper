@@ -535,6 +535,11 @@ type SettingsPanel struct {
 	AppearanceTitle            string
 	CustomizationTitle         string
 	FormatOffsetLabel          string
+	ScoreboardWidgetLabel      string
+	BracketWidgetLabel         string
+	TitlePlateImageLabel       string
+	FormatPlateImageLabel      string
+	RemoveImageLabel           string
 	BracketWidgetLanguageLabel string
 	LanguageLabel              string
 	InterfaceScaleLabel        string

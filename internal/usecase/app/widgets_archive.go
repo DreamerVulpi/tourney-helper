@@ -90,6 +90,10 @@ func (a *App) ImportWidgetsContent() (string, error) {
 		return "", fmt.Errorf("extract widgets content archive: %w", err)
 	}
 
+	if a.WidgetServer != nil {
+		a.WidgetServer.BumpScoreboardAssetsVersion()
+	}
+
 	logger.Log(entityLogger.Info, fmt.Sprintf(
 		"widgets content imported: %s -> %s", openPath, dstRoot,
 	))

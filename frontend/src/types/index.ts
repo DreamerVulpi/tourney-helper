@@ -64,6 +64,8 @@ export interface WidgetScoreboard {
   previewMode: string;
   previewResolution: string;
   formatOffset: number;
+  titlePlateImage: string;
+  formatPlateImage: string;
   swapSidesSeq?: number;
   P1: ScoreboardSide;
   P2: ScoreboardSide;

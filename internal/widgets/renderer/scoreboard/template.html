@@ -335,6 +335,17 @@
             display: none;
         }
 
+        .scoreboard.custom-plates .title.has-center-plate::before,
+        .scoreboard.custom-plates .format.has-center-plate::before {
+            display: block;
+            background-color: transparent;
+            background-image: var(--sb-center-plate-image);
+            background-size: 100% 100%;
+            background-position: center;
+            background-repeat: no-repeat;
+            clip-path: none;
+        }
+
         /* Do not paint theme plate elements over the custom image. */
         .side.custom-plate .logo {
             background: transparent;
@@ -694,22 +705,31 @@
         if (el) el.textContent = value == null ? '' : String(value);
     }
 
+    let assetsVersion = 0;
+
+    function withAssetVersion(url) {
+        if (!url || !assetsVersion) return url;
+        if (/^(https?:|data:|blob:)/i.test(url)) return url;
+        return url + (url.includes('?') ? '&' : '?') + 'v=' +
+            encodeURIComponent(String(assetsVersion));
+    }
+
     function resolveLogoUrl(value) {
         if (!value) return '';
         if (/^(https?:|data:|blob:)/i.test(value)) return value;
-        return '/widgets/scoreboard/logos/' + encodeURIComponent(value);
+        return withAssetVersion('/widgets/scoreboard/logos/' + encodeURIComponent(value));
     }
 
     function resolvePlankUrl(value) {
         if (!value) return '';
         if (/^(https?:|data:|blob:)/i.test(value)) return value;
-        return '/widgets/scoreboard/planks/' + encodeURIComponent(value);
+        return withAssetVersion('/widgets/scoreboard/planks/' + encodeURIComponent(value));
     }
 
     function resolveIconUrl(value) {
         if (!value) return '';
         if (/^(https?:|data:|blob:)/i.test(value)) return value;
-        return '/widgets/scoreboard/icons/' + encodeURIComponent(value);
+        return withAssetVersion('/widgets/scoreboard/icons/' + encodeURIComponent(value));
     }
 
     function applySide(prefix, side, hideLogos, hideFlags, plateMode) {
@@ -837,7 +857,7 @@
         if (flagEl) flagEl.classList.toggle('hidden', !showFlag);
         if (flagImg) {
             if (showFlag) {
-                flagImg.src = FLAG_BASE + encodeURIComponent(side.flag) + '.png';
+                flagImg.src = withAssetVersion(FLAG_BASE + encodeURIComponent(side.flag) + '.png');
             } else {
                 flagImg.removeAttribute('src');
             }
@@ -887,6 +907,24 @@
                 const el = byId(id);
                 if (el) el.style.fontFamily = value;
             });
+    }
+
+    function applyCenterPlate(id, image) {
+        const el = byId(id);
+        if (!el) return;
+
+        const name = String(image || '').trim();
+        if (!name) {
+            el.classList.remove('has-center-plate');
+            el.style.removeProperty('--sb-center-plate-image');
+            return;
+        }
+
+        el.style.setProperty(
+            '--sb-center-plate-image',
+            `url("${resolvePlankUrl(name)}")`,
+        );
+        el.classList.add('has-center-plate');
     }
 
     function applyFormatOffset(offset) {
@@ -1038,6 +1076,11 @@
     function applyState(state) {
         if (!state) return;
 
+        const nextAssetsVersion = Number(state.assetsVersion);
+        if (Number.isFinite(nextAssetsVersion) && nextAssetsVersion > 0) {
+            assetsVersion = nextAssetsVersion;
+        }
+
         const titleText = state.titleMatch || '';
         setText('title-match', titleText);
 
@@ -1062,6 +1105,8 @@
         applyPlayerFont(state.fontFamily);
         applyMainFontSize(state.mainFontSize);
         applyFormatOffset(state.formatOffset);
+        applyCenterPlate('title-match', state.titlePlateImage);
+        applyCenterPlate('format', state.formatPlateImage);
         applyCanvas(state);
 
         // Apply layout variables before measuring custom plate dimensions.

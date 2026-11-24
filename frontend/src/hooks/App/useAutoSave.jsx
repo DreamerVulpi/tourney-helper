@@ -67,9 +67,12 @@ const serializeScoreboard = (s) => ({
   sideWidth:       s?.sideWidth       ?? 460,
   plateMode:       s?.plateMode       || "builtin",
   format:          s?.format          ?? "FT2",
+  formatOffset:    s?.formatOffset    ?? 95,
   syncWithQueue:   Boolean(s?.syncWithQueue),
   previewMode:     s?.previewMode === "fixed" ? "fixed" : "auto",
   previewResolution: normalizePreviewResolution(s?.previewResolution),
+  titlePlateImage: s?.titlePlateImage ?? "",
+  formatPlateImage: s?.formatPlateImage ?? "",
   P1: serializeSide(s?.P1, "Player 1"),
   P2: serializeSide(s?.P2, "Player 2"),
 });

@@ -55,9 +55,15 @@ const normalizeScoreboard = (s) => ({
   sideWidth:       typeof s?.sideWidth === "number" && s.sideWidth > 0 ? s.sideWidth : 460,
   plateMode:       s?.plateMode       || "builtin",
   format:          s?.format          ?? "FT2",
+  formatOffset:
+    typeof s?.formatOffset === "number" && s.formatOffset > 0
+      ? s.formatOffset
+      : 95,
   syncWithQueue:   Boolean(s?.syncWithQueue),
   previewMode:     s?.previewMode === "fixed" ? "fixed" : "auto",
   previewResolution: normalizePreviewResolution(s?.previewResolution),
+  titlePlateImage: s?.titlePlateImage ?? "",
+  formatPlateImage: s?.formatPlateImage ?? "",
   P1: normalizeSide(s?.P1, "Player 1"),
   P2: normalizeSide(s?.P2, "Player 2"),
 });

@@ -316,6 +316,8 @@ const App = () => {
                 {activeTab === "settings" && (
                   <SettingsPanel
                     locale={locale.SettingsPanel}
+                    scoreboardLocale={locale.WidgetScoreboardPanel}
+                    selectWidgetSlot={selectWidgetSlot}
                     updateConfig={updateConfig}
                   />
                 )}

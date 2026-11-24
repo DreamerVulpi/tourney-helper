@@ -336,6 +336,10 @@ func (s *Server) GetScoreboardState() config.WidgetScoreboard {
 	return s.scoreboard.GetState()
 }
 
+func (s *Server) BumpScoreboardAssetsVersion() {
+	s.scoreboard.BumpAssetsVersion()
+}
+
 func (s *Server) SetElectronicQueueService(service *service.ElectronicQueueService) {
 	s.electronicQueue.SetService(service)
 }

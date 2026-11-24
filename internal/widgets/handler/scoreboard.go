@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/dreamervulpi/tourney-helper/config"
 	"github.com/dreamervulpi/tourney-helper/internal/widgets/flags"
@@ -43,7 +44,16 @@ func (h *ScoreboardHandler) SetActive(active bool) {
 
 func (h *ScoreboardHandler) SetState(state config.WidgetScoreboard) {
 	h.stateMu.Lock()
+	if state.AssetsVersion == 0 {
+		state.AssetsVersion = h.state.AssetsVersion
+	}
 	h.state = state
+	h.stateMu.Unlock()
+}
+
+func (h *ScoreboardHandler) BumpAssetsVersion() {
+	h.stateMu.Lock()
+	h.state.AssetsVersion = time.Now().UnixNano()
 	h.stateMu.Unlock()
 }
 
@@ -125,6 +135,8 @@ func (h *ScoreboardHandler) GetTheme(c *gin.Context) {
 
 // GetFlag отдаёт PNG-изображение флага страны по коду (например, gb.png).
 func (h *ScoreboardHandler) GetFlag(c *gin.Context) {
+	setNoStore(c)
+
 	code := strings.TrimSuffix(c.Param("code"), ".png")
 
 	data, err := flags.Read(code)
@@ -138,6 +150,8 @@ func (h *ScoreboardHandler) GetFlag(c *gin.Context) {
 
 // GetLogo отдаёт изображение логотипа из widgets/scoreboard/logos.
 func (h *ScoreboardHandler) GetLogo(c *gin.Context) {
+	setNoStore(c)
+
 	name := c.Param("name")
 
 	data, err := logos.Read(name)
@@ -151,6 +165,8 @@ func (h *ScoreboardHandler) GetLogo(c *gin.Context) {
 
 // GetIcon отдаёт изображение пользовательской иконки.
 func (h *ScoreboardHandler) GetIcon(c *gin.Context) {
+	setNoStore(c)
+
 	name := c.Param("name")
 
 	data, err := icons.Read(name)
@@ -164,6 +180,8 @@ func (h *ScoreboardHandler) GetIcon(c *gin.Context) {
 
 // GetPlank отдаёт изображение пользовательской плашки.
 func (h *ScoreboardHandler) GetPlank(c *gin.Context) {
+	setNoStore(c)
+
 	name := c.Param("name")
 
 	data, err := planks.Read(name)
@@ -173,6 +191,12 @@ func (h *ScoreboardHandler) GetPlank(c *gin.Context) {
 	}
 
 	c.Data(http.StatusOK, logoContentType(name), data)
+}
+
+func setNoStore(c *gin.Context) {
+	c.Header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+	c.Header("Pragma", "no-cache")
+	c.Header("Expires", "0")
 }
 
 func logoContentType(name string) string {

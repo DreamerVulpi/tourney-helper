@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   FileUp,
   FolderOpen,
+  ImagePlus,
   Keyboard,
   KeyboardOff,
   Languages,
@@ -21,7 +22,9 @@ import { Field } from "../components/ui/Field.jsx";
 import { ToggleSwitch } from "../components/ui/ToggleSwitch.jsx";
 import { CompactStepper } from "../components/ui/CompactStepper.jsx";
 import { EmptyState } from "../components/ui/EmptyState.jsx";
+import AddPlankModal from "../components/modals/AddPlankModal.jsx";
 import { createLoadLogs } from "../hooks/App/useLogs.jsx";
+import { useGetListPlanks } from "../hooks/WidgetScoreboardPanel/useGetListPlanks.jsx";
 import { useAppStore } from "../store/useAppStore";
 import { useThemeClasses } from "../hooks/App/useThemeClasses";
 import { getThemeClasses } from "../utils/themeClasses";
@@ -252,17 +255,28 @@ const HotkeyRow = ({
   );
 };
 
-const SettingsPanel = ({ locale, updateConfig }) => {
+const SettingsPanel = ({
+  locale,
+  scoreboardLocale,
+  selectWidgetSlot,
+  updateConfig,
+}) => {
   const theme = useAppStore((s) => s.theme);
   const lang = useAppStore((s) => s.lang);
   const setLang = useAppStore((s) => s.setLang);
   const settings = useAppStore((s) => s.settings);
+  const widgets = useAppStore((s) => s.widgets);
 
   const themeClasses = useThemeClasses(getThemeClasses);
 
   const [query, setQuery] = useState("");
   const [busyAction, setBusyAction] = useState(null);
   const [logs, setLogs] = useState([]);
+  const [plateImageModal, setPlateImageModal] = useState({
+    open: false,
+    target: null,
+  });
+  const { planks, reload: reloadPlanks } = useGetListPlanks();
 
   const uiScale = normalizeScale(settings?.UiScale ?? settings?.uiScale ?? 1);
   const checkUpdatesOnStartUp =
@@ -273,9 +287,25 @@ const SettingsPanel = ({ locale, updateConfig }) => {
     settings?.DisableHotkeys ?? settings?.disableHotkeys ?? false;
   const matchFormatMode =
     settings?.MatchFormatMode ?? settings?.matchFormatMode ?? "all";
+  const scoreboard = widgets?.scoreboard;
   const formatOffset = normalizeFormatOffset(
-    settings?.FormatOffset ?? settings?.formatOffset ?? DEFAULT_FORMAT_OFFSET,
+    scoreboard?.formatOffset ?? DEFAULT_FORMAT_OFFSET,
   );
+  const titlePlateImage = scoreboard?.titlePlateImage ?? "";
+  const formatPlateImage = scoreboard?.formatPlateImage ?? "";
+  const activeScoreboardSlot = widgets?.activeScoreboardSlot ?? 0;
+  const scoreboardSlotNames = widgets?.scoreboardSlotNames ?? [];
+  const scoreboardSlotItems = Array.from({ length: 5 }, (_, index) => {
+    const stored = String(scoreboardSlotNames[index] ?? "").trim();
+    const fallback = `Slot ${index + 1}`;
+    return {
+      value: String(index),
+      label:
+        stored && stored !== fallback
+          ? stored
+          : `${scoreboardLocale?.SlotLabel ?? "Slot"} ${index + 1}`,
+    };
+  });
   const rawBracketWidgetLanguage =
     settings?.BracketWidgetLanguage ?? settings?.bracketWidgetLanguage ?? "";
   const bracketWidgetLanguage = ["EN", "RU"].includes(
@@ -324,9 +354,66 @@ const SettingsPanel = ({ locale, updateConfig }) => {
   };
 
   const handleFormatOffsetChange = (value) => {
-    updateConfig("settings", {
-      FormatOffset: normalizeFormatOffset(value),
+    updateConfig("widgets", {
+      scoreboard: { formatOffset: normalizeFormatOffset(value) },
     });
+  };
+
+  const handlePlateImageAdded = async (info) => {
+    const target = plateImageModal.target;
+    if (!target || !info?.name) return;
+
+    updateConfig("widgets", { scoreboard: { [target]: info.name } });
+    await reloadPlanks();
+    setPlateImageModal({ open: false, target: null });
+  };
+
+  const renderPlateImageField = (target, label, value) => {
+    return (
+      <div className="flex min-w-0 flex-col gap-2">
+        <Field
+          variant="multiselect"
+          single
+          searchable
+          label={label}
+          value={value ? [value] : []}
+          onChange={(values) =>
+            updateConfig("widgets", {
+              scoreboard: { [target]: values?.[0] ?? "" },
+            })
+          }
+          items={planks}
+          locale={scoreboardLocale}
+          themeClasses={themeClasses}
+          height="1.9rem"
+          placeholder={scoreboardLocale?.PlankPlaceholder}
+          maxVisible={5}
+          renderItem={(item) => (
+            <span className="flex items-center gap-2 min-w-0 flex-1">
+              {item.dataUrl && (
+                <img
+                  src={item.dataUrl}
+                  alt=""
+                  className="w-7 h-4 object-contain rounded-sm shrink-0"
+                />
+              )}
+              <span className="truncate flex-1 min-w-0">
+                {item.label}
+              </span>
+            </span>
+          )}
+        />
+
+        <Field
+          variant="button"
+          icon={ImagePlus}
+          labelButton={scoreboardLocale?.AddPlankButton ?? "Add"}
+          height="2.1rem"
+          themeClasses={themeClasses}
+          onClick={() => setPlateImageModal({ open: true, target })}
+        />
+      </div>
+    );
   };
 
   const handleBracketWidgetLanguageChange = (value) => {
@@ -667,14 +754,22 @@ const SettingsPanel = ({ locale, updateConfig }) => {
       id: "customization",
       title: locale.CustomizationTitle,
       icon: Move,
-      keywords: `customization appearance scoreboard format offset px ${locale.FormatOffsetLabel} widget language ${locale.BracketWidgetLanguageLabel}`,
+      keywords: `customization appearance scoreboard format offset px ${locale.FormatOffsetLabel} widget language ${locale.BracketWidgetLanguageLabel} ${locale.ScoreboardWidgetLabel} ${locale.BracketWidgetLabel} ${locale.TitlePlateImageLabel} ${locale.FormatPlateImageLabel}`,
       items: [
         {
-          id: "customizationControls",
-          keywords: `widget language locale bracket ${locale.BracketWidgetLanguageLabel} scoreboard format offset px ${locale.FormatOffsetLabel}`,
+          id: "customizationLayout",
+          keywords: `widget language locale bracket ${locale.BracketWidgetLanguageLabel} scoreboard format offset px ${locale.FormatOffsetLabel} ${locale.ScoreboardWidgetLabel} ${locale.BracketWidgetLabel} ${locale.TitlePlateImageLabel} ${locale.FormatPlateImageLabel}`,
           node: (
-            <div className="flex flex-wrap items-end gap-3">
-              <div className="w-full max-w-[18rem]">
+            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(18rem,0.8fr)_minmax(0,1.4fr)]">
+              <div
+                className={`w-full space-y-3 rounded-xl border p-3 ${themeClasses.section}`}
+              >
+                <div className="flex items-center gap-2 border-b border-current/5 pb-1">
+                  <span className="text-[10px] font-black uppercase italic tracking-[0.12em]">
+                    {locale.BracketWidgetLabel}
+                  </span>
+                </div>
+
                 <Field
                   label={locale.BracketWidgetLanguageLabel}
                   variant="select"
@@ -692,26 +787,67 @@ const SettingsPanel = ({ locale, updateConfig }) => {
                 />
               </div>
 
-              <div className="flex w-[15rem] shrink-0 flex-col items-center gap-1">
-                <span
-                  className={`text-center text-[10px] font-black uppercase italic px-1 ${themeClasses.label}`}
-                >
-                  {locale.FormatOffsetLabel}
-                </span>
-                <CompactStepper
-                  value={formatOffset}
-                  min={MIN_FORMAT_OFFSET}
-                  max={MAX_FORMAT_OFFSET}
-                  step={FORMAT_OFFSET_STEP}
-                  onChange={handleFormatOffsetChange}
-                  editable
-                  suffix="px"
-                  valueClassName="w-16"
-                  resetValue={DEFAULT_FORMAT_OFFSET}
-                  resetLabel={locale.HotkeyReset}
-                  className="h-11"
+              <div
+                className={`w-full space-y-3 rounded-xl border p-3 ${themeClasses.section}`}
+              >
+                <div className="flex items-center gap-2 border-b border-current/5 pb-1">
+                  <span className="text-[10px] font-black uppercase italic tracking-[0.12em]">
+                    {locale.ScoreboardWidgetLabel}
+                  </span>
+                </div>
+
+                <Field
+                  variant="multiselect"
+                  single
+                  label={scoreboardLocale?.SlotLabel ?? "Slot"}
+                  value={[String(activeScoreboardSlot)]}
+                  onChange={(values) =>
+                    selectWidgetSlot?.(
+                      "scoreboard",
+                      Number(values?.[0] ?? 0),
+                    )
+                  }
+                  items={scoreboardSlotItems}
+                  locale={scoreboardLocale}
                   themeClasses={themeClasses}
+                  height="1.9rem"
+                  maxVisible={5}
                 />
+
+                <div className="mx-auto flex w-full max-w-[20rem] flex-col items-center gap-1">
+                  <span
+                    className={`text-center text-[10px] font-black uppercase italic px-1 ${themeClasses.label}`}
+                  >
+                    {locale.FormatOffsetLabel}
+                  </span>
+                  <CompactStepper
+                    value={formatOffset}
+                    min={MIN_FORMAT_OFFSET}
+                    max={MAX_FORMAT_OFFSET}
+                    step={FORMAT_OFFSET_STEP}
+                    onChange={handleFormatOffsetChange}
+                    editable
+                    suffix="px"
+                    valueClassName="w-16"
+                    resetValue={DEFAULT_FORMAT_OFFSET}
+                    resetLabel={locale.HotkeyReset}
+                    className="h-11"
+                    themeClasses={themeClasses}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  {renderPlateImageField(
+                    "titlePlateImage",
+                    locale.TitlePlateImageLabel,
+                    titlePlateImage,
+                  )}
+                  {renderPlateImageField(
+                    "formatPlateImage",
+                    locale.FormatPlateImageLabel,
+                    formatPlateImage,
+                  )}
+                </div>
               </div>
             </div>
           ),
@@ -991,6 +1127,20 @@ const SettingsPanel = ({ locale, updateConfig }) => {
           )}
         </div>
       </div>
+
+      <AddPlankModal
+        isOpen={plateImageModal.open}
+        onClose={() => setPlateImageModal({ open: false, target: null })}
+        onAdded={handlePlateImageAdded}
+        themeClasses={themeClasses}
+        locale={scoreboardLocale}
+        recommendedWidth={
+          plateImageModal.target === "formatPlateImage" ? 160 : 480
+        }
+        recommendedHeight={
+          plateImageModal.target === "formatPlateImage" ? 32 : 64
+        }
+      />
     </PanelTemplate>
   );
 };

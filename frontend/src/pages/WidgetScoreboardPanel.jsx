@@ -159,7 +159,7 @@ const WidgetScoreboardPlate = ({
   const isHotkeyPageActive = activeTab === "widgetScoreboard";
   const scoreboard = widgets?.scoreboard;
   const formatOffset = normalizeFormatOffset(
-    settings?.FormatOffset ?? settings?.formatOffset ?? DEFAULT_FORMAT_OFFSET,
+    scoreboard?.formatOffset ?? DEFAULT_FORMAT_OFFSET,
   );
 
   // ---- поля из конфига (единый источник истины) ----
@@ -432,9 +432,11 @@ const WidgetScoreboardPlate = ({
     format,
     previewResolution: previewResolution.value,
     formatOffset,
+    titlePlateImage: scoreboard?.titlePlateImage ?? "",
+    formatPlateImage: scoreboard?.formatPlateImage ?? "",
     P1: p1,
     P2: p2,
-  }), [themeScoreboard, titleMatch, fontFamily, mainFontSize, hideLogos, hideFlags, readyScale, readyGap, readySideWidth, plateMode, format, previewResolution.value, formatOffset, p1, p2]);
+  }), [themeScoreboard, titleMatch, fontFamily, mainFontSize, hideLogos, hideFlags, readyScale, readyGap, readySideWidth, plateMode, format, previewResolution.value, formatOffset, p1, p2, scoreboard?.titlePlateImage, scoreboard?.formatPlateImage]);
 
   // ---------- Обработчики конфига ----------
   const handleThemeChange = useCallback(

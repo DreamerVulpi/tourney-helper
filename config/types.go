@@ -83,6 +83,8 @@ type SettingsApplicationCfg struct {
 	BracketWidgetLanguage  string                 `toml:"bracketWidgetLanguage" json:"bracketWidgetLanguage"`
 	UiScale                float64                `toml:"uiScale" json:"uiScale"`
 	FormatOffset           *int                   `toml:"formatOffset" json:"formatOffset"`
+	TitlePlateImage        string                 `toml:"titlePlateImage,omitempty" json:"titlePlateImage,omitempty"`
+	FormatPlateImage       string                 `toml:"formatPlateImage,omitempty" json:"formatPlateImage,omitempty"`
 	HideLogsWindow         bool                   `toml:"hideLogsWindow" json:"hideLogsWindow"`
 	DisableHotkeys         bool                   `toml:"disableHotkeys" json:"disableHotkeys"`
 	MatchFormatMode        string                 `toml:"matchFormatMode" json:"matchFormatMode"`
@@ -138,7 +140,10 @@ type WidgetScoreboard struct {
 	Format            string  `toml:"format" json:"format"`
 	PreviewMode       string  `toml:"previewMode" json:"previewMode"`
 	PreviewResolution string  `toml:"previewResolution" json:"previewResolution"`
-	FormatOffset      int     `toml:"-" json:"formatOffset"`
+	FormatOffset      int     `toml:"formatOffset" json:"formatOffset"`
+	TitlePlateImage   string  `toml:"titlePlateImage" json:"titlePlateImage"`
+	FormatPlateImage  string  `toml:"formatPlateImage" json:"formatPlateImage"`
+	AssetsVersion     int64   `toml:"-" json:"assetsVersion"`
 	SyncWithQueue     bool    `toml:"syncWithQueue" json:"syncWithQueue"`
 	P1                Side    `toml:"P1" json:"P1"`
 	P2                Side    `toml:"P2" json:"P2"`

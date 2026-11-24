@@ -37,8 +37,10 @@ export function buildScoreboardWidgetState(scoreboard, settings) {
     format: board.format ?? "FT2",
     previewResolution: normalizePreviewResolution(board.previewResolution),
     formatOffset: normalizeFormatOffset(
-      settings?.FormatOffset ?? settings?.formatOffset ?? DEFAULT_FORMAT_OFFSET,
+      board.formatOffset ?? DEFAULT_FORMAT_OFFSET,
     ),
+    titlePlateImage: board.titlePlateImage ?? "",
+    formatPlateImage: board.formatPlateImage ?? "",
     P1: board.P1 ?? defaultScoreboardSide("P1"),
     P2: board.P2 ?? defaultScoreboardSide("P2"),
   };
