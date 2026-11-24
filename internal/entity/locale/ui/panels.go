@@ -291,12 +291,13 @@ type WidgetScoreboardPanel struct {
 
 	LinkOfWidgetHint HelpQA
 
-	WidgetNotRunning      string
-	ClickStartDescription string
-	LoadScoreboard        string
-	FetchData             string
-	ShowWidgetTitle       string
-	HideWidgetTitle       string
+	WidgetNotRunning       string
+	ClickStartDescription  string
+	LoadScoreboard         string
+	FetchData              string
+	ShowWidgetTitle        string
+	HideWidgetTitle        string
+	WidgetVisibilityHotkey string
 
 	// Add logo modal
 	AddLogoModalTitle string
@@ -567,6 +568,9 @@ type SettingsPanel struct {
 	AnimWipe                    string
 	AnimPop                     string
 	ScoreAnimationLabel         string
+	ElementShadowLabel          string
+	TitleOffsetLabel            string
+	SideOffsetLabel             string
 	ShowAnimationDurationLabel  string
 	HideAnimationDurationLabel  string
 	ScoreAnimationDurationLabel string

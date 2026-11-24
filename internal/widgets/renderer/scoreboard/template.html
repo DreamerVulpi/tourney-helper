@@ -167,6 +167,8 @@
         }
 
         .side {
+            position: relative;
+            top: var(--sb-side-offset-y, 0px);
             display: flex;
             align-items: center;
             gap: 14px;
@@ -464,6 +466,8 @@
         }
 
         .title {
+            position: relative;
+            top: var(--sb-title-offset-y, 0px);
             max-width: 100%;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -511,6 +515,19 @@
 
         .side.custom-plate .side-content {
             transform: none !important;
+        }
+
+        .side.custom-plate.side-right {
+            transform: scaleX(-1);
+        }
+
+        .side.custom-plate.side-right .side-content {
+            transform: scaleX(-1) !important;
+        }
+
+        .side.custom-plate .score {
+            padding: 0;
+            --sb-score-base-x: 0px;
         }
 
         /* Custom plates use neutral text styling instead of theme colors. */
@@ -577,6 +594,12 @@
         .side.custom-plate .score::before,
         .side.custom-plate .score::after {
             display: none;
+        }
+
+        .scoreboard.has-element-shadow .side .logo img,
+        .scoreboard.has-element-shadow .side .flag img,
+        .scoreboard.has-element-shadow .side .reset-icon {
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
         }
     </style>
     <style id="theme-style"> {{ .ThemeCSS }}</style>
@@ -1048,7 +1071,7 @@
             const offsetY = Number(side.scoreOffsetY) || 0;
             // Y is positive upwards in the control, while CSS translateY
             // grows downwards, so invert it.
-            scoreOffsetEl.style.transform = `translate(${offsetX}px, ${-offsetY}px)`;
+            scoreOffsetEl.style.transform = `translate(calc(var(--sb-score-base-x, 0px) + ${offsetX}px), ${-offsetY}px)`;
         }
 
         if (scoreValueEl) {
@@ -1484,6 +1507,27 @@
             '--sb-side-gap',
             safe + 'px',
         );
+        document.documentElement.style.setProperty(
+            '--sb-center-gap',
+            safe + 'px',
+        );
+    }
+
+    function applyVerticalOffsets(titleY, sideY) {
+        const clampOffset = (value) => {
+            const parsed = Number(value);
+            if (!Number.isFinite(parsed)) return 0;
+            return Math.max(-200, Math.min(200, Math.round(parsed)));
+        };
+
+        document.documentElement.style.setProperty(
+            '--sb-title-offset-y',
+            clampOffset(titleY) + 'px',
+        );
+        document.documentElement.style.setProperty(
+            '--sb-side-offset-y',
+            clampOffset(sideY) + 'px',
+        );
     }
 
     function applySideWidth(width) {
@@ -1561,6 +1605,7 @@
         // Apply layout variables before measuring custom plate dimensions.
         applyGap(state.sideGap);
         applySideWidth(state.sideWidth);
+        applyVerticalOffsets(state.titleOffsetY, state.sideOffsetY);
 
         currentScoreAnimation = String(state.scoreAnimation || 'slide').toLowerCase();
         currentScoreAnimationDuration = safeAnimationDuration(
@@ -1574,6 +1619,10 @@
         const boardEl = document.querySelector('.scoreboard');
         if (boardEl) {
             boardEl.classList.toggle('custom-plates', state.plateMode === 'custom');
+            boardEl.classList.toggle(
+                'has-element-shadow',
+                state.elementShadow !== false,
+            );
         }
 
         fitAllNameFonts();

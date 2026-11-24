@@ -66,9 +66,12 @@ export function CompactStepper({
             inputMode="numeric"
             value={draft}
             onFocus={() => setEditing(true)}
-            onChange={(event) =>
-              setDraft(event.target.value.replace(/[^0-9]/g, ""))
-            }
+            onChange={(event) => {
+              const raw = event.target.value;
+              const negative = raw.trimStart().startsWith("-");
+              const digits = raw.replace(/[^0-9]/g, "");
+              setDraft(negative ? `-${digits}` : digits);
+            }}
             onBlur={() => {
               setEditing(false);
               commitDraft();

@@ -57,6 +57,13 @@ export function buildScoreboardWidgetState(scoreboard, settings) {
       typeof board.scoreAnimationDuration === "number" && board.scoreAnimationDuration > 0
         ? board.scoreAnimationDuration
         : 220,
+    elementShadow: board.elementShadow !== false,
+    titleOffsetY: Number.isFinite(Number(board.titleOffsetY))
+      ? Number(board.titleOffsetY)
+      : 0,
+    sideOffsetY: Number.isFinite(Number(board.sideOffsetY))
+      ? Number(board.sideOffsetY)
+      : 0,
     previewResolution: normalizePreviewResolution(board.previewResolution),
     formatOffset: normalizeFormatOffset(
       board.formatOffset ?? DEFAULT_FORMAT_OFFSET,

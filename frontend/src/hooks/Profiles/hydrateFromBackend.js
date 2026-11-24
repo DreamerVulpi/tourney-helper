@@ -77,6 +77,13 @@ const normalizeScoreboard = (s) => ({
     typeof s?.scoreAnimationDuration === "number" && s.scoreAnimationDuration > 0
       ? s.scoreAnimationDuration
       : 220,
+  elementShadow: s?.elementShadow !== false,
+  titleOffsetY: Number.isFinite(Number(s?.titleOffsetY))
+    ? Number(s.titleOffsetY)
+    : 0,
+  sideOffsetY: Number.isFinite(Number(s?.sideOffsetY))
+    ? Number(s.sideOffsetY)
+    : 0,
   formatOffset:
     typeof s?.formatOffset === "number" && s.formatOffset > 0
       ? s.formatOffset

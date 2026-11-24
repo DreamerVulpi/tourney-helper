@@ -63,6 +63,7 @@ import { EmptyState } from "../components/ui/EmptyState.jsx";
 import { getThemeClasses } from "../utils/themeClasses.jsx";
 import { useThemeClasses } from "../hooks/App/useThemeClasses";
 import { useHotkeyAction } from "../hooks/App/useHotkeys.jsx";
+import { resolveHotkeys } from "../utils/hotkeys.js";
 import { useAppStore } from "../store/useAppStore";
 import {
   FORMAT_OPTIONS,
@@ -184,6 +185,21 @@ const WidgetScoreboardPlate = ({
     scoreboard?.plateMode === "custom" ? "custom" : "builtin";
   const format = scoreboard?.format ?? "FT2";
   const hidden = scoreboard?.hidden === true;
+  const hotkeysDisabled =
+    settings?.DisableHotkeys ?? settings?.disableHotkeys ?? false;
+  const visibilityHotkey = hotkeysDisabled
+    ? ""
+    : resolveHotkeys(settings?.Hotkeys ?? settings?.hotkeys)
+        .toggleScoreboardVisibility;
+  const visibilityTitleBase = hidden
+    ? locale.ShowWidgetTitle
+    : locale.HideWidgetTitle;
+  const visibilityTitle = visibilityHotkey
+    ? `${visibilityTitleBase} · ${locale.WidgetVisibilityHotkey.replace(
+        "%v",
+        visibilityHotkey,
+      )}`
+    : visibilityTitleBase;
   const showAnimation = scoreboard?.showAnimation || "default";
   const hideAnimation = scoreboard?.hideAnimation || "default";
   const scoreAnimation = scoreboard?.scoreAnimation || "slide";
@@ -199,6 +215,9 @@ const WidgetScoreboardPlate = ({
     typeof scoreboard?.scoreAnimationDuration === "number" && scoreboard.scoreAnimationDuration > 0
       ? scoreboard.scoreAnimationDuration
       : 220;
+  const elementShadow = scoreboard?.elementShadow !== false;
+  const titleOffsetY = Number(scoreboard?.titleOffsetY) || 0;
+  const sideOffsetY = Number(scoreboard?.sideOffsetY) || 0;
   const previewResolution =
     PREVIEW_RESOLUTIONS.find(
       (item) => item.value === normalizePreviewResolution(scoreboard?.previewResolution),
@@ -504,13 +523,16 @@ const WidgetScoreboardPlate = ({
     showAnimationDuration,
     hideAnimationDuration,
     scoreAnimationDuration,
+    elementShadow,
+    titleOffsetY,
+    sideOffsetY,
     previewResolution: previewResolution.value,
     formatOffset,
     titlePlateImage: scoreboard?.titlePlateImage ?? "",
     formatPlateImage: scoreboard?.formatPlateImage ?? "",
     P1: p1,
     P2: p2,
-  }), [themeScoreboard, titleMatch, fontFamily, fontWeight, fontItalic, fontUppercase, mainFontSize, hideLogos, hideFlags, readyScale, readyGap, readySideWidth, plateMode, format, previewResolution.value, formatOffset, hidden, showAnimation, hideAnimation, scoreAnimation, showAnimationDuration, hideAnimationDuration, scoreAnimationDuration, p1, p2, scoreboard?.titlePlateImage, scoreboard?.formatPlateImage]);
+  }), [themeScoreboard, titleMatch, fontFamily, fontWeight, fontItalic, fontUppercase, mainFontSize, hideLogos, hideFlags, readyScale, readyGap, readySideWidth, plateMode, format, previewResolution.value, formatOffset, hidden, showAnimation, hideAnimation, scoreAnimation, showAnimationDuration, hideAnimationDuration, scoreAnimationDuration, elementShadow, titleOffsetY, sideOffsetY, p1, p2, scoreboard?.titlePlateImage, scoreboard?.formatPlateImage]);
 
   // ---------- Обработчики конфига ----------
   const handleThemeChange = useCallback(
@@ -564,9 +586,13 @@ const WidgetScoreboardPlate = ({
     // Смена сторон (Swap)
   const handleSwitchSides = useCallback(() => {
     const swapSidesSeq = Number(scoreboard?.swapSidesSeq) || 0;
+    const mirrorScoreOffset = (side) => ({
+      ...side,
+      scoreOffsetX: -(Number(side?.scoreOffsetX) || 0),
+    });
     patchScoreboard(updateConfig, {
-      P1: { ...p2 },
-      P2: { ...p1 },
+      P1: mirrorScoreOffset(p2),
+      P2: mirrorScoreOffset(p1),
       swapSidesSeq: swapSidesSeq + 1,
     });
   }, [updateConfig, p1, p2, scoreboard]);
@@ -2070,8 +2096,8 @@ const WidgetScoreboardPlate = ({
                   type="button"
                   onClick={handleToggleWidgetVisibility}
                   disabled={!isWidgetScoreboardRunning || isProcessing}
-                  title={hidden ? locale.ShowWidgetTitle : locale.HideWidgetTitle}
-                  aria-label={hidden ? locale.ShowWidgetTitle : locale.HideWidgetTitle}
+                  title={visibilityTitle}
+                  aria-label={visibilityTitle}
                   className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                     hidden
                       ? "bg-slate-800 border-slate-700 text-slate-500 hover:bg-slate-700"
