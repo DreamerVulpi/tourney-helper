@@ -183,6 +183,22 @@ const WidgetScoreboardPlate = ({
   const plateMode =
     scoreboard?.plateMode === "custom" ? "custom" : "builtin";
   const format = scoreboard?.format ?? "FT2";
+  const hidden = scoreboard?.hidden === true;
+  const showAnimation = scoreboard?.showAnimation || "default";
+  const hideAnimation = scoreboard?.hideAnimation || "default";
+  const scoreAnimation = scoreboard?.scoreAnimation || "slide";
+  const showAnimationDuration =
+    typeof scoreboard?.showAnimationDuration === "number" && scoreboard.showAnimationDuration > 0
+      ? scoreboard.showAnimationDuration
+      : 500;
+  const hideAnimationDuration =
+    typeof scoreboard?.hideAnimationDuration === "number" && scoreboard.hideAnimationDuration > 0
+      ? scoreboard.hideAnimationDuration
+      : 500;
+  const scoreAnimationDuration =
+    typeof scoreboard?.scoreAnimationDuration === "number" && scoreboard.scoreAnimationDuration > 0
+      ? scoreboard.scoreAnimationDuration
+      : 220;
   const previewResolution =
     PREVIEW_RESOLUTIONS.find(
       (item) => item.value === normalizePreviewResolution(scoreboard?.previewResolution),
@@ -481,13 +497,20 @@ const WidgetScoreboardPlate = ({
     sideWidth: readySideWidth,
     plateMode,
     format,
+    hidden,
+    showAnimation,
+    hideAnimation,
+    scoreAnimation,
+    showAnimationDuration,
+    hideAnimationDuration,
+    scoreAnimationDuration,
     previewResolution: previewResolution.value,
     formatOffset,
     titlePlateImage: scoreboard?.titlePlateImage ?? "",
     formatPlateImage: scoreboard?.formatPlateImage ?? "",
     P1: p1,
     P2: p2,
-  }), [themeScoreboard, titleMatch, fontFamily, fontWeight, fontItalic, fontUppercase, mainFontSize, hideLogos, hideFlags, readyScale, readyGap, readySideWidth, plateMode, format, previewResolution.value, formatOffset, p1, p2, scoreboard?.titlePlateImage, scoreboard?.formatPlateImage]);
+  }), [themeScoreboard, titleMatch, fontFamily, fontWeight, fontItalic, fontUppercase, mainFontSize, hideLogos, hideFlags, readyScale, readyGap, readySideWidth, plateMode, format, previewResolution.value, formatOffset, hidden, showAnimation, hideAnimation, scoreAnimation, showAnimationDuration, hideAnimationDuration, scoreAnimationDuration, p1, p2, scoreboard?.titlePlateImage, scoreboard?.formatPlateImage]);
 
   // ---------- Обработчики конфига ----------
   const handleThemeChange = useCallback(
@@ -547,6 +570,10 @@ const WidgetScoreboardPlate = ({
       swapSidesSeq: swapSidesSeq + 1,
     });
   }, [updateConfig, p1, p2, scoreboard]);
+
+  const handleToggleWidgetVisibility = useCallback(() => {
+    patchScoreboard(updateConfig, { hidden: !hidden });
+  }, [updateConfig, hidden]);
 
   // Сброс счета (Reset)
   const handleResetScore = useCallback(() => {
@@ -983,6 +1010,11 @@ const WidgetScoreboardPlate = ({
 
   useHotkeyAction("switchSides", handleSwitchSides);
   useHotkeyAction("resetScores", handleResetScore);
+
+  useHotkeyAction("toggleScoreboardVisibility", () => {
+    if (!isWidgetScoreboardRunning || isProcessing) return;
+    handleToggleWidgetVisibility();
+  });
 
   useHotkeyAction("toggleFormatVisibility", () => {
     if (format) {
@@ -2019,22 +2051,35 @@ const WidgetScoreboardPlate = ({
                 </div>
               </div>
 
-              {/* Start / Stop Кнопка */}
-              <div className="w-full mt-2 flex justify-center">
+              {/* Start / Stop + visibility */}
+              <div className="w-full mt-2 flex items-stretch justify-center gap-2">
                 <ActionButton
                   icon={isWidgetScoreboardRunning ? Square : Play}
                   loading={isProcessing}
                   disabled={
                     isWidgetScoreboardRunning ? isStopDisabled : isStartDisabled
                   }
-                  className={`${getButtonStyle} ${
-                    isWidgetScoreboardRunning ? "" : "w-full"
-                  }`}
+                  className={`${getButtonStyle} flex-1`}
                   iconClassName="fill-white"
                   onClick={handleWidgetScoreboardToggle}
                 >
                   {isWidgetScoreboardRunning ? locale.Stop : locale.Start}
                 </ActionButton>
+
+                <button
+                  type="button"
+                  onClick={handleToggleWidgetVisibility}
+                  disabled={!isWidgetScoreboardRunning || isProcessing}
+                  title={hidden ? locale.ShowWidgetTitle : locale.HideWidgetTitle}
+                  aria-label={hidden ? locale.ShowWidgetTitle : locale.HideWidgetTitle}
+                  className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                    hidden
+                      ? "bg-slate-800 border-slate-700 text-slate-500 hover:bg-slate-700"
+                      : "bg-slate-700 border-slate-600 text-green-400 hover:bg-slate-600"
+                  }`}
+                >
+                  {hidden ? <EyeOff size={20} /> : <Eye size={20} />}
+                </button>
               </div>
 
             </div>

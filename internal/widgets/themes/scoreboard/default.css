@@ -99,7 +99,7 @@ html.transparent-bg .scoreboard {
     gap: 0;
     overflow: hidden;
     border-bottom: none;
-    box-shadow: inset 0 -4px 0 var(--sb-plate-border);
+    box-shadow: none;
     background: var(--sb-plate-left);
 }
 

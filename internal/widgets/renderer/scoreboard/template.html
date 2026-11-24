@@ -51,6 +51,121 @@
             border: 2px solid var(--sb-bar-border);
         }
 
+        .scoreboard.is-hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .anim-show-default { animation: sb-show-default var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+        .anim-hide-default { animation: sb-hide-default var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        .anim-show-fade { animation: sb-show-fade var(--sb-visibility-animation-duration, 500ms) ease both; }
+        .anim-hide-fade { animation: sb-hide-fade var(--sb-visibility-animation-duration, 500ms) ease forwards; }
+        .anim-show-slide-bottom { animation: sb-show-slide-bottom var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+        .anim-hide-slide-bottom { animation: sb-hide-slide-bottom var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        .anim-show-slide-left { animation: sb-show-slide-left var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+        .anim-hide-slide-left { animation: sb-hide-slide-left var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        .anim-show-slide-right { animation: sb-show-slide-right var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+        .anim-hide-slide-right { animation: sb-hide-slide-right var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        .anim-show-zoom { animation: sb-show-zoom var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+        .anim-hide-zoom { animation: sb-hide-zoom var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        .anim-show-flip { animation: sb-show-flip var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+        .anim-hide-flip { animation: sb-hide-flip var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        .anim-show-blur { animation: sb-show-blur var(--sb-visibility-animation-duration, 500ms) ease both; }
+        .anim-hide-blur { animation: sb-hide-blur var(--sb-visibility-animation-duration, 500ms) ease forwards; }
+        .anim-show-wipe { animation: sb-show-wipe var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+        .anim-hide-wipe { animation: sb-hide-wipe var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        .anim-show-pop { animation: sb-show-pop var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+        .anim-hide-pop { animation: sb-hide-pop var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+
+        @keyframes sb-show-default {
+            from { opacity: 0; transform: translateY(-24px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes sb-hide-default {
+            from { opacity: 1; transform: translateY(0); }
+            to { opacity: 0; transform: translateY(-24px); }
+        }
+        @keyframes sb-show-fade {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes sb-hide-fade {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+        @keyframes sb-show-slide-bottom {
+            from { opacity: 0; transform: translateY(24px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes sb-hide-slide-bottom {
+            from { opacity: 1; transform: translateY(0); }
+            to { opacity: 0; transform: translateY(24px); }
+        }
+        @keyframes sb-show-slide-left {
+            from { opacity: 0; transform: translateX(-48px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes sb-hide-slide-left {
+            from { opacity: 1; transform: translateX(0); }
+            to { opacity: 0; transform: translateX(-48px); }
+        }
+        @keyframes sb-show-slide-right {
+            from { opacity: 0; transform: translateX(48px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes sb-hide-slide-right {
+            from { opacity: 1; transform: translateX(0); }
+            to { opacity: 0; transform: translateX(48px); }
+        }
+        @keyframes sb-show-zoom {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        @keyframes sb-hide-zoom {
+            from { opacity: 1; transform: scale(1); }
+            to { opacity: 0; transform: scale(0.9); }
+        }
+        @keyframes sb-show-flip {
+            from { opacity: 0; transform: perspective(800px) rotateX(-80deg); }
+            to { opacity: 1; transform: perspective(800px) rotateX(0deg); }
+        }
+        @keyframes sb-hide-flip {
+            from { opacity: 1; transform: perspective(800px) rotateX(0deg); }
+            to { opacity: 0; transform: perspective(800px) rotateX(80deg); }
+        }
+        @keyframes sb-show-blur {
+            from { opacity: 0; filter: blur(10px); }
+            to { opacity: 1; filter: blur(0); }
+        }
+        @keyframes sb-hide-blur {
+            from { opacity: 1; filter: blur(0); }
+            to { opacity: 0; filter: blur(10px); }
+        }
+        @keyframes sb-show-wipe {
+            from { opacity: 1; clip-path: inset(0 100% 0 0); }
+            to { opacity: 1; clip-path: inset(0 0 0 0); }
+        }
+        @keyframes sb-hide-wipe {
+            from { opacity: 1; clip-path: inset(0 0 0 0); }
+            to { opacity: 1; clip-path: inset(0 0 0 100%); }
+        }
+        @keyframes sb-show-pop {
+            0% { opacity: 0; transform: scale(0.8); }
+            70% { opacity: 1; transform: scale(1.03); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        @keyframes sb-hide-pop {
+            0% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0; transform: scale(0.8); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .scoreboard[class*="anim-show-"],
+            .scoreboard[class*="anim-hide-"] {
+                animation: none !important;
+            }
+        }
+
         .side {
             display: flex;
             align-items: center;
@@ -228,9 +343,111 @@
             line-height: 1;
         }
 
-        .score-value {
+        .score-value-offset {
             display: inline-block;
             will-change: transform;
+        }
+
+        .score-value {
+            display: inline-grid;
+            grid-template-columns: 1fr;
+            grid-template-rows: 1fr;
+            place-items: center;
+        }
+
+        .score-anim-old,
+        .score-anim-new {
+            grid-area: 1 / 1;
+            display: inline-block;
+            white-space: nowrap;
+        }
+
+        .score-slide-up .score-anim-old {
+            animation: sb-score-out-up var(--sb-score-animation-duration, 220ms) cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+        .score-slide-up .score-anim-new {
+            animation: sb-score-in-up var(--sb-score-animation-duration, 220ms) cubic-bezier(0.2, 0.7, 0.2, 1) both;
+        }
+        .score-slide-down .score-anim-old {
+            animation: sb-score-out-down var(--sb-score-animation-duration, 220ms) cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+        .score-slide-down .score-anim-new {
+            animation: sb-score-in-down var(--sb-score-animation-duration, 220ms) cubic-bezier(0.2, 0.7, 0.2, 1) both;
+        }
+        .score-pop .score-anim-old {
+            animation: sb-score-pop-out var(--sb-score-animation-duration, 220ms) ease forwards;
+        }
+        .score-pop .score-anim-new {
+            animation: sb-score-pop-in var(--sb-score-animation-duration, 220ms) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+        }
+        .score-fade .score-anim-old {
+            animation: sb-score-fade-out var(--sb-score-animation-duration, 220ms) ease forwards;
+        }
+        .score-fade .score-anim-new {
+            animation: sb-score-fade-in var(--sb-score-animation-duration, 220ms) ease both;
+        }
+        .score-flip .score-anim-old {
+            animation: sb-score-flip-out var(--sb-score-animation-duration, 220ms) ease forwards;
+        }
+        .score-flip .score-anim-new {
+            animation: sb-score-flip-in var(--sb-score-animation-duration, 220ms) ease both;
+        }
+
+        @keyframes sb-score-out-up {
+            from { opacity: 1; transform: translateY(0); }
+            to { opacity: 0; transform: translateY(-100%); }
+        }
+        @keyframes sb-score-in-up {
+            from { opacity: 0; transform: translateY(100%); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes sb-score-out-down {
+            from { opacity: 1; transform: translateY(0); }
+            to { opacity: 0; transform: translateY(100%); }
+        }
+        @keyframes sb-score-in-down {
+            from { opacity: 0; transform: translateY(-100%); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes sb-score-pop-out {
+            from { opacity: 1; transform: scale(1); }
+            to { opacity: 0; transform: scale(0.8); }
+        }
+        @keyframes sb-score-pop-in {
+            from { opacity: 0; transform: scale(0.8); }
+            70% { opacity: 1; transform: scale(1.08); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        @keyframes sb-score-fade-out {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+        @keyframes sb-score-fade-in {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes sb-score-flip-out {
+            from { opacity: 1; transform: perspective(500px) rotateX(0deg); }
+            to { opacity: 0; transform: perspective(500px) rotateX(80deg); }
+        }
+        @keyframes sb-score-flip-in {
+            from { opacity: 0; transform: perspective(500px) rotateX(-80deg); }
+            to { opacity: 1; transform: perspective(500px) rotateX(0deg); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .score-slide-up .score-anim-old,
+            .score-slide-up .score-anim-new,
+            .score-slide-down .score-anim-old,
+            .score-slide-down .score-anim-new,
+            .score-pop .score-anim-old,
+            .score-pop .score-anim-new,
+            .score-fade .score-anim-old,
+            .score-fade .score-anim-new,
+            .score-flip .score-anim-old,
+            .score-flip .score-anim-new {
+                animation: none !important;
+            }
         }
 
         .center {
@@ -380,7 +597,7 @@
                         <span class="reset-icon-mask" id="p1-reset-mask"></span>
                         <img id="p1-reset-img" alt="">
                     </div>
-                    <div class="score" id="p1-score"><span class="score-value" id="p1-score-value">{{ .Scoreboard.P1.Points }}</span></div>
+                    <div class="score" id="p1-score"><span class="score-value-offset" id="p1-score-offset"><span class="score-value" id="p1-score-value">{{ .Scoreboard.P1.Points }}</span></span></div>
                 </div>
             </div>
 
@@ -391,7 +608,7 @@
 
             <div class="side side-right" id="p2-side">
                 <div class="side-content">
-                    <div class="score" id="p2-score"><span class="score-value" id="p2-score-value">{{ .Scoreboard.P2.Points }}</span></div>
+                    <div class="score" id="p2-score"><span class="score-value-offset" id="p2-score-offset"><span class="score-value" id="p2-score-value">{{ .Scoreboard.P2.Points }}</span></span></div>
                     <div class="reset-icon hidden" id="p2-reset">
                         <span class="reset-icon-mask" id="p2-reset-mask"></span>
                         <img id="p2-reset-img" alt="">
@@ -732,6 +949,86 @@
         return withAssetVersion('/widgets/scoreboard/icons/' + encodeURIComponent(value));
     }
 
+    const SCORE_ANIMATION_CLASSES = [
+        'score-slide-up',
+        'score-slide-down',
+        'score-pop',
+        'score-fade',
+        'score-flip',
+    ];
+    const scoreAnimationTimers = new Map();
+
+    let currentScoreAnimation = 'slide';
+    let currentScoreAnimationDuration = 220;
+    let currentHidden = false;
+
+    function safeAnimationDuration(value, fallback) {
+        const parsed = Number(value);
+        return Number.isFinite(parsed) && parsed > 0
+            ? Math.max(10, Math.round(parsed))
+            : fallback;
+    }
+
+    function clearScoreAnimation(stage) {
+        const timer = scoreAnimationTimers.get(stage);
+        if (timer) {
+            clearTimeout(timer);
+            scoreAnimationTimers.delete(stage);
+        }
+        stage.classList.remove(...SCORE_ANIMATION_CLASSES);
+    }
+
+    function scoreAnimationClass(animationId, direction) {
+        if (animationId === 'pop') return 'score-pop';
+        if (animationId === 'fade') return 'score-fade';
+        if (animationId === 'flip') return 'score-flip';
+        if (animationId === 'none') return '';
+        return direction === 'down' ? 'score-slide-down' : 'score-slide-up';
+    }
+
+    function runScoreAnimation(stage, oldValue, newValue, animationId, duration) {
+        clearScoreAnimation(stage);
+
+        const oldNumber = Number(oldValue);
+        const newNumber = Number(newValue);
+        const direction =
+            Number.isFinite(oldNumber) &&
+            Number.isFinite(newNumber) &&
+            newNumber < oldNumber
+                ? 'down'
+                : 'up';
+        const className = scoreAnimationClass(animationId, direction);
+        if (!className) {
+            stage.textContent = newValue;
+            return;
+        }
+
+        const animationDuration = safeAnimationDuration(duration, 220);
+        stage.style.setProperty(
+            '--sb-score-animation-duration',
+            animationDuration + 'ms',
+        );
+
+        const oldSpan = document.createElement('span');
+        oldSpan.className = 'score-anim-old';
+        oldSpan.textContent = oldValue;
+
+        const newSpan = document.createElement('span');
+        newSpan.className = 'score-anim-new';
+        newSpan.textContent = newValue;
+
+        stage.textContent = '';
+        stage.append(oldSpan, newSpan);
+        stage.classList.add(className);
+
+        const timer = setTimeout(() => {
+            stage.textContent = newValue;
+            stage.classList.remove(...SCORE_ANIMATION_CLASSES);
+            scoreAnimationTimers.delete(stage);
+        }, animationDuration);
+        scoreAnimationTimers.set(stage, timer);
+    }
+
     function applySide(prefix, side, hideLogos, hideFlags, plateMode) {
         side = side || {};
 
@@ -742,19 +1039,47 @@
 
         setText(prefix + '-name', displayName);
         const scoreValueEl = byId(prefix + '-score-value');
+        const scoreOffsetEl = byId(prefix + '-score-offset');
         const scoreValue = side.points == null ? 0 : side.points;
-        if (scoreValueEl) {
-            scoreValueEl.textContent = String(scoreValue);
-        } else {
-            setText(prefix + '-score', scoreValue);
-        }
+        const nextScoreText = String(scoreValue);
 
-        if (scoreValueEl) {
+        if (scoreOffsetEl) {
             const offsetX = Number(side.scoreOffsetX) || 0;
             const offsetY = Number(side.scoreOffsetY) || 0;
             // Y is positive upwards in the control, while CSS translateY
             // grows downwards, so invert it.
-            scoreValueEl.style.transform = `translate(${offsetX}px, ${-offsetY}px)`;
+            scoreOffsetEl.style.transform = `translate(${offsetX}px, ${-offsetY}px)`;
+        }
+
+        if (scoreValueEl) {
+            const initialized = scoreValueEl.dataset.scoreInitialized === '1';
+            const previousScoreText =
+                scoreValueEl.dataset.scoreValue ?? scoreValueEl.textContent ?? '';
+
+            if (!initialized) {
+                clearScoreAnimation(scoreValueEl);
+                scoreValueEl.textContent = nextScoreText;
+                scoreValueEl.dataset.scoreInitialized = '1';
+            } else if (previousScoreText !== nextScoreText) {
+                const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                const animationId = String(currentScoreAnimation || 'slide').toLowerCase();
+                if (currentHidden || animationId === 'none' || reducedMotion) {
+                    clearScoreAnimation(scoreValueEl);
+                    scoreValueEl.textContent = nextScoreText;
+                } else {
+                    scoreValueEl.textContent = previousScoreText;
+                    runScoreAnimation(
+                        scoreValueEl,
+                        previousScoreText,
+                        nextScoreText,
+                        animationId,
+                        currentScoreAnimationDuration,
+                    );
+                }
+            }
+            scoreValueEl.dataset.scoreValue = nextScoreText;
+        } else {
+            setText(prefix + '-score', scoreValue);
         }
 
         const scoreEl = byId(prefix + '-score');
@@ -919,6 +1244,90 @@
             `url("${resolvePlankUrl(name)}")`,
         );
         el.classList.add('has-center-plate');
+    }
+
+    const ANIMATION_CLASSES = {
+        default: { show: 'anim-show-default', hide: 'anim-hide-default' },
+        fade: { show: 'anim-show-fade', hide: 'anim-hide-fade' },
+        'slide-bottom': { show: 'anim-show-slide-bottom', hide: 'anim-hide-slide-bottom' },
+        'slide-left': { show: 'anim-show-slide-left', hide: 'anim-hide-slide-left' },
+        'slide-right': { show: 'anim-show-slide-right', hide: 'anim-hide-slide-right' },
+        zoom: { show: 'anim-show-zoom', hide: 'anim-hide-zoom' },
+        flip: { show: 'anim-show-flip', hide: 'anim-hide-flip' },
+        blur: { show: 'anim-show-blur', hide: 'anim-hide-blur' },
+        wipe: { show: 'anim-show-wipe', hide: 'anim-hide-wipe' },
+        pop: { show: 'anim-show-pop', hide: 'anim-hide-pop' },
+    };
+    const ALL_ANIMATION_CLASSES = Object.values(ANIMATION_CLASSES)
+        .flatMap((entry) => [entry.show, entry.hide]);
+
+    let visibilityTarget = null;
+    let visibilityAnimationTimer = null;
+
+    function animationClass(id, direction) {
+        const entry = ANIMATION_CLASSES[id] || ANIMATION_CLASSES.default;
+        return entry[direction];
+    }
+
+    function clearVisibilityAnimation(board) {
+        if (visibilityAnimationTimer) {
+            clearTimeout(visibilityAnimationTimer);
+            visibilityAnimationTimer = null;
+        }
+        board.classList.remove(...ALL_ANIMATION_CLASSES);
+    }
+
+    function applyVisibility(hidden, showAnimation, hideAnimation, showDuration, hideDuration) {
+        const board = document.querySelector('.scoreboard');
+        if (!board) return;
+
+        const shouldHide = hidden === true;
+
+        if (visibilityTarget === null) {
+            clearVisibilityAnimation(board);
+            board.classList.toggle('is-hidden', shouldHide);
+            visibilityTarget = shouldHide;
+            return;
+        }
+
+        if (visibilityTarget === shouldHide) return;
+        visibilityTarget = shouldHide;
+
+        clearVisibilityAnimation(board);
+        board.classList.remove('is-hidden');
+
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reducedMotion) {
+            board.classList.toggle('is-hidden', shouldHide);
+            return;
+        }
+
+        if (shouldHide) {
+            const duration = safeAnimationDuration(hideDuration, 500);
+            board.style.setProperty(
+                '--sb-visibility-animation-duration',
+                duration + 'ms',
+            );
+            board.classList.add(animationClass(hideAnimation, 'hide'));
+            visibilityAnimationTimer = setTimeout(() => {
+                board.classList.add('is-hidden');
+                board.classList.remove(...ALL_ANIMATION_CLASSES);
+                visibilityAnimationTimer = null;
+            }, duration);
+            return;
+        }
+
+        const duration = safeAnimationDuration(showDuration, 500);
+        board.style.setProperty(
+            '--sb-visibility-animation-duration',
+            duration + 'ms',
+        );
+        void board.offsetWidth;
+        board.classList.add(animationClass(showAnimation, 'show'));
+        visibilityAnimationTimer = setTimeout(() => {
+            board.classList.remove(...ALL_ANIMATION_CLASSES);
+            visibilityAnimationTimer = null;
+        }, duration);
     }
 
     function applyFontVariant(weight, italic, uppercase) {
@@ -1153,6 +1562,12 @@
         applyGap(state.sideGap);
         applySideWidth(state.sideWidth);
 
+        currentScoreAnimation = String(state.scoreAnimation || 'slide').toLowerCase();
+        currentScoreAnimationDuration = safeAnimationDuration(
+            state.scoreAnimationDuration,
+            220,
+        );
+        currentHidden = state.hidden === true;
         applySide('p1', state.P1, !!state.hideLogos, !!state.hideFlags, state.plateMode);
         applySide('p2', state.P2, !!state.hideLogos, !!state.hideFlags, state.plateMode);
 
@@ -1165,6 +1580,13 @@
 
         // Apply scale after the layout width has been recalculated.
         applyScale(state.scale);
+        applyVisibility(
+            state.hidden,
+            state.showAnimation,
+            state.hideAnimation,
+            state.showAnimationDuration,
+            state.hideAnimationDuration,
+        );
         applyTheme(state.theme);
     }
 

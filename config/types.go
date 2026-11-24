@@ -141,6 +141,13 @@ type WidgetScoreboard struct {
 	SideWidth         float64 `toml:"sideWidth" json:"sideWidth"`
 	PlateMode         string  `toml:"plateMode" json:"plateMode"`
 	Format            string  `toml:"format" json:"format"`
+	Hidden            bool    `toml:"hidden,omitempty" json:"hidden"`
+	ShowAnimation     string  `toml:"showAnimation,omitempty" json:"showAnimation"`
+	HideAnimation     string  `toml:"hideAnimation,omitempty" json:"hideAnimation"`
+	ScoreAnimation    string  `toml:"scoreAnimation,omitempty" json:"scoreAnimation"`
+	ShowAnimDuration  int     `toml:"showAnimationDuration,omitempty" json:"showAnimationDuration"`
+	HideAnimDuration  int     `toml:"hideAnimationDuration,omitempty" json:"hideAnimationDuration"`
+	ScoreAnimDuration int     `toml:"scoreAnimationDuration,omitempty" json:"scoreAnimationDuration"`
 	PreviewMode       string  `toml:"previewMode" json:"previewMode"`
 	PreviewResolution string  `toml:"previewResolution" json:"previewResolution"`
 	FormatOffset      int     `toml:"formatOffset" json:"formatOffset"`

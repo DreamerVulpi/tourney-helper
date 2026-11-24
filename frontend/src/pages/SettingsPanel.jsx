@@ -299,6 +299,43 @@ const SettingsPanel = ({
       : 700;
   const fontItalic = Boolean(scoreboard?.fontItalic);
   const fontUppercase = scoreboard?.fontUppercase !== false;
+  const showAnimation = scoreboard?.showAnimation || "default";
+  const hideAnimation = scoreboard?.hideAnimation || "default";
+  const scoreAnimation = scoreboard?.scoreAnimation || "slide";
+  const showAnimationDuration =
+    typeof scoreboard?.showAnimationDuration === "number" &&
+    scoreboard.showAnimationDuration > 0
+      ? scoreboard.showAnimationDuration
+      : 500;
+  const hideAnimationDuration =
+    typeof scoreboard?.hideAnimationDuration === "number" &&
+    scoreboard.hideAnimationDuration > 0
+      ? scoreboard.hideAnimationDuration
+      : 500;
+  const scoreAnimationDuration =
+    typeof scoreboard?.scoreAnimationDuration === "number" &&
+    scoreboard.scoreAnimationDuration > 0
+      ? scoreboard.scoreAnimationDuration
+      : 220;
+  const scoreAnimationOptions = [
+    { value: "none", label: locale.ScoreAnimNone },
+    { value: "slide", label: locale.ScoreAnimSlide },
+    { value: "pop", label: locale.ScoreAnimPop },
+    { value: "fade", label: locale.ScoreAnimFade },
+    { value: "flip", label: locale.ScoreAnimFlip },
+  ];
+  const animationOptions = [
+    { value: "default", label: locale.AnimDefault },
+    { value: "fade", label: locale.AnimFade },
+    { value: "slide-bottom", label: locale.AnimSlideBottom },
+    { value: "slide-left", label: locale.AnimSlideLeft },
+    { value: "slide-right", label: locale.AnimSlideRight },
+    { value: "zoom", label: locale.AnimZoom },
+    { value: "flip", label: locale.AnimFlip },
+    { value: "blur", label: locale.AnimBlur },
+    { value: "wipe", label: locale.AnimWipe },
+    { value: "pop", label: locale.AnimPop },
+  ];
   const fontWeightOptions = [
     { value: "100", label: `${locale.FontWeightThin} 100` },
     { value: "200", label: `${locale.FontWeightExtraLight} 200` },
@@ -392,6 +429,57 @@ const SettingsPanel = ({
   const handleFontUppercaseChange = (value) => {
     updateConfig("widgets", {
       scoreboard: { fontUppercase: Boolean(value) },
+    });
+  };
+
+  const handleShowAnimationChange = (value) => {
+    updateConfig("widgets", {
+      scoreboard: { showAnimation: value || "default" },
+    });
+  };
+
+  const handleHideAnimationChange = (value) => {
+    updateConfig("widgets", {
+      scoreboard: { hideAnimation: value || "default" },
+    });
+  };
+
+  const handleScoreAnimationChange = (value) => {
+    updateConfig("widgets", {
+      scoreboard: { scoreAnimation: value || "slide" },
+    });
+  };
+
+  const handleShowAnimationDurationChange = (value) => {
+    updateConfig("widgets", {
+      scoreboard: {
+        showAnimationDuration: Math.max(
+          100,
+          Math.min(2000, Math.round(Number(value) || 500)),
+        ),
+      },
+    });
+  };
+
+  const handleHideAnimationDurationChange = (value) => {
+    updateConfig("widgets", {
+      scoreboard: {
+        hideAnimationDuration: Math.max(
+          100,
+          Math.min(2000, Math.round(Number(value) || 500)),
+        ),
+      },
+    });
+  };
+
+  const handleScoreAnimationDurationChange = (value) => {
+    updateConfig("widgets", {
+      scoreboard: {
+        scoreAnimationDuration: Math.max(
+          50,
+          Math.min(2000, Math.round(Number(value) || 220)),
+        ),
+      },
     });
   };
 
@@ -575,6 +663,10 @@ const SettingsPanel = ({
         {
           id: "toggleFormatVisibility",
           label: locale.HotkeyFormatVisibility,
+        },
+        {
+          id: "toggleScoreboardVisibility",
+          label: locale.HotkeyScoreboardVisibility,
         },
         { id: "gapUp", label: locale.HotkeyGapUp },
         { id: "gapDown", label: locale.HotkeyGapDown },
@@ -790,11 +882,11 @@ const SettingsPanel = ({
       id: "customization",
       title: locale.CustomizationTitle,
       icon: Move,
-      keywords: `customization appearance scoreboard format offset px ${locale.FormatOffsetLabel} widget language ${locale.BracketWidgetLanguageLabel} ${locale.ScoreboardWidgetLabel} ${locale.BracketWidgetLabel} ${locale.TitlePlateImageLabel} ${locale.FormatPlateImageLabel} ${locale.FontWeightLabel} ${locale.FontItalicLabel} ${locale.FontUppercaseLabel}`,
+      keywords: `customization appearance scoreboard format offset px ${locale.FormatOffsetLabel} widget language ${locale.BracketWidgetLanguageLabel} ${locale.ScoreboardWidgetLabel} ${locale.BracketWidgetLabel} ${locale.TitlePlateImageLabel} ${locale.FormatPlateImageLabel} ${locale.FontWeightLabel} ${locale.FontItalicLabel} ${locale.FontUppercaseLabel} ${locale.ShowAnimationLabel} ${locale.HideAnimationLabel} ${locale.ScoreAnimationLabel} ${locale.ShowAnimationDurationLabel} ${locale.HideAnimationDurationLabel} ${locale.ScoreAnimationDurationLabel}`,
       items: [
         {
           id: "customizationLayout",
-          keywords: `widget language locale bracket ${locale.BracketWidgetLanguageLabel} scoreboard format offset px ${locale.FormatOffsetLabel} ${locale.ScoreboardWidgetLabel} ${locale.BracketWidgetLabel} ${locale.TitlePlateImageLabel} ${locale.FormatPlateImageLabel} ${locale.FontWeightLabel} ${locale.FontItalicLabel} ${locale.FontUppercaseLabel}`,
+          keywords: `widget language locale bracket ${locale.BracketWidgetLanguageLabel} scoreboard format offset px ${locale.FormatOffsetLabel} ${locale.ScoreboardWidgetLabel} ${locale.BracketWidgetLabel} ${locale.TitlePlateImageLabel} ${locale.FormatPlateImageLabel} ${locale.FontWeightLabel} ${locale.FontItalicLabel} ${locale.FontUppercaseLabel} ${locale.ShowAnimationLabel} ${locale.HideAnimationLabel} ${locale.ScoreAnimationLabel} ${locale.ShowAnimationDurationLabel} ${locale.HideAnimationDurationLabel} ${locale.ScoreAnimationDurationLabel}`,
           node: (
             <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(18rem,0.8fr)_minmax(0,1.4fr)]">
               <div
@@ -901,6 +993,103 @@ const SettingsPanel = ({
                     className="h-11"
                     themeClasses={themeClasses}
                   />
+                </div>
+
+                <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2">
+                  <div className="flex flex-col gap-1">
+                    <Field
+                      variant="select"
+                      label={locale.ShowAnimationLabel}
+                      value={showAnimation}
+                      onChange={handleShowAnimationChange}
+                      items={animationOptions}
+                      themeClasses={themeClasses}
+                      height="2.75rem"
+                    />
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={`text-[10px] font-black uppercase italic ${themeClasses.label}`}>
+                        {locale.ShowAnimationDurationLabel}
+                      </span>
+                      <CompactStepper
+                        value={showAnimationDuration}
+                        min={100}
+                        max={2000}
+                        step={50}
+                        onChange={handleShowAnimationDurationChange}
+                        editable
+                        suffix="ms"
+                        valueClassName="w-16"
+                        resetValue={500}
+                        resetLabel={locale.HotkeyReset}
+                        className="h-10"
+                        themeClasses={themeClasses}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-1">
+                    <Field
+                      variant="select"
+                      label={locale.HideAnimationLabel}
+                      value={hideAnimation}
+                      onChange={handleHideAnimationChange}
+                      items={animationOptions}
+                      themeClasses={themeClasses}
+                      height="2.75rem"
+                    />
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={`text-[10px] font-black uppercase italic ${themeClasses.label}`}>
+                        {locale.HideAnimationDurationLabel}
+                      </span>
+                      <CompactStepper
+                        value={hideAnimationDuration}
+                        min={100}
+                        max={2000}
+                        step={50}
+                        onChange={handleHideAnimationDurationChange}
+                        editable
+                        suffix="ms"
+                        valueClassName="w-16"
+                        resetValue={500}
+                        resetLabel={locale.HotkeyReset}
+                        className="h-10"
+                        themeClasses={themeClasses}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-2">
+                  <Field
+                    variant="select"
+                    label={locale.ScoreAnimationLabel}
+                    value={scoreAnimation}
+                    onChange={handleScoreAnimationChange}
+                    items={scoreAnimationOptions}
+                    themeClasses={themeClasses}
+                    height="2.75rem"
+                  />
+                  <div className="flex flex-col gap-1">
+                    <span className={`text-[10px] font-black uppercase italic ${themeClasses.label}`}>
+                      {locale.ScoreAnimationDurationLabel}
+                    </span>
+                    <div className="flex items-center justify-between gap-2">
+                      <CompactStepper
+                        value={scoreAnimationDuration}
+                        min={50}
+                        max={2000}
+                        step={10}
+                        onChange={handleScoreAnimationDurationChange}
+                        editable
+                        suffix="ms"
+                        valueClassName="w-16"
+                        resetValue={220}
+                        resetLabel={locale.HotkeyReset}
+                        className="h-10"
+                        themeClasses={themeClasses}
+                      />
+                    </div>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">

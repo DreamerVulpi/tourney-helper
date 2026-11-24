@@ -61,6 +61,22 @@ const normalizeScoreboard = (s) => ({
   sideWidth:       typeof s?.sideWidth === "number" && s.sideWidth > 0 ? s.sideWidth : 460,
   plateMode:       s?.plateMode       || "builtin",
   format:          s?.format          ?? "FT2",
+  hidden:          Boolean(s?.hidden),
+  showAnimation:   s?.showAnimation   || "default",
+  hideAnimation:   s?.hideAnimation   || "default",
+  scoreAnimation:  s?.scoreAnimation  || "slide",
+  showAnimationDuration:
+    typeof s?.showAnimationDuration === "number" && s.showAnimationDuration > 0
+      ? s.showAnimationDuration
+      : 500,
+  hideAnimationDuration:
+    typeof s?.hideAnimationDuration === "number" && s.hideAnimationDuration > 0
+      ? s.hideAnimationDuration
+      : 500,
+  scoreAnimationDuration:
+    typeof s?.scoreAnimationDuration === "number" && s.scoreAnimationDuration > 0
+      ? s.scoreAnimationDuration
+      : 220,
   formatOffset:
     typeof s?.formatOffset === "number" && s.formatOffset > 0
       ? s.formatOffset

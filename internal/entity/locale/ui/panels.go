@@ -295,6 +295,8 @@ type WidgetScoreboardPanel struct {
 	ClickStartDescription string
 	LoadScoreboard        string
 	FetchData             string
+	ShowWidgetTitle       string
+	HideWidgetTitle       string
 
 	// Add logo modal
 	AddLogoModalTitle string
@@ -532,35 +534,56 @@ type SettingsPanel struct {
 	NoResultsTitle       string
 	NoResultsDescription string
 
-	AppearanceTitle            string
-	CustomizationTitle         string
-	FormatOffsetLabel          string
-	ScoreboardWidgetLabel      string
-	BracketWidgetLabel         string
-	TitlePlateImageLabel       string
-	FormatPlateImageLabel      string
-	RemoveImageLabel           string
-	FontWeightLabel            string
-	FontWeightThin             string
-	FontWeightExtraLight       string
-	FontWeightLight            string
-	FontWeightRegular          string
-	FontWeightMedium           string
-	FontWeightSemiBold         string
-	FontWeightBold             string
-	FontWeightExtraBold        string
-	FontWeightBlack            string
-	FontItalicLabel            string
-	FontUppercaseLabel         string
-	BracketWidgetLanguageLabel string
-	LanguageLabel              string
-	InterfaceScaleLabel        string
-	InterfaceScaleHint         HelpQA
-	HideLogsWindowLabel        string
-	MatchFormatModeLabel       string
-	FormatModeAll              string
-	FormatModeFT               string
-	FormatModeBO               string
+	AppearanceTitle             string
+	CustomizationTitle          string
+	FormatOffsetLabel           string
+	ScoreboardWidgetLabel       string
+	BracketWidgetLabel          string
+	TitlePlateImageLabel        string
+	FormatPlateImageLabel       string
+	RemoveImageLabel            string
+	FontWeightLabel             string
+	FontWeightThin              string
+	FontWeightExtraLight        string
+	FontWeightLight             string
+	FontWeightRegular           string
+	FontWeightMedium            string
+	FontWeightSemiBold          string
+	FontWeightBold              string
+	FontWeightExtraBold         string
+	FontWeightBlack             string
+	FontItalicLabel             string
+	FontUppercaseLabel          string
+	ShowAnimationLabel          string
+	HideAnimationLabel          string
+	AnimDefault                 string
+	AnimFade                    string
+	AnimSlideBottom             string
+	AnimSlideLeft               string
+	AnimSlideRight              string
+	AnimZoom                    string
+	AnimFlip                    string
+	AnimBlur                    string
+	AnimWipe                    string
+	AnimPop                     string
+	ScoreAnimationLabel         string
+	ShowAnimationDurationLabel  string
+	HideAnimationDurationLabel  string
+	ScoreAnimationDurationLabel string
+	ScoreAnimNone               string
+	ScoreAnimSlide              string
+	ScoreAnimPop                string
+	ScoreAnimFade               string
+	ScoreAnimFlip               string
+	BracketWidgetLanguageLabel  string
+	LanguageLabel               string
+	InterfaceScaleLabel         string
+	InterfaceScaleHint          HelpQA
+	HideLogsWindowLabel         string
+	MatchFormatModeLabel        string
+	FormatModeAll               string
+	FormatModeFT                string
+	FormatModeBO                string
 
 	UpdatesTitle               string
 	CheckUpdatesOnStartUpLabel string
@@ -611,6 +634,7 @@ type SettingsPanel struct {
 	HotkeySwitchSides               string
 	HotkeyResetScores               string
 	HotkeyFormatVisibility          string
+	HotkeyScoreboardVisibility      string
 	HotkeyGapUp                     string
 	HotkeyGapDown                   string
 	HotkeyWidthUp                   string

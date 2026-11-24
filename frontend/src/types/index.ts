@@ -63,6 +63,13 @@ export interface WidgetScoreboard {
   sideWidth: number;
   plateMode: string;
   format: string;
+  hidden: boolean;
+  showAnimation: string;
+  hideAnimation: string;
+  scoreAnimation: string;
+  showAnimationDuration: number;
+  hideAnimationDuration: number;
+  scoreAnimationDuration: number;
   syncWithQueue: boolean;
   previewMode: string;
   previewResolution: string;

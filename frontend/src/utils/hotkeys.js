@@ -44,6 +44,7 @@ export const HOTKEY_DEFAULTS = {
   switchSides: "Alt+X",
   resetScores: "Alt+Z",
   toggleFormatVisibility: "Alt+F",
+  toggleScoreboardVisibility: "Alt+H",
   gapUp: "Alt+]",
   gapDown: "Alt+[",
   widthUp: "Alt+=",

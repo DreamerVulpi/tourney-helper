@@ -41,6 +41,22 @@ export function buildScoreboardWidgetState(scoreboard, settings) {
     sideWidth: clampSideWidth(board.sideWidth ?? 460),
     plateMode: board.plateMode === "custom" ? "custom" : "builtin",
     format: board.format ?? "FT2",
+    hidden: board.hidden === true,
+    showAnimation: board.showAnimation || "default",
+    hideAnimation: board.hideAnimation || "default",
+    scoreAnimation: board.scoreAnimation || "slide",
+    showAnimationDuration:
+      typeof board.showAnimationDuration === "number" && board.showAnimationDuration > 0
+        ? board.showAnimationDuration
+        : 500,
+    hideAnimationDuration:
+      typeof board.hideAnimationDuration === "number" && board.hideAnimationDuration > 0
+        ? board.hideAnimationDuration
+        : 500,
+    scoreAnimationDuration:
+      typeof board.scoreAnimationDuration === "number" && board.scoreAnimationDuration > 0
+        ? board.scoreAnimationDuration
+        : 220,
     previewResolution: normalizePreviewResolution(board.previewResolution),
     formatOffset: normalizeFormatOffset(
       board.formatOffset ?? DEFAULT_FORMAT_OFFSET,
