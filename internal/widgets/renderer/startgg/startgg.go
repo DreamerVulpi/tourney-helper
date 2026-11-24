@@ -169,6 +169,10 @@ func (r *StartGGRenderer) ListThemes() ([]string, error) {
 	return r.themeProvider.ListThemes()
 }
 
+func (r *StartGGRenderer) GetThemeCSS(name string) (string, error) {
+	return r.themeProvider.GetThemeCSS(name)
+}
+
 // сheck for the presence of the startgg.css file
 func ensureStartGGTheme(tp *widget.ThemeProvider) {
 	logger.Log(entityLogger.Debug, "[startgg] ensureStartGGTheme, launched")

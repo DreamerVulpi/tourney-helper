@@ -73,6 +73,7 @@ func (h *ScoreboardHandler) RegisterRoutes(r *gin.RouterGroup) {
 	r.GET("/scoreboard", h.GetScoreboard)
 	r.GET("/scoreboard/state", h.GetScoreboardState)
 	r.POST("/scoreboard/state", h.SetScoreboardState)
+	r.GET("/scoreboard/themes", h.ListThemes)
 	r.GET("/scoreboard/theme/:name", h.GetTheme)
 	r.GET("/scoreboard/flags/:code", h.GetFlag)
 	r.GET("/scoreboard/logos/:name", h.GetLogo)
@@ -114,6 +115,20 @@ func (h *ScoreboardHandler) SetScoreboardState(c *gin.Context) {
 
 	h.SetState(state)
 	c.JSON(http.StatusOK, state)
+}
+
+func (h *ScoreboardHandler) ListThemes(c *gin.Context) {
+	if h.scoreboardService == nil {
+		c.JSON(http.StatusOK, gin.H{"themes": []string{}})
+		return
+	}
+
+	themes, err := h.scoreboardService.ListThemes()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"themes": themes})
 }
 
 func (h *ScoreboardHandler) GetTheme(c *gin.Context) {

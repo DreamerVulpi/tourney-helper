@@ -197,12 +197,54 @@ var landingTemplate = template.Must(template.New("landing").Parse(`<!doctype htm
       cursor: not-allowed;
       opacity: 0.58;
     }
+    .widget-card-link {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      border-radius: inherit;
+    }
+    .widget-card-link:focus-visible {
+      outline: 4px solid rgba(59, 130, 246, 0.35);
+      outline-offset: -2px;
+    }
     .widget-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 12px;
+    }
+    .card-actions {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .panel-gear {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: rgba(148, 163, 184, 0.07);
+      color: #cbd5e1;
+      transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+    }
+    .panel-gear:hover,
+    .panel-gear:focus-visible {
+      color: #fff;
+      background: rgba(59, 130, 246, 0.18);
+      border-color: rgba(59, 130, 246, 0.45);
+      outline: none;
+    }
+    .panel-gear svg { width: 17px; height: 17px; }
+    .is-inactive .panel-gear {
+      opacity: 0.4;
+      pointer-events: none;
     }
     .widget-heading {
       display: flex;
@@ -358,12 +400,14 @@ var landingTemplate = template.Must(template.New("landing").Parse(`<!doctype htm
     </section>
 
     <section class="widgets">
-      <a class="widget-card {{if .BracketActive}}is-active{{else}}is-inactive{{end}}"
-         data-widget="bracket"
-         data-active="{{.BracketActive}}"
-         data-link
-         data-href="/b"
-         {{if .BracketActive}}href="/b"{{end}}>
+      <div class="widget-card {{if .BracketActive}}is-active{{else}}is-inactive{{end}}"
+           data-widget="bracket"
+           data-active="{{.BracketActive}}">
+        <a class="widget-card-link"
+           data-link
+           data-href="/b"
+           {{if .BracketActive}}href="/b"{{end}}
+           aria-label="{{.BracketTitle}}"></a>
         <div class="widget-top">
           <div class="widget-heading">
             <span class="widget-icon icon-bracket">
@@ -371,17 +415,28 @@ var landingTemplate = template.Must(template.New("landing").Parse(`<!doctype htm
             </span>
             <h2>{{.BracketTitle}}</h2>
           </div>
-          <span class="status" data-status>{{if .BracketActive}}{{.ActiveText}}{{else}}{{.InactiveText}}{{end}}</span>
+          <div class="card-actions">
+            <span class="status" data-status>{{if .BracketActive}}{{.ActiveText}}{{else}}{{.InactiveText}}{{end}}</span>
+            <a class="panel-gear"
+               data-panel-link
+               data-href="/p/b"
+               {{if .BracketActive}}href="/p/b"{{end}}
+               aria-label="Settings">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>
+            </a>
+          </div>
         </div>
         <p>{{.BracketDescription}}</p>
-      </a>
+      </div>
 
-      <a class="widget-card {{if .ScoreboardActive}}is-active{{else}}is-inactive{{end}}"
-         data-widget="scoreboard"
-         data-active="{{.ScoreboardActive}}"
-         data-link
-         data-href="/s"
-         {{if .ScoreboardActive}}href="/s"{{end}}>
+      <div class="widget-card {{if .ScoreboardActive}}is-active{{else}}is-inactive{{end}}"
+           data-widget="scoreboard"
+           data-active="{{.ScoreboardActive}}">
+        <a class="widget-card-link"
+           data-link
+           data-href="/s"
+           {{if .ScoreboardActive}}href="/s"{{end}}
+           aria-label="{{.ScoreboardTitle}}"></a>
         <div class="widget-top">
           <div class="widget-heading">
             <span class="widget-icon icon-scoreboard">
@@ -389,10 +444,19 @@ var landingTemplate = template.Must(template.New("landing").Parse(`<!doctype htm
             </span>
             <h2>{{.ScoreboardTitle}}</h2>
           </div>
-          <span class="status" data-status>{{if .ScoreboardActive}}{{.ActiveText}}{{else}}{{.InactiveText}}{{end}}</span>
+          <div class="card-actions">
+            <span class="status" data-status>{{if .ScoreboardActive}}{{.ActiveText}}{{else}}{{.InactiveText}}{{end}}</span>
+            <a class="panel-gear"
+               data-panel-link
+               data-href="/p/s"
+               {{if .ScoreboardActive}}href="/p/s"{{end}}
+               aria-label="Settings">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>
+            </a>
+          </div>
         </div>
         <p>{{.ScoreboardDescription}}</p>
-      </a>
+      </div>
 
       <div class="widget-card queue-card {{if .QueueActive}}is-active{{else}}is-inactive{{end}}"
            data-widget="queue"
@@ -404,7 +468,16 @@ var landingTemplate = template.Must(template.New("landing").Parse(`<!doctype htm
             </span>
             <h2>{{.QueueTitle}}</h2>
           </div>
-          <span class="status" data-status>{{if .QueueActive}}{{.ActiveText}}{{else}}{{.InactiveText}}{{end}}</span>
+          <div class="card-actions">
+            <span class="status" data-status>{{if .QueueActive}}{{.ActiveText}}{{else}}{{.InactiveText}}{{end}}</span>
+            <a class="panel-gear"
+               data-panel-link
+               data-href="/p/q"
+               {{if .QueueActive}}href="/p/q"{{end}}
+               aria-label="Settings">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>
+            </a>
+          </div>
         </div>
         <p>{{.QueueDescription}}</p>
 
@@ -448,6 +521,16 @@ var landingTemplate = template.Must(template.New("landing").Parse(`<!doctype htm
           if (statusEl) statusEl.textContent = active ? activeText : inactiveText;
 
           card.querySelectorAll('[data-link]').forEach((link) => {
+            if (active) {
+              link.setAttribute('href', link.dataset.href || '');
+              link.tabIndex = 0;
+            } else {
+              link.removeAttribute('href');
+              link.tabIndex = -1;
+            }
+          });
+
+          card.querySelectorAll('[data-panel-link]').forEach((link) => {
             if (active) {
               link.setAttribute('href', link.dataset.href || '');
               link.tabIndex = 0;

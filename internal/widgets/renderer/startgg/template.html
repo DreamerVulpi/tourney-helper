@@ -31,7 +31,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bracket</title>
     <style> {{ .SystemCSS }}</style>
-    <style> {{ .ThemeCSS }}</style>
+    <style id="theme-style"> {{ .ThemeCSS }}</style>
     <style>
         /* Секции теперь позиционируются абсолютно внутри .bracket-content */
         .bracket-content { position: relative; }
@@ -1936,8 +1936,34 @@
         }
     }
 
+    let currentThemeName = new URLSearchParams(location.search).get('theme') || '';
+    let themeRequestId = 0;
+
+    async function applyThemeName(name) {
+        const theme = String(name || '').trim();
+        if (!theme || theme === currentThemeName) return;
+
+        const requestId = ++themeRequestId;
+        try {
+            const res = await fetch(
+                '/widgets/bracket/theme/' + encodeURIComponent(theme),
+                { cache: 'no-store' },
+            );
+            if (!res.ok) return;
+            const css = await res.text();
+            if (requestId !== themeRequestId) return;
+
+            const styleEl = document.getElementById('theme-style');
+            if (styleEl) styleEl.textContent = css;
+            currentThemeName = theme;
+        } catch (err) {
+            console.warn('[bracket] theme load failed:', err);
+        }
+    }
+
     function applyFlagsAndRedraw(flags) {
         const prevMode = getBracketMode();
+        if (flags && flags.theme) applyThemeName(flags.theme);
         const langChanged = flags && flags.lang
             ? applyWidgetLanguage(flags.lang)
             : false;

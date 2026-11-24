@@ -1,0 +1,260 @@
+package widget
+
+import (
+	_ "embed"
+	"html/template"
+	"net/http"
+	"strings"
+
+	"github.com/dreamervulpi/tourney-helper/config"
+	entityWidgets "github.com/dreamervulpi/tourney-helper/internal/entity/widgets"
+	"github.com/dreamervulpi/tourney-helper/internal/widgets/handler"
+	"github.com/gin-gonic/gin"
+)
+
+type WidgetsConfigStore struct {
+	Load func() (config.WidgetsCfg, error)
+	Save func(config.WidgetsCfg) error
+}
+
+func (s *Server) SetWidgetsConfigStore(store WidgetsConfigStore) {
+	s.mu.Lock()
+	storeCopy := store
+	s.widgetsStore = &storeCopy
+	s.mu.Unlock()
+}
+
+func (s *Server) widgetsConfigStore() *WidgetsConfigStore {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.widgetsStore
+}
+
+type panelLabels struct {
+	Back         string
+	Loading      string
+	Saved        string
+	SaveError    string
+	QueueTitle   string
+	ScoreTitle   string
+	BracketTitle string
+	Mode         string
+	Theme        string
+	Scale        string
+	Pause        string
+	Online       string
+	Offline      string
+	Duels        string
+	Lobby        string
+	Trial        string
+	TitleMatch   string
+	Participant1 string
+	Participant2 string
+	Tag          string
+	Name         string
+	Format       string
+	HideLogos    string
+	HideFlags    string
+	Transparent  string
+	HideRounds   string
+	BracketMode  string
+	All          string
+	Winners      string
+	Losers       string
+	AutoRefresh  string
+}
+
+type panelPageData struct {
+	Lang      string
+	Widget    string
+	Labels    panelLabels
+	PageTitle string
+}
+
+//go:embed panel.html
+var panelHTML string
+
+var panelTemplate = template.Must(template.New("panel").Parse(panelHTML))
+
+func (s *Server) handlePanelPage(c *gin.Context) {
+	kind := strings.TrimSpace(c.Param("widget"))
+	if !s.panelWidgetAvailable(kind) {
+		c.String(http.StatusNotFound, "widget is not running")
+		return
+	}
+
+	lang := s.landingLanguage(c)
+	labels := panelLabelsFor(lang)
+	title := labels.QueueTitle
+	if kind == "s" {
+		title = labels.ScoreTitle
+	}
+	if kind == "b" {
+		title = labels.BracketTitle
+	}
+
+	c.Header("Cache-Control", "no-store")
+	c.Header("Content-Type", "text/html; charset=utf-8")
+	if err := panelTemplate.Execute(c.Writer, panelPageData{
+		Lang:      lang,
+		Widget:    kind,
+		Labels:    labels,
+		PageTitle: title,
+	}); err != nil {
+		c.String(http.StatusInternalServerError, err.Error())
+	}
+}
+
+func (s *Server) panelWidgetAvailable(kind string) bool {
+	switch kind {
+	case "q":
+		return s.electronicQueue.Available()
+	case "s":
+		return s.scoreboard.Available()
+	case "b":
+		return s.bracket.Available()
+	default:
+		return false
+	}
+}
+
+func (s *Server) handleQueuePanelState(c *gin.Context) {
+	if !s.electronicQueue.Available() || s.widgetsConfigStore() == nil {
+		c.Status(http.StatusNotFound)
+		return
+	}
+
+	var state entityWidgets.ElectronicQueueState
+	if err := c.ShouldBindJSON(&state); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	store := s.widgetsConfigStore()
+	cfg, err := store.Load()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	cfg.ElectronicQueue = config.WidgetElectronicQueue{
+		Theme:                state.Theme,
+		Mode:                 state.Mode,
+		OnlineScale:          state.OnlineScale,
+		OfflineScale:         state.OfflineScale,
+		LobbyScale:           state.LobbyScale,
+		TrialPointValue:      state.TrialPointValue,
+		TrialFailPenalty:     state.TrialFailPenalty,
+		TrialWinStreakBonus:  state.TrialWinStreakBonus,
+		LobbyPointValue:      state.LobbyPointValue,
+		LobbyWinStreakBonus:  state.LobbyWinStreakBonus,
+		LobbyRoundPointValue: state.LobbyRoundPointValue,
+		LobbyWinStreakLimit:  state.LobbyWinStreakLimit,
+		LobbyRoundCells:      state.LobbyRoundCells,
+		Muted:                state.Muted,
+	}
+
+	if err := store.Save(cfg); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	s.electronicQueue.SetPaused(state.Paused)
+	c.JSON(http.StatusOK, state)
+}
+
+func (s *Server) handleScoreboardPanelState(c *gin.Context) {
+	if !s.scoreboard.Available() || s.widgetsConfigStore() == nil {
+		c.Status(http.StatusNotFound)
+		return
+	}
+
+	var state config.WidgetScoreboard
+	if err := c.ShouldBindJSON(&state); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	if state.Scale <= 0 {
+		state.Scale = 1
+	}
+
+	store := s.widgetsConfigStore()
+	cfg, err := store.Load()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	cfg.Scoreboard = state
+
+	if err := store.Save(cfg); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, state)
+}
+
+func (s *Server) handleBracketPanelState(c *gin.Context) {
+	if !s.bracket.Available() || s.widgetsConfigStore() == nil {
+		c.Status(http.StatusNotFound)
+		return
+	}
+
+	var flags handler.BracketFlags
+	if err := c.ShouldBindJSON(&flags); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	if flags.Scale <= 0 {
+		flags.Scale = 1
+	}
+
+	store := s.widgetsConfigStore()
+	cfg, err := store.Load()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	cfg.Bracket.ClearBackground = flags.Transparent
+	cfg.Bracket.HideStages = flags.HideRounds
+	cfg.Bracket.BracketMode = flags.BracketMode
+	cfg.Bracket.Scale = flags.Scale
+	cfg.Bracket.AutoRefresh = flags.AutoRefresh
+	if strings.TrimSpace(flags.Theme) != "" {
+		cfg.Bracket.Theme = strings.TrimSpace(flags.Theme)
+	}
+	if strings.TrimSpace(flags.BracketID) != "" {
+		cfg.Bracket.BracketId = strings.TrimSpace(flags.BracketID)
+	}
+
+	if err := store.Save(cfg); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, flags)
+}
+
+func panelLabelsFor(lang string) panelLabels {
+	labels := panelLabels{
+		Back: "← Хаб", Loading: "Загрузка...", Saved: "Сохранено", SaveError: "Ошибка сохранения",
+		QueueTitle: "Очередь", ScoreTitle: "Счёт", BracketTitle: "Сетка",
+		Mode: "Режим", Theme: "Тема", Scale: "Масштаб", Pause: "Пауза",
+		Online: "Онлайн", Offline: "Оффлайн", Duels: "Дуэли", Lobby: "Лобби", Trial: "Испытание",
+		TitleMatch: "Название матча", Participant1: "Участник 1", Participant2: "Участник 2",
+		Tag: "Тег", Name: "Имя", Format: "Формат", HideLogos: "Скрыть логотипы", HideFlags: "Скрыть флаги",
+		Transparent: "Прозрачный фон", HideRounds: "Скрыть раунды", BracketMode: "Отображение сетки",
+		All: "Все", Winners: "Winners", Losers: "Losers", AutoRefresh: "Автообновление",
+	}
+	if lang == "en" {
+		labels = panelLabels{
+			Back: "← Hub", Loading: "Loading...", Saved: "Saved", SaveError: "Save error",
+			QueueTitle: "Queue", ScoreTitle: "Scoreboard", BracketTitle: "Bracket",
+			Mode: "Mode", Theme: "Theme", Scale: "Scale", Pause: "Pause",
+			Online: "Online", Offline: "Offline", Duels: "Duels", Lobby: "Lobby", Trial: "Trial",
+			TitleMatch: "Match title", Participant1: "Participant 1", Participant2: "Participant 2",
+			Tag: "Tag", Name: "Name", Format: "Format", HideLogos: "Hide logos", HideFlags: "Hide flags",
+			Transparent: "Transparent background", HideRounds: "Hide rounds", BracketMode: "Bracket display mode",
+			All: "All", Winners: "Winners", Losers: "Losers", AutoRefresh: "Auto refresh",
+		}
+	}
+	return labels
+}

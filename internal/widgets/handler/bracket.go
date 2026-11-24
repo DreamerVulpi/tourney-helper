@@ -78,15 +78,20 @@ func (h *Handler) SetBracketState(state config.WidgetBracket) {
 	normalizeBracketFlags(&f)
 
 	h.flagsMu.Lock()
-	h.flags = f
 	h.currentID = strings.TrimSpace(state.BracketId)
 	h.currentTheme = strings.TrimSpace(state.Theme)
+	f.BracketID = h.currentID
+	f.Theme = h.currentTheme
+	f.Lang = h.currentLang
+	h.flags = f
 	h.flagsMu.Unlock()
 }
 
 func (h *Handler) RegisterRoutes(r *gin.RouterGroup) {
 	r.GET("/bracket/flags", h.GetBracketFlags)
 	r.POST("/bracket/flags", h.SetBracketFlags)
+	r.GET("/bracket/themes", h.ListThemes)
+	r.GET("/bracket/theme/:name", h.GetTheme)
 	r.GET("/bracket/:id/data", h.GetBracketData)
 	r.GET("/bracket/:id", h.GetBracket)
 }
@@ -299,4 +304,20 @@ func (h *Handler) ListThemes(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"themes": themes})
+}
+
+func (h *Handler) GetTheme(c *gin.Context) {
+	if h.bracketService == nil {
+		c.Status(http.StatusNotFound)
+		return
+	}
+
+	css, err := h.bracketService.GetThemeCSS(c.Param("name"))
+	if err != nil {
+		c.Status(http.StatusNotFound)
+		return
+	}
+
+	c.Header("Cache-Control", "no-store")
+	c.Data(http.StatusOK, "text/css; charset=utf-8", []byte(css))
 }

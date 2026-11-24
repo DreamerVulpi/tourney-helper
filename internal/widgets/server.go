@@ -34,9 +34,10 @@ type Server struct {
 	scoreboard      *handler.ScoreboardHandler
 	electronicQueue *handler.ElectronicQueueHandler
 
-	mu       sync.RWMutex
-	baseURL  string
-	language string
+	mu           sync.RWMutex
+	baseURL      string
+	language     string
+	widgetsStore *WidgetsConfigStore
 }
 
 func NewServer() *Server {

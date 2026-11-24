@@ -185,6 +185,7 @@ func (h *ElectronicQueueHandler) RegisterRoutes(r *gin.RouterGroup) {
 	r.GET("/electronic-queue/state", h.GetElectronicQueueState)
 	r.POST("/electronic-queue/state", h.SetElectronicQueueState)
 	r.POST("/electronic-queue/alert", h.TriggerAlert)
+	r.GET("/electronic-queue/themes", h.ListThemes)
 	r.GET("/electronic-queue/theme/:name", h.GetTheme)
 	r.GET("/electronic-queue/sounds/:name", h.GetSound)
 }
@@ -353,6 +354,20 @@ func (h *ElectronicQueueHandler) GetSound(c *gin.Context) {
 	}
 
 	c.Data(http.StatusOK, "audio/mpeg", data)
+}
+
+func (h *ElectronicQueueHandler) ListThemes(c *gin.Context) {
+	if h.service == nil {
+		c.JSON(http.StatusOK, gin.H{"themes": []string{}})
+		return
+	}
+
+	themes, err := h.service.ListThemes()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"themes": themes})
 }
 
 func (h *ElectronicQueueHandler) GetTheme(c *gin.Context) {

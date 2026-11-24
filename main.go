@@ -86,6 +86,12 @@ func main() {
 	if errLoadProfile := app.LoadProfile(); errLoadProfile != nil {
 		logger.Log(entityLogger.Error, errLoadProfile.Error())
 	}
+	app.WidgetServer.SetWidgetsConfigStore(widget.WidgetsConfigStore{
+		Load: func() (config.WidgetsCfg, error) {
+			return app.GetWidgets(), nil
+		},
+		Save: app.SaveWidgetsFromPanel,
+	})
 
 	app.OAuthServer = auth.NewOAuthCallbackServer(auth.Addr, locale.Lang(app.SettingsCfg.Language))
 	if err := app.OAuthServer.Start(); err != nil {

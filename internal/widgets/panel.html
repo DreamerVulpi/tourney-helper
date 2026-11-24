@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="{{.Lang}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.PageTitle}}</title>
+  <style>
+    @font-face { font-family: Inter; font-style: normal; font-weight: 400; src: url('/branding/fonts/inter-latin-400-normal.woff2') format('woff2'); font-display: swap; }
+    @font-face { font-family: Inter; font-style: normal; font-weight: 700; src: url('/branding/fonts/inter-latin-700-normal.woff2') format('woff2'); font-display: swap; }
+    @font-face { font-family: Inter; font-style: normal; font-weight: 900; src: url('/branding/fonts/inter-latin-900-normal.woff2') format('woff2'); font-display: swap; }
+    @font-face { font-family: Inter; font-style: italic; font-weight: 900; src: url('/branding/fonts/inter-latin-900-italic.woff2') format('woff2'); font-display: swap; }
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #050505;
+      color: #f8fafc;
+      font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+      padding: 22px;
+    }
+    .topbar {
+      width: min(980px, 100%);
+      margin: 0 auto 26px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      padding: 5px;
+      border-radius: 12px;
+      background: rgba(37, 99, 235, 0.1);
+      border: 1px solid rgba(37, 99, 235, 0.22);
+    }
+    .brand-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .brand-name {
+      font-size: 20px;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: -0.03em;
+      text-transform: uppercase;
+    }
+    .brand-name span { color: #2563eb; }
+    .back {
+      color: #94a3b8;
+      text-decoration: none;
+      font-size: 11px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .back:hover { color: #fff; }
+    main { width: min(980px, 100%); margin: 0 auto; }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(24px, 4vw, 38px);
+      font-weight: 900;
+      font-style: italic;
+      text-transform: uppercase;
+      letter-spacing: -0.03em;
+    }
+    .save-status {
+      color: #94a3b8;
+      font-size: 10px;
+      font-weight: 900;
+      font-style: italic;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+    .save-status.is-error { color: #f87171; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: #111;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 20px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card.wide { grid-column: 1 / -1; }
+    .field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+    .field > label, .field-label {
+      color: #94a3b8;
+      font-size: 10px;
+      font-weight: 900;
+      font-style: italic;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      min-height: 42px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+      color: #f8fafc;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      outline: none;
+    }
+    input[type="text"]:focus, input[type="number"]:focus, select:focus {
+      border-color: rgba(59, 130, 246, 0.7);
+    }
+    input[type="range"] { width: 100%; accent-color: #3b82f6; }
+    .range-row { display: flex; align-items: center; gap: 10px; }
+    .range-value {
+      min-width: 4rem;
+      text-align: right;
+      color: #93c5fd;
+      font-size: 12px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+    .check {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 38px;
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .check input { width: 17px; height: 17px; accent-color: #3b82f6; }
+    .side {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .side h2 {
+      margin: 0 0 2px;
+      font-size: 12px;
+      font-weight: 900;
+      font-style: italic;
+      text-transform: uppercase;
+      color: #94a3b8;
+    }
+    .score-row { display: flex; align-items: center; gap: 8px; }
+    .score-row input { text-align: center; font-size: 18px; }
+    .score-btn {
+      width: 42px;
+      height: 42px;
+      flex-shrink: 0;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: #fff;
+      font-size: 20px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .score-btn:hover {
+      background: rgba(59, 130, 246, 0.2);
+      border-color: rgba(59, 130, 246, 0.5);
+    }
+    @media (max-width: 760px) {
+      .grid { grid-template-columns: 1fr; }
+      .card.wide { grid-column: auto; }
+      body { padding: 14px; }
+    }
+  </style>
+</head>
+<body data-widget="{{.Widget}}">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo"><img src="/branding/logo.png" alt="TourneyHelper"></div>
+      <div class="brand-name">TOURNEY<span>HELPER</span></div>
+    </div>
+    <a class="back" href="/">{{.Labels.Back}}</a>
+  </header>
+
+  <main>
+    <div class="panel-head">
+      <h1>{{.PageTitle}}</h1>
+      <span id="save-status" class="save-status">{{.Labels.Loading}}</span>
+    </div>
+
+    <div class="grid">
+      {{if eq .Widget "q"}}
+      <section class="card">
+        <div class="field">
+          <label for="eq-mode">{{.Labels.Mode}}</label>
+          <select id="eq-mode">
+            <option value="online">{{.Labels.Online}}</option>
+            <option value="offline">{{.Labels.Offline}}</option>
+            <option value="lobby">{{.Labels.Duels}}</option>
+            <option value="matchmaking">{{.Labels.Lobby}}</option>
+            <option value="trial">{{.Labels.Trial}}</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="theme-select">{{.Labels.Theme}}</label>
+          <select id="theme-select"></select>
+        </div>
+        <div class="field">
+          <label for="scale">{{.Labels.Scale}}</label>
+          <div class="range-row">
+            <input id="scale" type="range" min="50" max="250" step="5">
+            <span id="scale-value" class="range-value">150%</span>
+          </div>
+        </div>
+        <label class="check"><input id="eq-paused" type="checkbox"> {{.Labels.Pause}}</label>
+      </section>
+      {{end}}
+
+      {{if eq .Widget "s"}}
+      <section class="card wide">
+        <div class="field">
+          <label for="sb-title">{{.Labels.TitleMatch}}</label>
+          <input id="sb-title" type="text">
+        </div>
+        <div class="grid">
+          <div class="side">
+            <h2>{{.Labels.Participant1}}</h2>
+            <input id="sb-p1-tag" type="text" placeholder="{{.Labels.Tag}}">
+            <input id="sb-p1-name" type="text" placeholder="{{.Labels.Name}}">
+            <div class="score-row">
+              <button class="score-btn" data-side="P1" data-delta="-1">−</button>
+              <input id="sb-p1-points" type="number" min="0" step="1">
+              <button class="score-btn" data-side="P1" data-delta="1">+</button>
+            </div>
+          </div>
+          <div class="side">
+            <h2>{{.Labels.Participant2}}</h2>
+            <input id="sb-p2-tag" type="text" placeholder="{{.Labels.Tag}}">
+            <input id="sb-p2-name" type="text" placeholder="{{.Labels.Name}}">
+            <div class="score-row">
+              <button class="score-btn" data-side="P2" data-delta="-1">−</button>
+              <input id="sb-p2-points" type="number" min="0" step="1">
+              <button class="score-btn" data-side="P2" data-delta="1">+</button>
+            </div>
+          </div>
+        </div>
+        <div class="grid">
+          <div class="field">
+            <label for="sb-format">{{.Labels.Format}}</label>
+            <input id="sb-format" type="text">
+          </div>
+          <div class="field">
+            <label for="theme-select">{{.Labels.Theme}}</label>
+            <select id="theme-select"></select>
+          </div>
+          <div class="field">
+            <label for="scale">{{.Labels.Scale}}</label>
+            <div class="range-row">
+              <input id="scale" type="range" min="50" max="200" step="5">
+              <span id="scale-value" class="range-value">100%</span>
+            </div>
+          </div>
+        </div>
+        <label class="check"><input id="sb-hide-logos" type="checkbox"> {{.Labels.HideLogos}}</label>
+        <label class="check"><input id="sb-hide-flags" type="checkbox"> {{.Labels.HideFlags}}</label>
+      </section>
+      {{end}}
+
+      {{if eq .Widget "b"}}
+      <section class="card">
+        <div class="field">
+          <label for="theme-select">{{.Labels.Theme}}</label>
+          <select id="theme-select"></select>
+        </div>
+        <div class="field">
+          <label for="scale">{{.Labels.Scale}}</label>
+          <div class="range-row">
+            <input id="scale" type="range" min="50" max="200" step="5">
+            <span id="scale-value" class="range-value">100%</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="bk-mode">{{.Labels.BracketMode}}</label>
+          <select id="bk-mode">
+            <option value="all">{{.Labels.All}}</option>
+            <option value="winners">{{.Labels.Winners}}</option>
+            <option value="losers">{{.Labels.Losers}}</option>
+          </select>
+        </div>
+      </section>
+      <section class="card">
+        <label class="check"><input id="bk-transparent" type="checkbox"> {{.Labels.Transparent}}</label>
+        <label class="check"><input id="bk-hide-rounds" type="checkbox"> {{.Labels.HideRounds}}</label>
+        <label class="check"><input id="bk-auto-refresh" type="checkbox"> {{.Labels.AutoRefresh}}</label>
+      </section>
+      {{end}}
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const WIDGET = document.body.dataset.widget;
+      const statusEl = document.getElementById('save-status');
+      const setStatus = (text, isError) => {
+        if (!statusEl) return;
+        statusEl.textContent = text;
+        statusEl.classList.toggle('is-error', Boolean(isError));
+      };
+      const getJSON = async (url) => {
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      };
+      const postJSON = async (url, data) => {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      };
+      const loadThemes = async (url, select, current) => {
+        try {
+          const data = await getJSON(url);
+          const themes = Array.isArray(data?.themes) ? data.themes : [];
+          const list = [...themes];
+          const matched = current
+            ? list.find((theme) => String(theme).toLowerCase() === String(current).toLowerCase())
+            : null;
+          const selected = matched || current;
+          if (selected && !list.includes(selected)) list.unshift(selected);
+          select.innerHTML = '';
+          list.forEach((theme) => {
+            const option = document.createElement('option');
+            option.value = theme;
+            option.textContent = theme;
+            select.appendChild(option);
+          });
+          if (selected) select.value = selected;
+        } catch (err) {
+          console.warn('[panel] themes failed:', err);
+        }
+      };
+
+      let saveTimer = null;
+      let saving = false;
+      const scheduleSave = (fn) => {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+          saveTimer = null;
+          fn();
+        }, 300);
+      };
+      const isEditing = () => {
+        const el = document.activeElement;
+        return el && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA');
+      };
+      const setSelectValue = (select, value) => {
+        const raw = String(value ?? '').trim();
+        if (!select || !raw) return;
+        if (!Array.from(select.options).some((option) => option.value === raw)) {
+          const option = document.createElement('option');
+          option.value = raw;
+          option.textContent = raw;
+          select.appendChild(option);
+        }
+        if (select.value !== raw) select.value = raw;
+      };
+      const setInputValue = (input, value) => {
+        if (input && document.activeElement !== input) {
+          input.value = String(value ?? '');
+        }
+      };
+
+      if (WIDGET === 'q') {
+        let state = null;
+        const modeEl = document.getElementById('eq-mode');
+        const themeEl = document.getElementById('theme-select');
+        const scaleEl = document.getElementById('scale');
+        const scaleValue = document.getElementById('scale-value');
+        const pausedEl = document.getElementById('eq-paused');
+        const scaleKey = (mode) => mode === 'offline' ? 'offlineScale' : (mode === 'lobby' || mode === 'matchmaking') ? 'lobbyScale' : 'onlineScale';
+        const syncScale = () => {
+          const value = Number(state[scaleKey(state.mode)] ?? state.scale ?? 150);
+          scaleEl.value = String(value);
+          scaleValue.textContent = value + '%';
+        };
+        const save = async () => {
+          clearTimeout(saveTimer);
+          saveTimer = null;
+          saving = true;
+          try {
+            state = {
+              ...state,
+              mode: modeEl.value,
+              theme: themeEl.value,
+              paused: pausedEl.checked,
+              scale: Number(scaleEl.value),
+              [scaleKey(modeEl.value)]: Number(scaleEl.value),
+            };
+            await postJSON('/p/q/state', state);
+            setStatus('{{.Labels.Saved}}');
+          } catch (err) {
+            console.error(err);
+            setStatus('{{.Labels.SaveError}}', true);
+          } finally {
+            saving = false;
+          }
+        };
+        const refresh = async () => {
+          if (saving || saveTimer !== null) return;
+          try {
+            const next = await getJSON('/widgets/electronic-queue/state');
+            state = next;
+            if (isEditing()) return;
+            setSelectValue(modeEl, next.mode || 'online');
+            pausedEl.checked = Boolean(next.paused);
+            syncScale();
+            setSelectValue(themeEl, next.theme || 'default');
+          } catch (err) {
+            console.warn('[panel] queue refresh failed:', err);
+          }
+        };
+        modeEl.addEventListener('change', () => { syncScale(); save(); });
+        themeEl.addEventListener('change', save);
+        pausedEl.addEventListener('change', save);
+        scaleEl.addEventListener('input', () => {
+          scaleValue.textContent = scaleEl.value + '%';
+          scheduleSave(save);
+        });
+        (async () => {
+          try {
+            state = await getJSON('/widgets/electronic-queue/state');
+            modeEl.value = state.mode || 'online';
+            pausedEl.checked = Boolean(state.paused);
+            syncScale();
+            await loadThemes('/widgets/electronic-queue/themes', themeEl, state.theme || 'default');
+            setStatus('');
+          } catch (err) {
+            console.error(err);
+            setStatus('{{.Labels.SaveError}}', true);
+          }
+        })();
+        setInterval(refresh, 1000);
+      }
+
+      if (WIDGET === 's') {
+        let state = null;
+        const titleEl = document.getElementById('sb-title');
+        const formatEl = document.getElementById('sb-format');
+        const themeEl = document.getElementById('theme-select');
+        const scaleEl = document.getElementById('scale');
+        const scaleValue = document.getElementById('scale-value');
+        const hideLogos = document.getElementById('sb-hide-logos');
+        const hideFlags = document.getElementById('sb-hide-flags');
+        const sideInputs = (side) => ({
+          tag: document.getElementById('sb-' + side.toLowerCase() + '-tag'),
+          name: document.getElementById('sb-' + side.toLowerCase() + '-name'),
+          points: document.getElementById('sb-' + side.toLowerCase() + '-points'),
+        });
+        const p1 = sideInputs('P1');
+        const p2 = sideInputs('P2');
+        const collect = () => ({
+          ...state,
+          titleMatch: titleEl.value,
+          format: formatEl.value,
+          theme: themeEl.value,
+          scale: Number(scaleEl.value) / 100,
+          hideLogos: hideLogos.checked,
+          hideFlags: hideFlags.checked,
+          P1: { ...state.P1, teamTag: p1.tag.value, name: p1.name.value, points: Math.max(0, Math.round(Number(p1.points.value) || 0)) },
+          P2: { ...state.P2, teamTag: p2.tag.value, name: p2.name.value, points: Math.max(0, Math.round(Number(p2.points.value) || 0)) },
+        });
+        const save = async () => {
+          clearTimeout(saveTimer);
+          saveTimer = null;
+          saving = true;
+          try {
+            state = collect();
+            await postJSON('/p/s/state', state);
+            setStatus('{{.Labels.Saved}}');
+          } catch (err) {
+            console.error(err);
+            setStatus('{{.Labels.SaveError}}', true);
+          } finally {
+            saving = false;
+          }
+        };
+        const refresh = async () => {
+          if (saving || saveTimer !== null) return;
+          try {
+            const next = await getJSON('/widgets/scoreboard/state');
+            state = next;
+            if (isEditing()) return;
+            setInputValue(titleEl, next.titleMatch || '');
+            setInputValue(formatEl, next.format || '');
+            hideLogos.checked = Boolean(next.hideLogos);
+            hideFlags.checked = Boolean(next.hideFlags);
+            setInputValue(p1.tag, next.P1?.teamTag || '');
+            setInputValue(p1.name, next.P1?.name || '');
+            setInputValue(p1.points, Number(next.P1?.points) || 0);
+            setInputValue(p2.tag, next.P2?.teamTag || '');
+            setInputValue(p2.name, next.P2?.name || '');
+            setInputValue(p2.points, Number(next.P2?.points) || 0);
+            setSelectValue(themeEl, next.theme || 'default');
+            const scale = Number(next.scale) > 0 ? Number(next.scale) : 1;
+            if (document.activeElement !== scaleEl) {
+              scaleEl.value = String(Math.round(scale * 100));
+              scaleValue.textContent = Math.round(scale * 100) + '%';
+            }
+          } catch (err) {
+            console.warn('[panel] scoreboard refresh failed:', err);
+          }
+        };
+        const bind = (el) => el && el.addEventListener('input', () => scheduleSave(save));
+        [titleEl, formatEl, p1.tag, p1.name, p2.tag, p2.name].forEach(bind);
+        [p1.points, p2.points].forEach((el) => el && el.addEventListener('input', () => scheduleSave(save)));
+        [themeEl, hideLogos, hideFlags].forEach((el) => el && el.addEventListener('change', save));
+        scaleEl.addEventListener('input', () => {
+          scaleValue.textContent = Math.round(Number(scaleEl.value)) + '%';
+          scheduleSave(save);
+        });
+        document.querySelectorAll('.score-btn').forEach((button) => {
+          button.addEventListener('click', () => {
+            const side = button.dataset.side;
+            const target = side === 'P1' ? p1.points : p2.points;
+            const next = Math.max(0, (Number(target.value) || 0) + Number(button.dataset.delta || 0));
+            target.value = String(next);
+            save();
+          });
+        });
+        (async () => {
+          try {
+            state = await getJSON('/widgets/scoreboard/state');
+            titleEl.value = state.titleMatch || '';
+            formatEl.value = state.format || '';
+            hideLogos.checked = Boolean(state.hideLogos);
+            hideFlags.checked = Boolean(state.hideFlags);
+            p1.tag.value = state.P1?.teamTag || '';
+            p1.name.value = state.P1?.name || '';
+            p1.points.value = String(Number(state.P1?.points) || 0);
+            p2.tag.value = state.P2?.teamTag || '';
+            p2.name.value = state.P2?.name || '';
+            p2.points.value = String(Number(state.P2?.points) || 0);
+            const scale = Number(state.scale) > 0 ? Number(state.scale) : 1;
+            scaleEl.value = String(Math.round(scale * 100));
+            scaleValue.textContent = Math.round(scale * 100) + '%';
+            await loadThemes('/widgets/scoreboard/themes', themeEl, state.theme || 'default');
+            setStatus('');
+          } catch (err) {
+            console.error(err);
+            setStatus('{{.Labels.SaveError}}', true);
+          }
+        })();
+        setInterval(refresh, 1000);
+      }
+
+      if (WIDGET === 'b') {
+        let flags = null;
+        const themeEl = document.getElementById('theme-select');
+        const scaleEl = document.getElementById('scale');
+        const scaleValue = document.getElementById('scale-value');
+        const transparentEl = document.getElementById('bk-transparent');
+        const hideRoundsEl = document.getElementById('bk-hide-rounds');
+        const autoRefreshEl = document.getElementById('bk-auto-refresh');
+        const modeEl = document.getElementById('bk-mode');
+        const collect = () => ({
+          ...flags,
+          theme: themeEl.value,
+          scale: Number(scaleEl.value) / 100,
+          transparent: transparentEl.checked,
+          hideRounds: hideRoundsEl.checked,
+          autoRefresh: autoRefreshEl.checked,
+          bracketMode: modeEl.value,
+        });
+        const save = async () => {
+          clearTimeout(saveTimer);
+          saveTimer = null;
+          saving = true;
+          try {
+            flags = collect();
+            await postJSON('/p/b/state', flags);
+            setStatus('{{.Labels.Saved}}');
+          } catch (err) {
+            console.error(err);
+            setStatus('{{.Labels.SaveError}}', true);
+          } finally {
+            saving = false;
+          }
+        };
+        const refresh = async () => {
+          if (saving || saveTimer !== null) return;
+          try {
+            const next = await getJSON('/widgets/bracket/flags');
+            flags = next;
+            if (isEditing()) return;
+            const scale = Number(next.scale) > 0 ? Number(next.scale) : 1;
+            if (document.activeElement !== scaleEl) {
+              scaleEl.value = String(Math.round(scale * 100));
+              scaleValue.textContent = Math.round(scale * 100) + '%';
+            }
+            transparentEl.checked = Boolean(next.transparent);
+            hideRoundsEl.checked = Boolean(next.hideRounds);
+            autoRefreshEl.checked = Boolean(next.autoRefresh);
+            setSelectValue(modeEl, next.bracketMode || 'all');
+            setSelectValue(themeEl, next.theme || 'default');
+          } catch (err) {
+            console.warn('[panel] bracket refresh failed:', err);
+          }
+        };
+        [themeEl, transparentEl, hideRoundsEl, autoRefreshEl, modeEl].forEach((el) => el && el.addEventListener('change', save));
+        scaleEl.addEventListener('input', () => {
+          scaleValue.textContent = Math.round(Number(scaleEl.value)) + '%';
+          scheduleSave(save);
+        });
+        (async () => {
+          try {
+            flags = await getJSON('/widgets/bracket/flags');
+            const scale = Number(flags.scale) > 0 ? Number(flags.scale) : 1;
+            scaleEl.value = String(Math.round(scale * 100));
+            scaleValue.textContent = Math.round(scale * 100) + '%';
+            transparentEl.checked = Boolean(flags.transparent);
+            hideRoundsEl.checked = Boolean(flags.hideRounds);
+            autoRefreshEl.checked = Boolean(flags.autoRefresh);
+            modeEl.value = flags.bracketMode || 'all';
+            await loadThemes('/widgets/bracket/themes', themeEl, flags.theme || 'default');
+            setStatus('');
+          } catch (err) {
+            console.error(err);
+            setStatus('{{.Labels.SaveError}}', true);
+          }
+        })();
+        setInterval(refresh, 1000);
+      }
+    })();
+  </script>
+</body>
+</html>

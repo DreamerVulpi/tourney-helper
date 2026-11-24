@@ -9,6 +9,7 @@ import (
 
 type ElectronicQueueRenderer interface {
 	RenderWithState(state entity.ElectronicQueueState, themeName string, lang string) (string, error)
+	ListThemes() ([]string, error)
 	GetThemeCSS(name string) (string, error)
 }
 
@@ -89,6 +90,10 @@ func (s *ElectronicQueueService) TrialDefinitions(ctx context.Context) ([]entity
 		items = []entity.ElectronicQueueTrialDefinition{}
 	}
 	return items, nil
+}
+
+func (s *ElectronicQueueService) ListThemes() ([]string, error) {
+	return s.renderer.ListThemes()
 }
 
 func (s *ElectronicQueueService) GetThemeCSS(name string) (string, error) {

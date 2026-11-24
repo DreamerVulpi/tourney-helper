@@ -108,3 +108,12 @@ func (s *BracketService) ListThemes() ([]string, error) {
 	}
 	return nil, nil
 }
+
+func (s *BracketService) GetThemeCSS(name string) (string, error) {
+	if tp, ok := s.renderer.(interface {
+		GetThemeCSS(string) (string, error)
+	}); ok {
+		return tp.GetThemeCSS(name)
+	}
+	return "", fmt.Errorf("renderer does not support live theme CSS")
+}

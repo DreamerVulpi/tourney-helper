@@ -219,6 +219,18 @@ const App = () => {
   const iframeRef_WidgetBracket = useRef(null);
   const iframeRef_WidgetScoreboard = useRef(null);
 
+  useEffect(() => {
+    EventsOn("widgets:config-changed", (widgets) => {
+      if (widgets) {
+        useAppStore.getState().setWidgets(widgets);
+      }
+    });
+
+    return () => {
+      EventsOff("widgets:config-changed");
+    };
+  }, []);
+
   return (
     <div className={`flex flex-col h-screen min-w-[80rem] max-w-full overflow-hidden transition-colors duration-300 ${themeClasses.app}`}>
       <WindowTitleBar/>
