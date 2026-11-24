@@ -198,10 +198,14 @@ func NewDefaultWidgets() WidgetsCfg {
 		LobbyRoundCells:      5,
 	}
 
+	fontUppercase := true
 	scoreboard := WidgetScoreboard{
 		Theme:             "default",
 		TitleMatch:        "CUSTOM NAME",
 		FontFamily:        "",
+		FontWeight:        700,
+		FontItalic:        false,
+		FontUppercase:     &fontUppercase,
 		MainFontSize:      24,
 		HideLogos:         false,
 		HideFlags:         false,

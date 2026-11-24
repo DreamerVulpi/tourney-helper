@@ -1,4 +1,5 @@
 import React from "react";
+import { Lock } from "lucide-react";
 
 function ToggleSwitchBase({
   label,
@@ -17,6 +18,7 @@ function ToggleSwitchBase({
   compact = false,
   dense = false,
   bare = false,
+  disabled = false,
 
   className = "",
   themeClasses,
@@ -84,15 +86,17 @@ function ToggleSwitchBase({
           flex
           flex-col
           ${containerClass}
+          ${disabled ? "opacity-60" : ""}
           ${className}
         `}
       >
         {label && (
           <span
-            className={`font-black uppercase italic leading-none text-center ${
+            className={`flex items-center justify-center gap-1 font-black uppercase italic leading-none text-center ${
               dense ? "text-[9px]" : "text-[10px]"
             }`}
           >
+            {disabled && <Lock size={10} className="shrink-0 text-amber-500" />}
             {label}
           </span>
         )}
@@ -107,6 +111,7 @@ function ToggleSwitchBase({
                 key={opt.value}
                 type="button"
                 onClick={() => onChange(opt.value)}
+                disabled={disabled}
                 title={opt.label}
                 className={`
                   flex-1
@@ -150,6 +155,7 @@ function ToggleSwitchBase({
         gap-3
         ${themeClasses.field}
         ${style.container}
+        ${disabled ? "opacity-60" : ""}
         ${className}
       `}
     >
@@ -162,7 +168,8 @@ function ToggleSwitchBase({
         )}
 
         {label && (
-          <span className="text-[10px] font-black uppercase italic leading-none truncate translate-y-[1px]">
+          <span className="flex items-center gap-1 text-[10px] font-black uppercase italic leading-none truncate translate-y-[1px]">
+            {disabled && <Lock size={10} className="shrink-0 text-amber-500" />}
             {label}
           </span>
         )}
@@ -171,6 +178,7 @@ function ToggleSwitchBase({
       <button
         type="button"
         onClick={() => onChange(!checked)}
+        disabled={disabled}
         className={`
           relative
           w-10
@@ -178,6 +186,7 @@ function ToggleSwitchBase({
           rounded-full
           shrink-0
           transition-colors
+          ${disabled ? "cursor-not-allowed" : ""}
           ${checked ? style.active : style.inactive}
         `}
       >

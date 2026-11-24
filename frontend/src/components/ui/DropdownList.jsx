@@ -18,6 +18,7 @@ export function DropdownList({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
+  const selectedItemRef = useRef(null);
   const { menuRef, menuStyle } = useFloatingMenu({
     anchorRef: dropdownRef,
     open: isOpen,
@@ -28,6 +29,23 @@ export function DropdownList({
   useEffect(() => {
     setInputValue(displayValue);
   }, [displayValue]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const menu = menuRef.current;
+    const item = selectedItemRef.current;
+    if (!menu || !item) return;
+
+    const frame = requestAnimationFrame(() => {
+      menu.scrollTop = Math.max(
+        0,
+        item.offsetTop - (menu.clientHeight - item.offsetHeight) / 2,
+      );
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, [isOpen]);
 
   useEffect(() => {
     const handler = (e) => {
@@ -159,33 +177,40 @@ export function DropdownList({
               ${themeClasses.listMenu || themeClasses.solidField || themeClasses.field}
             `}
           >
-            {filteredItems.map((item) => (
-              <button
-                key={item.value}
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  setInputValue(item.label);
-                  onChange(item.value);
-                  setIsOpen(false);
-                }}
-                className={`
-                  w-full
-                  truncate
-                  text-left
-                  px-4
-                  py-2
-                  text-xs
-                  font-bold
-                  transition-colors
-                  hover:bg-blue-600
-                  hover:text-white
-                  ${themeClasses.listMenu}
-                `}
-              >
-                {item.label}
-              </button>
-            ))}
+            {filteredItems.map((item) => {
+              const isSelected =
+                String(item.value) === String(selectedValue);
+              return (
+                <button
+                  key={item.value}
+                  ref={isSelected ? selectedItemRef : null}
+                  type="button"
+                  aria-selected={isSelected}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    setInputValue(item.label);
+                    onChange(item.value);
+                    setIsOpen(false);
+                  }}
+                  className={`
+                    w-full
+                    truncate
+                    text-left
+                    px-4
+                    py-2
+                    text-xs
+                    font-bold
+                    transition-colors
+                    hover:bg-blue-600
+                    hover:text-white
+                    ${themeClasses.listMenu}
+                    ${isSelected ? "bg-blue-600/10 text-blue-500" : ""}
+                  `}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
           </div>,
           document.body,
         )}

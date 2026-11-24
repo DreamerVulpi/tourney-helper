@@ -293,6 +293,23 @@ const SettingsPanel = ({
   );
   const titlePlateImage = scoreboard?.titlePlateImage ?? "";
   const formatPlateImage = scoreboard?.formatPlateImage ?? "";
+  const fontWeight =
+    typeof scoreboard?.fontWeight === "number" && scoreboard.fontWeight > 0
+      ? scoreboard.fontWeight
+      : 700;
+  const fontItalic = Boolean(scoreboard?.fontItalic);
+  const fontUppercase = scoreboard?.fontUppercase !== false;
+  const fontWeightOptions = [
+    { value: "100", label: `${locale.FontWeightThin} 100` },
+    { value: "200", label: `${locale.FontWeightExtraLight} 200` },
+    { value: "300", label: `${locale.FontWeightLight} 300` },
+    { value: "400", label: `${locale.FontWeightRegular} 400` },
+    { value: "500", label: `${locale.FontWeightMedium} 500` },
+    { value: "600", label: `${locale.FontWeightSemiBold} 600` },
+    { value: "700", label: `${locale.FontWeightBold} 700` },
+    { value: "800", label: `${locale.FontWeightExtraBold} 800` },
+    { value: "900", label: `${locale.FontWeightBlack} 900` },
+  ];
   const activeScoreboardSlot = widgets?.activeScoreboardSlot ?? 0;
   const scoreboardSlotNames = widgets?.scoreboardSlotNames ?? [];
   const scoreboardSlotItems = Array.from({ length: 5 }, (_, index) => {
@@ -356,6 +373,25 @@ const SettingsPanel = ({
   const handleFormatOffsetChange = (value) => {
     updateConfig("widgets", {
       scoreboard: { formatOffset: normalizeFormatOffset(value) },
+    });
+  };
+
+  const handleFontWeightChange = (value) => {
+    const numeric = Math.max(100, Math.min(900, Number(value) || 700));
+    updateConfig("widgets", {
+      scoreboard: { fontWeight: numeric },
+    });
+  };
+
+  const handleFontItalicChange = (value) => {
+    updateConfig("widgets", {
+      scoreboard: { fontItalic: Boolean(value) },
+    });
+  };
+
+  const handleFontUppercaseChange = (value) => {
+    updateConfig("widgets", {
+      scoreboard: { fontUppercase: Boolean(value) },
     });
   };
 
@@ -754,11 +790,11 @@ const SettingsPanel = ({
       id: "customization",
       title: locale.CustomizationTitle,
       icon: Move,
-      keywords: `customization appearance scoreboard format offset px ${locale.FormatOffsetLabel} widget language ${locale.BracketWidgetLanguageLabel} ${locale.ScoreboardWidgetLabel} ${locale.BracketWidgetLabel} ${locale.TitlePlateImageLabel} ${locale.FormatPlateImageLabel}`,
+      keywords: `customization appearance scoreboard format offset px ${locale.FormatOffsetLabel} widget language ${locale.BracketWidgetLanguageLabel} ${locale.ScoreboardWidgetLabel} ${locale.BracketWidgetLabel} ${locale.TitlePlateImageLabel} ${locale.FormatPlateImageLabel} ${locale.FontWeightLabel} ${locale.FontItalicLabel} ${locale.FontUppercaseLabel}`,
       items: [
         {
           id: "customizationLayout",
-          keywords: `widget language locale bracket ${locale.BracketWidgetLanguageLabel} scoreboard format offset px ${locale.FormatOffsetLabel} ${locale.ScoreboardWidgetLabel} ${locale.BracketWidgetLabel} ${locale.TitlePlateImageLabel} ${locale.FormatPlateImageLabel}`,
+          keywords: `widget language locale bracket ${locale.BracketWidgetLanguageLabel} scoreboard format offset px ${locale.FormatOffsetLabel} ${locale.ScoreboardWidgetLabel} ${locale.BracketWidgetLabel} ${locale.TitlePlateImageLabel} ${locale.FormatPlateImageLabel} ${locale.FontWeightLabel} ${locale.FontItalicLabel} ${locale.FontUppercaseLabel}`,
           node: (
             <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(18rem,0.8fr)_minmax(0,1.4fr)]">
               <div
@@ -814,23 +850,54 @@ const SettingsPanel = ({
                   maxVisible={5}
                 />
 
-                <div className="mx-auto flex w-full max-w-[20rem] flex-col items-center gap-1">
-                  <span
-                    className={`text-center text-[10px] font-black uppercase italic px-1 ${themeClasses.label}`}
-                  >
-                    {locale.FormatOffsetLabel}
-                  </span>
-                  <CompactStepper
-                    value={formatOffset}
-                    min={MIN_FORMAT_OFFSET}
-                    max={MAX_FORMAT_OFFSET}
-                    step={FORMAT_OFFSET_STEP}
-                    onChange={handleFormatOffsetChange}
-                    editable
-                    suffix="px"
-                    valueClassName="w-16"
-                    resetValue={DEFAULT_FORMAT_OFFSET}
-                    resetLabel={locale.HotkeyReset}
+                <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-2">
+                  <div className="mx-auto flex w-full max-w-[20rem] flex-col items-center gap-1">
+                    <span
+                      className={`text-center text-[10px] font-black uppercase italic px-1 ${themeClasses.label}`}
+                    >
+                      {locale.FormatOffsetLabel}
+                    </span>
+                    <CompactStepper
+                      value={formatOffset}
+                      min={MIN_FORMAT_OFFSET}
+                      max={MAX_FORMAT_OFFSET}
+                      step={FORMAT_OFFSET_STEP}
+                      onChange={handleFormatOffsetChange}
+                      editable
+                      suffix="px"
+                      valueClassName="w-16"
+                      resetValue={DEFAULT_FORMAT_OFFSET}
+                      resetLabel={locale.HotkeyReset}
+                      className="h-11"
+                      themeClasses={themeClasses}
+                    />
+                  </div>
+
+                  <div className="min-w-0">
+                    <Field
+                      variant="select"
+                      label={locale.FontWeightLabel}
+                      value={String(fontWeight)}
+                      onChange={handleFontWeightChange}
+                      items={fontWeightOptions}
+                      themeClasses={themeClasses}
+                      height="2.75rem"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  <ToggleSwitch
+                    label={locale.FontItalicLabel}
+                    checked={fontItalic}
+                    onChange={handleFontItalicChange}
+                    className="h-11"
+                    themeClasses={themeClasses}
+                  />
+                  <ToggleSwitch
+                    label={locale.FontUppercaseLabel}
+                    checked={fontUppercase}
+                    onChange={handleFontUppercaseChange}
                     className="h-11"
                     themeClasses={themeClasses}
                   />

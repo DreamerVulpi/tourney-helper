@@ -141,6 +141,7 @@ const WidgetBracketPanel = ({
   const themeOptions = useGetListThemes();
 
   const [iframeLoaded, setIframeLoaded] = useState(false);
+  const [playerPathActive, setPlayerPathActive] = useState(false);
   const [slotRename, setSlotRename] = useState({ open: false, index: null });
   const [slotReset, setSlotReset] = useState({ open: false, index: null });
 
@@ -348,6 +349,11 @@ const WidgetBracketPanel = ({
       // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isWidgetBracketRunning, widgetBaseUrl, bracketId, themeBracket, widgetLang]);
 
+  // При смене сетки/перезагрузке iframe путь игрока сбрасывается.
+  useEffect(() => {
+      setPlayerPathActive(false);
+  }, [bracketId, iframeSrc]);
+
  
 
   // ---------- Отправка postMessage в iframe ----------
@@ -411,6 +417,23 @@ const WidgetBracketPanel = ({
       window.addEventListener("message", handleMessage);
       return () => window.removeEventListener("message", handleMessage);
   }, [isWidgetBracketRunning, readyScale, updateConfig]);
+
+  // ---------- Блокировка режима отображения в режиме пути игрока ----------
+  useEffect(() => {
+      if (!isWidgetBracketRunning) {
+          setPlayerPathActive(false);
+          return;
+      }
+
+      const handlePlayerPathState = (event) => {
+          const data = event.data;
+          if (!data || data.type !== "bracket:player-search-active") return;
+          setPlayerPathActive(!!data.active);
+      };
+
+      window.addEventListener("message", handlePlayerPathState);
+      return () => window.removeEventListener("message", handlePlayerPathState);
+  }, [isWidgetBracketRunning]);
     // Start доступен, только если:
   //  - виджет ещё не запущен
   //  - URL валиден
@@ -555,6 +578,7 @@ const WidgetBracketPanel = ({
                     <div className="absolute top-4 right-4 z-10 flex flex-col gap-2 w-80">
                         <ToggleSwitch
                             solid={true}
+                            disabled={playerPathActive}
                             label={
                                 <>
                                     {locale.BracketDisplayMode}

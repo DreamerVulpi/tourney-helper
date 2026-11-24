@@ -540,6 +540,18 @@ type SettingsPanel struct {
 	TitlePlateImageLabel       string
 	FormatPlateImageLabel      string
 	RemoveImageLabel           string
+	FontWeightLabel            string
+	FontWeightThin             string
+	FontWeightExtraLight       string
+	FontWeightLight            string
+	FontWeightRegular          string
+	FontWeightMedium           string
+	FontWeightSemiBold         string
+	FontWeightBold             string
+	FontWeightExtraBold        string
+	FontWeightBlack            string
+	FontItalicLabel            string
+	FontUppercaseLabel         string
 	BracketWidgetLanguageLabel string
 	LanguageLabel              string
 	InterfaceScaleLabel        string

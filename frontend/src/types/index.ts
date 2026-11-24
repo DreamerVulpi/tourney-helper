@@ -52,6 +52,9 @@ export interface WidgetScoreboard {
   theme: string;
   titleMatch: string;
   fontFamily: string;
+  fontWeight: number;
+  fontItalic: boolean;
+  fontUppercase: boolean;
   mainFontSize: number;
   hideLogos: boolean;
   hideFlags: boolean;

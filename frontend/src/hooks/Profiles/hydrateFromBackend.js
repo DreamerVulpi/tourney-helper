@@ -47,6 +47,12 @@ const normalizeScoreboard = (s) => ({
   theme:           s?.theme === "Default" ? "default" : (s?.theme || "default"),
   titleMatch:      s?.titleMatch      ?? "CUSTOM NAME",
   fontFamily:      s?.fontFamily      ?? "",
+  fontWeight:
+    typeof s?.fontWeight === "number" && s.fontWeight > 0
+      ? s.fontWeight
+      : 700,
+  fontItalic:      Boolean(s?.fontItalic),
+  fontUppercase:   s?.fontUppercase !== false,
   mainFontSize:    typeof s?.mainFontSize === "number" && s.mainFontSize > 0 ? s.mainFontSize : 24,
   hideLogos:       s?.hideLogos       ?? false,
   hideFlags:       s?.hideFlags       ?? false,

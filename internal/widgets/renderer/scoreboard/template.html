@@ -921,6 +921,25 @@
         el.classList.add('has-center-plate');
     }
 
+    function applyFontVariant(weight, italic, uppercase) {
+        const parsed = Number(weight);
+        const safeWeight = Number.isFinite(parsed) &&
+            parsed >= 100 && parsed <= 900
+            ? Math.round(parsed)
+            : 700;
+        const textTransform = uppercase === false ? 'none' : 'uppercase';
+        const fontStyle = italic ? 'italic' : 'normal';
+
+        ['p1-name', 'p2-name', 'p1-team-tag', 'p2-team-tag', 'p1-score', 'p2-score', 'title-match', 'format']
+            .forEach((id) => {
+                const el = byId(id);
+                if (!el) return;
+                el.style.fontWeight = String(safeWeight);
+                el.style.fontStyle = fontStyle;
+                el.style.textTransform = textTransform;
+            });
+    }
+
     function applyFormatOffset(offset) {
         const parsed = Number(offset);
         const safe = Number.isFinite(parsed)
@@ -1123,6 +1142,7 @@
         }
 
         applyPlayerFont(state.fontFamily);
+        applyFontVariant(state.fontWeight, state.fontItalic, state.fontUppercase);
         applyMainFontSize(state.mainFontSize);
         applyFormatOffset(state.formatOffset);
         applyCenterPlate('title-match', state.titlePlateImage);

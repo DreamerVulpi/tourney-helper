@@ -226,6 +226,23 @@
     document.documentElement.lang = WIDGET_LANG.toLowerCase();
 
     let refreshPlayerSearch = null;
+    let playerSearchActive = false;
+
+    function notifyPlayerSearchActive(active) {
+        if (window.parent && window.parent !== window) {
+            window.parent.postMessage(
+                { type: 'bracket:player-search-active', active: !!active },
+                '*',
+            );
+        }
+    }
+
+    function setPlayerSearchActive(active) {
+        const next = !!active;
+        if (playerSearchActive === next) return;
+        playerSearchActive = next;
+        notifyPlayerSearchActive(next);
+    }
 
     function localizeRoundText(text) {
         const value = String(text || '');
@@ -559,6 +576,7 @@
 
     function clearPlayerSearchView() {
         document.documentElement.classList.remove('player-search-active');
+        setPlayerSearchActive(false);
 
         const path = document.getElementById('player-path');
         if (path) path.classList.add('hidden');
@@ -884,6 +902,7 @@
             const path = document.getElementById('player-path');
             if (path) path.classList.remove('hidden');
             document.documentElement.classList.add('player-search-active');
+            setPlayerSearchActive(true);
         };
 
         refreshPlayerSearch = update;
@@ -2084,6 +2103,8 @@
         setupBracketError();
         setupPreviousBracketPlate();
         setupPlayerSearch();
+        playerSearchActive = false;
+        notifyPlayerSearchActive(false);
         setupConnectionsResizeObserver();
         refreshBracketData();
     });

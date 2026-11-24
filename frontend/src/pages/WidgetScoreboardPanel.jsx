@@ -168,6 +168,12 @@ const WidgetScoreboardPlate = ({
   const themeScoreboard = scoreboard?.theme || "default";
   const titleMatch = scoreboard?.titleMatch ?? "CUSTOM NAME";
   const fontFamily = scoreboard?.fontFamily ?? "";
+  const fontWeight =
+    typeof scoreboard?.fontWeight === "number" && scoreboard.fontWeight > 0
+      ? scoreboard.fontWeight
+      : 700;
+  const fontItalic = Boolean(scoreboard?.fontItalic);
+  const fontUppercase = scoreboard?.fontUppercase !== false;
   const mainFontSize = scoreboard?.mainFontSize ?? 24;
   const hideLogos = scoreboard?.hideLogos ?? false;
   const hideFlags = scoreboard?.hideFlags ?? false;
@@ -464,6 +470,9 @@ const WidgetScoreboardPlate = ({
     theme: themeScoreboard,
     titleMatch,
     fontFamily,
+    fontWeight,
+    fontItalic,
+    fontUppercase,
     mainFontSize,
     hideLogos,
     hideFlags,
@@ -478,7 +487,7 @@ const WidgetScoreboardPlate = ({
     formatPlateImage: scoreboard?.formatPlateImage ?? "",
     P1: p1,
     P2: p2,
-  }), [themeScoreboard, titleMatch, fontFamily, mainFontSize, hideLogos, hideFlags, readyScale, readyGap, readySideWidth, plateMode, format, previewResolution.value, formatOffset, p1, p2, scoreboard?.titlePlateImage, scoreboard?.formatPlateImage]);
+  }), [themeScoreboard, titleMatch, fontFamily, fontWeight, fontItalic, fontUppercase, mainFontSize, hideLogos, hideFlags, readyScale, readyGap, readySideWidth, plateMode, format, previewResolution.value, formatOffset, p1, p2, scoreboard?.titlePlateImage, scoreboard?.formatPlateImage]);
 
   // ---------- Обработчики конфига ----------
   const handleThemeChange = useCallback(

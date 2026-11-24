@@ -130,6 +130,9 @@ type WidgetScoreboard struct {
 	Theme             string  `toml:"theme" json:"theme"`
 	TitleMatch        string  `toml:"titleMatch" json:"titleMatch"`
 	FontFamily        string  `toml:"fontFamily" json:"fontFamily"`
+	FontWeight        int     `toml:"fontWeight" json:"fontWeight"`
+	FontItalic        bool    `toml:"fontItalic" json:"fontItalic"`
+	FontUppercase     *bool   `toml:"fontUppercase" json:"fontUppercase"`
 	MainFontSize      int     `toml:"mainFontSize" json:"mainFontSize"`
 	HideLogos         bool    `toml:"hideLogos" json:"hideLogos"`
 	HideFlags         bool    `toml:"hideFlags" json:"hideFlags"`

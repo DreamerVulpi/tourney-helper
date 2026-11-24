@@ -27,6 +27,12 @@ export function buildScoreboardWidgetState(scoreboard, settings) {
     theme: board.theme || "default",
     titleMatch: board.titleMatch ?? "CUSTOM NAME",
     fontFamily: board.fontFamily ?? "",
+    fontWeight:
+      typeof board.fontWeight === "number" && board.fontWeight > 0
+        ? board.fontWeight
+        : 700,
+    fontItalic: Boolean(board.fontItalic),
+    fontUppercase: board.fontUppercase !== false,
     mainFontSize: board.mainFontSize ?? 24,
     hideLogos: board.hideLogos ?? false,
     hideFlags: board.hideFlags ?? false,
