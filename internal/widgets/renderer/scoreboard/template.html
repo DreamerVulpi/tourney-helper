@@ -792,17 +792,10 @@
         const resetScale = Number.isFinite(resetScaleValue) && resetScaleValue > 0
             ? resetScaleValue
             : 1;
-        const logoSizeValue = parseFloat(
-            getComputedStyle(document.documentElement).getPropertyValue('--sb-logo-size'),
-        );
-        const baseResetSize = Number.isFinite(logoSizeValue) && logoSizeValue > 0
-            ? logoSizeValue
-            : 42;
-
         if (resetEl) {
             resetEl.style.setProperty(
                 '--sb-reset-size',
-                (baseResetSize * resetScale).toFixed(2) + 'px',
+                `calc(var(--sb-logo-size, 42px) * ${resetScale})`,
             );
             resetEl.classList.toggle('hidden', !showReset);
         }
@@ -881,6 +874,7 @@
                     const width = sideEl.offsetWidth || 460;
                     const aspect = img.naturalWidth / img.naturalHeight;
                     sideEl.style.height = Math.max(1, Math.round(width / aspect)) + 'px';
+                    requestAnimationFrame(() => applyScale(lastScale));
                 };
 
                 const img = new Image();
@@ -1004,6 +998,24 @@
     }
 
     let lastScale = 1;
+    let lastScaleLimitKey = '';
+
+    function reportScaleLimit(maxScale, boardWidth, boardHeight) {
+        if (!isPreview || !window.parent || window.parent === window) return;
+
+        const key = `${maxScale}|${boardWidth}|${boardHeight}`;
+        if (key === lastScaleLimitKey) return;
+        lastScaleLimitKey = key;
+
+        window.parent.postMessage({
+            type: 'scoreboard:scale-limit',
+            maxScale,
+            boardWidth,
+            boardHeight,
+            canvasWidth: canvasSize ? canvasSize.width : window.innerWidth,
+            canvasHeight: canvasSize ? canvasSize.height : window.innerHeight,
+        }, '*');
+    }
 
     function applyScale(scale) {
         const parsed = Number(scale);
@@ -1023,12 +1035,17 @@
         const availableHeight = Math.max(0, (canvasSize ? canvasSize.height : window.innerHeight) - 32);
         const fitWidth = boardWidth > 0 ? availableWidth / boardWidth : safe;
         const fitHeight = boardHeight > 0 ? availableHeight / boardHeight : safe;
+        const fitScale = Math.max(
+            0.01,
+            Math.min(fitWidth, fitHeight),
+        );
         const effective = Math.max(
-            0.1,
+            0.01,
             Math.min(safe, fitWidth, fitHeight),
         );
 
         el.style.transform = `scale(${effective})`;
+        reportScaleLimit(fitScale, boardWidth, boardHeight);
     }
 
     function applyGap(gap) {
@@ -1067,7 +1084,10 @@
             if (styleEl) styleEl.textContent = css;
             currentTheme = theme;
 
-            requestAnimationFrame(fitAllNameFonts);
+            requestAnimationFrame(() => {
+                fitAllNameFonts();
+                applyScale(lastScale);
+            });
         } catch (e) {
             console.warn('[scoreboard] theme load failed:', e);
         }

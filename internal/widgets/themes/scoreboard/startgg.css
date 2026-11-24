@@ -1,4 +1,4 @@
-/* scoreboard-startgg-theme-v18 */
+/* scoreboard-startgg-theme-v19 */
 /*
  * Start.gg theme for tourney-helper scoreboard widget.
  *
@@ -31,7 +31,7 @@
     --sb-score-box-shadow: 0 0 10px rgba(31, 158, 70, 0.35);
 
     --sb-logo-bg: #f9fafb;
-    --sb-logo-border: #e5e7eb;
+    --sb-logo-border: transparent;
 
     --sb-flag-border: transparent;
     --sb-center-border: transparent;
@@ -138,7 +138,7 @@ html.transparent-bg .scoreboard {
     height: var(--sb-logo-size);
     flex: 0 0 var(--sb-logo-size);
     background: var(--sb-logo-bg);
-    border: 1px solid var(--sb-logo-border);
+    border: none;
     border-radius: 4px;
 }
 

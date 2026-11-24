@@ -73,10 +73,12 @@ import { PREVIEW_RESOLUTIONS, normalizePreviewResolution } from "../utils/widget
 import { DEFAULT_FORMAT_OFFSET, normalizeFormatOffset } from "../utils/formatOffset.js";
 import { TabbedSection } from "../components/ui/tabbedSection.jsx";
 
+const SCALE_STEP = 0.05;
+
 const clampScale = (s) => {
   const n = parseFloat(s);
   if (!Number.isFinite(n) || n <= 0) return 1.0;
-  return Math.max(0.5, Math.min(2.0, n));
+  return Math.max(0.01, Math.min(2.0, n));
 };
 
 const clampGap = (s) => {
@@ -250,6 +252,14 @@ const WidgetScoreboardPlate = ({
   const previewDragRef = useRef(null);
   const [previewZoom, setPreviewZoom] = useState(1);
   const [previewPan, setPreviewPan] = useState({ x: 0, y: 0 });
+  const [scaleLimit, setScaleLimit] = useState(2);
+  const scaleMax = useMemo(() => {
+    const limit = Math.max(0.01, Math.min(2, Number(scaleLimit) || 2));
+    const snapped =
+      Math.floor((limit + 0.000001) / SCALE_STEP) * SCALE_STEP;
+    return Math.max(0.01, Math.min(2, Number(snapped.toFixed(2))));
+  }, [scaleLimit]);
+  const scaleMin = Math.min(0.5, scaleMax);
   const [addLogoModal, setAddLogoModal] = useState({ open: false, side: null });
   const [addPlankModal, setAddPlankModal] = useState({ open: false, side: null });
   const [addIconModal, setAddIconModal] = useState({ open: false, side: null });
@@ -348,6 +358,38 @@ const WidgetScoreboardPlate = ({
   useEffect(() => {
     resetPreviewTransform();
   }, [previewResolution.value, resetPreviewTransform]);
+
+  useEffect(() => {
+    setScaleLimit(2);
+  }, [
+    readySideWidth,
+    readyGap,
+    previewResolution.value,
+    themeScoreboard,
+  ]);
+
+  useEffect(() => {
+    if (readyScale <= scaleMax) return;
+    patchScoreboard(updateConfig, { scale: scaleMax });
+  }, [readyScale, scaleMax, updateConfig]);
+
+  useEffect(() => {
+    const handler = (event) => {
+      const iframe = iframeRef_WidgetScoreboard?.current;
+      if (!iframe || event.source !== iframe.contentWindow) return;
+
+      const data = event.data;
+      if (!data || data.type !== "scoreboard:scale-limit") return;
+
+      const max = Number(data.maxScale);
+      if (Number.isFinite(max) && max > 0) {
+        setScaleLimit(max);
+      }
+    };
+
+    window.addEventListener("message", handler);
+    return () => window.removeEventListener("message", handler);
+  }, [iframeRef_WidgetScoreboard]);
 
   useEffect(() => {
     setPreviewPan((current) =>
@@ -823,6 +865,7 @@ const WidgetScoreboardPlate = ({
 
   useEffect(() => {
     setIframeLoaded(false);
+    setScaleLimit(2);
   }, [previewResolution.value, isWidgetScoreboardRunning]);
 
   // ---------- postMessage полного состояния в iframe ----------
@@ -1585,12 +1628,12 @@ const WidgetScoreboardPlate = ({
     {
       id: "scale",
       label: locale.ScaleTab,
-      min: 0.5,
-      max: 2.0,
-      step: 0.05,
+      min: scaleMin,
+      max: scaleMax,
+      step: SCALE_STEP,
       value: readyScale,
       onChange: handleScaleChange,
-      resetValue: 1.0,
+      resetValue: Math.min(1.0, scaleMax),
       formatValue: (value) => `${parseFloat(value).toFixed(2)}×`,
       rangeMinIcon: Minus,
       rangeMaxIcon: Plus,
