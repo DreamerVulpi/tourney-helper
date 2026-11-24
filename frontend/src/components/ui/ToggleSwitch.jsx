@@ -85,6 +85,7 @@ function ToggleSwitchBase({
           w-full
           flex
           flex-col
+          select-none
           ${containerClass}
           ${disabled ? "opacity-60" : ""}
           ${className}
@@ -153,6 +154,7 @@ function ToggleSwitchBase({
         rounded-xl
         border
         gap-3
+        select-none
         ${themeClasses.field}
         ${style.container}
         ${disabled ? "opacity-60" : ""}

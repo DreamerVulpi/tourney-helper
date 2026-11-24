@@ -1,6 +1,38 @@
 
 @import "tailwindcss";
 
+button,
+[role="button"],
+[role="tab"],
+[role="menuitem"],
+label,
+th,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+[role="heading"],
+[data-modal-layer] {
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+input,
+textarea,
+select,
+[contenteditable="true"],
+.select-text {
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+[data-modal-layer] .select-text {
+    -webkit-user-select: none;
+    user-select: none;
+}
+
 #app {
     height: 100vh;
     text-align: center;

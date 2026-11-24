@@ -104,7 +104,7 @@ const LOG_LEVEL_CLASSES = {
 
 const InlineLogViewer = ({ logs, locale, themeClasses }) => (
   <div
-    className={`h-40 overflow-y-auto custom-scrollbar rounded-xl border p-3 space-y-1 font-mono text-[10px] ${themeClasses.field}`}
+    className={`h-40 overflow-y-auto custom-scrollbar rounded-xl border p-3 space-y-1 font-mono text-[10px] select-text ${themeClasses.field}`}
   >
     {logs.length === 0 ? (
       <div className="flex h-full items-center justify-center text-slate-500 opacity-40 uppercase italic tracking-[0.2em]">

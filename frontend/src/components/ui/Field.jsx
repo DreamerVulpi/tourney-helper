@@ -160,7 +160,7 @@ function FieldBase({
               </span>
             )}
 
-            <span className="w-full min-w-0 truncate px-10 text-center text-xs font-mono font-bold leading-none text-blue-600">
+            <span className="w-full min-w-0 truncate px-10 text-center text-xs font-mono font-bold leading-none text-blue-600 select-text">
               {value}
             </span>
           </div>
@@ -335,6 +335,7 @@ function FieldBase({
             text-xs
             whitespace-pre-wrap
             break-words
+            select-text
             ${themeClasses.field}
           `}
         >
