@@ -1852,8 +1852,8 @@
 
     async function refreshBracketData() {
         const pathParts = window.location.pathname.split('/').filter(Boolean);
-        const bracketId = pathParts[pathParts.length - 1];
-        const theme = new URLSearchParams(window.location.search).get('theme') || '';
+        const bracketId = currentBracketId || pathParts[pathParts.length - 1];
+        const theme = currentThemeName || new URLSearchParams(window.location.search).get('theme') || '';
 
         if (!bracketId) {
             console.warn('[bracket] cannot refresh: bracketId not found in URL');
@@ -1937,6 +1937,10 @@
     }
 
     let currentThemeName = new URLSearchParams(location.search).get('theme') || '';
+    let currentBracketId = (() => {
+        const pathParts = location.pathname.split('/').filter(Boolean);
+        return pathParts[pathParts.length - 1] || '';
+    })();
     let themeRequestId = 0;
 
     async function applyThemeName(name) {
@@ -1963,6 +1967,11 @@
 
     function applyFlagsAndRedraw(flags) {
         const prevMode = getBracketMode();
+        const bracketChanged =
+            flags &&
+            flags.bracketId &&
+            flags.bracketId !== currentBracketId;
+        if (bracketChanged) currentBracketId = flags.bracketId;
         if (flags && flags.theme) applyThemeName(flags.theme);
         const langChanged = flags && flags.lang
             ? applyWidgetLanguage(flags.lang)
@@ -1973,6 +1982,12 @@
         // Смена режима/языка требует полной пересборки разметки.
         if (langChanged || prevMode !== getBracketMode()) {
             rebuildLayout();
+            if (bracketChanged) refreshBracketData();
+            return;
+        }
+
+        if (bracketChanged) {
+            refreshBracketData();
             return;
         }
 

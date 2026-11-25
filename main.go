@@ -91,6 +91,9 @@ func main() {
 			return app.GetWidgets(), nil
 		},
 		Save: app.SaveWidgetsFromPanel,
+		MatchFormatMode: func() string {
+			return app.GetSettings().MatchFormatMode
+		},
 	})
 
 	app.OAuthServer = auth.NewOAuthCallbackServer(auth.Addr, locale.Lang(app.SettingsCfg.Language))

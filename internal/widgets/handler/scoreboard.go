@@ -3,11 +3,13 @@ package handler
 import (
 	"net/http"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/dreamervulpi/tourney-helper/config"
+	uiLocale "github.com/dreamervulpi/tourney-helper/internal/entity/locale/ui"
 	"github.com/dreamervulpi/tourney-helper/internal/widgets/flags"
 	"github.com/dreamervulpi/tourney-helper/internal/widgets/icons"
 	"github.com/dreamervulpi/tourney-helper/internal/widgets/logos"
@@ -75,9 +77,12 @@ func (h *ScoreboardHandler) RegisterRoutes(r *gin.RouterGroup) {
 	r.POST("/scoreboard/state", h.SetScoreboardState)
 	r.GET("/scoreboard/themes", h.ListThemes)
 	r.GET("/scoreboard/theme/:name", h.GetTheme)
+	r.GET("/scoreboard/flags", h.ListFlags)
 	r.GET("/scoreboard/flags/:code", h.GetFlag)
+	r.GET("/scoreboard/logos", h.ListLogos)
 	r.GET("/scoreboard/logos/:name", h.GetLogo)
 	r.GET("/scoreboard/planks/:name", h.GetPlank)
+	r.GET("/scoreboard/icons", h.ListIcons)
 	r.GET("/scoreboard/icons/:name", h.GetIcon)
 }
 
@@ -149,6 +154,73 @@ func (h *ScoreboardHandler) GetTheme(c *gin.Context) {
 }
 
 // GetFlag отдаёт PNG-изображение флага страны по коду (например, gb.png).
+type scoreboardFlagItem struct {
+	Code       string `json:"code"`
+	Name       string `json:"name"`
+	DataURL    string `json:"dataUrl"`
+	SearchText string `json:"searchText"`
+}
+
+func (h *ScoreboardHandler) ListFlags(c *gin.Context) {
+	items, err := flags.List()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	names := flagNamesForLang(c.Query("lang"))
+	result := make([]scoreboardFlagItem, 0, len(items))
+	for _, item := range items {
+		label := item.Name
+		if names != nil {
+			if localized := names[item.Code]; localized != "" {
+				label = localized
+			}
+		}
+		result = append(result, scoreboardFlagItem{
+			Code:       item.Code,
+			Name:       label,
+			DataURL:    item.DataURL,
+			SearchText: strings.Join([]string{item.Name, item.Code, flags.Code3(item.Code)}, " "),
+		})
+	}
+	if names != nil {
+		sort.SliceStable(result, func(i, j int) bool {
+			return strings.ToLower(result[i].Name) < strings.ToLower(result[j].Name)
+		})
+	}
+	c.JSON(http.StatusOK, gin.H{"items": result})
+}
+
+func flagNamesForLang(lang string) map[string]string {
+	switch strings.ToLower(strings.TrimSpace(lang)) {
+	case "ru":
+		return uiLocale.Ru.WidgetScoreboardPanel.FlagNames
+	case "en":
+		return uiLocale.En.WidgetScoreboardPanel.FlagNames
+	default:
+		return nil
+	}
+}
+
+func (h *ScoreboardHandler) ListLogos(c *gin.Context) {
+	items, err := logos.List()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"items": items})
+}
+
+func (h *ScoreboardHandler) ListIcons(c *gin.Context) {
+	items, err := icons.List()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"items": items})
+}
+
 func (h *ScoreboardHandler) GetFlag(c *gin.Context) {
 	setNoStore(c)
 

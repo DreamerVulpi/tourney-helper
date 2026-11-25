@@ -13,7 +13,12 @@ func (s *Server) registerRoutes() {
 	s.router.GET("/p/:widget", s.handlePanelPage)
 	s.router.POST("/p/q/state", s.handleQueuePanelState)
 	s.router.POST("/p/s/state", s.handleScoreboardPanelState)
+	s.router.GET("/p/s/formats", s.handleScoreboardFormats)
 	s.router.POST("/p/b/state", s.handleBracketPanelState)
+	s.router.GET("/p/s/slots", s.handleScoreboardSlots)
+	s.router.POST("/p/s/slot", s.handleScoreboardSlot)
+	s.router.GET("/p/b/slots", s.handleBracketSlots)
+	s.router.POST("/p/b/slot", s.handleBracketSlot)
 
 	widget := s.router.Group("/widgets")
 	s.bracket.RegisterRoutes(widget)

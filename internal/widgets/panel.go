@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"html/template"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/dreamervulpi/tourney-helper/config"
@@ -13,8 +14,9 @@ import (
 )
 
 type WidgetsConfigStore struct {
-	Load func() (config.WidgetsCfg, error)
-	Save func(config.WidgetsCfg) error
+	Load            func() (config.WidgetsCfg, error)
+	Save            func(config.WidgetsCfg) error
+	MatchFormatMode func() string
 }
 
 func (s *Server) SetWidgetsConfigStore(store WidgetsConfigStore) {
@@ -62,6 +64,22 @@ type panelLabels struct {
 	Winners      string
 	Losers       string
 	AutoRefresh  string
+	Slot         string
+	Logo         string
+	Flag         string
+	ResetIcon    string
+	Gap          string
+	PlateWidth   string
+	ScaleTab     string
+	SearchFlags  string
+	SearchFormat string
+	Search       string
+	NoFlag       string
+	NoResults    string
+	Show         string
+	Hide         string
+	SwitchSides  string
+	ResetScore   string
 }
 
 type panelPageData struct {
@@ -69,6 +87,11 @@ type panelPageData struct {
 	Widget    string
 	Labels    panelLabels
 	PageTitle string
+}
+
+type panelSlotMeta struct {
+	Active int      `json:"active"`
+	Names  []string `json:"names"`
 }
 
 //go:embed panel.html
@@ -233,27 +256,191 @@ func (s *Server) handleBracketPanelState(c *gin.Context) {
 	c.JSON(http.StatusOK, flags)
 }
 
+func (s *Server) handleScoreboardSlots(c *gin.Context) {
+	if !s.scoreboard.Available() || s.widgetsConfigStore() == nil {
+		c.Status(http.StatusNotFound)
+		return
+	}
+	cfg, err := s.widgetsConfigStore().Load()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	cfg.EnsureSlots()
+	c.JSON(http.StatusOK, panelSlotMeta{
+		Active: cfg.ActiveScoreboardSlot,
+		Names:  cfg.ScoreboardSlotNames,
+	})
+}
+
+func (s *Server) handleScoreboardSlot(c *gin.Context) {
+	if !s.scoreboard.Available() || s.widgetsConfigStore() == nil {
+		c.Status(http.StatusNotFound)
+		return
+	}
+	var request struct {
+		Index int `json:"index"`
+	}
+	if err := c.ShouldBindJSON(&request); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	store := s.widgetsConfigStore()
+	cfg, err := store.Load()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	cfg.EnsureSlots()
+	if request.Index < 0 || request.Index >= len(cfg.ScoreboardSlots) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid slot index"})
+		return
+	}
+	cfg.SyncActiveSlots()
+	cfg.ActiveScoreboardSlot = request.Index
+	cfg.Scoreboard = cfg.ScoreboardSlots[request.Index]
+	if err := store.Save(cfg); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, panelSlotMeta{
+		Active: cfg.ActiveScoreboardSlot,
+		Names:  cfg.ScoreboardSlotNames,
+	})
+}
+
+func (s *Server) handleBracketSlots(c *gin.Context) {
+	if !s.bracket.Available() || s.widgetsConfigStore() == nil {
+		c.Status(http.StatusNotFound)
+		return
+	}
+	cfg, err := s.widgetsConfigStore().Load()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	cfg.EnsureSlots()
+	c.JSON(http.StatusOK, panelSlotMeta{
+		Active: cfg.ActiveBracketSlot,
+		Names:  cfg.BracketSlotNames,
+	})
+}
+
+func (s *Server) handleBracketSlot(c *gin.Context) {
+	if !s.bracket.Available() || s.widgetsConfigStore() == nil {
+		c.Status(http.StatusNotFound)
+		return
+	}
+	var request struct {
+		Index int `json:"index"`
+	}
+	if err := c.ShouldBindJSON(&request); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	store := s.widgetsConfigStore()
+	cfg, err := store.Load()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	cfg.EnsureSlots()
+	if request.Index < 0 || request.Index >= len(cfg.BracketSlots) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid slot index"})
+		return
+	}
+	cfg.SyncActiveSlots()
+	cfg.ActiveBracketSlot = request.Index
+	cfg.Bracket = cfg.BracketSlots[request.Index]
+	if err := store.Save(cfg); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, panelSlotMeta{
+		Active: cfg.ActiveBracketSlot,
+		Names:  cfg.BracketSlotNames,
+	})
+}
+
+type panelFormatOption struct {
+	Value string `json:"value"`
+	Label string `json:"label"`
+}
+
+func (s *Server) handleScoreboardFormats(c *gin.Context) {
+	if !s.scoreboard.Available() {
+		c.Status(http.StatusNotFound)
+		return
+	}
+	mode := "all"
+	if store := s.widgetsConfigStore(); store != nil && store.MatchFormatMode != nil {
+		mode = store.MatchFormatMode()
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"mode":  normalizeFormatMode(mode),
+		"items": panelFormatOptions(mode),
+	})
+}
+
+func normalizeFormatMode(mode string) string {
+	switch strings.ToLower(strings.TrimSpace(mode)) {
+	case "ft":
+		return "ft"
+	case "bo":
+		return "bo"
+	default:
+		return "all"
+	}
+}
+
+func panelFormatOptions(mode string) []panelFormatOption {
+	normalized := normalizeFormatMode(mode)
+	boValues := map[int]bool{1: true, 2: true, 3: true, 5: true, 7: true}
+	options := make([]panelFormatOption, 0, 15)
+	for i := 1; i <= 10; i++ {
+		if normalized != "bo" {
+			value := "FT" + strconv.Itoa(i)
+			options = append(options, panelFormatOption{Value: value, Label: value})
+		}
+		if boValues[i] && normalized != "ft" {
+			value := "BO" + strconv.Itoa(i)
+			options = append(options, panelFormatOption{Value: value, Label: value})
+		}
+	}
+	return options
+}
+
 func panelLabelsFor(lang string) panelLabels {
 	labels := panelLabels{
 		Back: "← Хаб", Loading: "Загрузка...", Saved: "Сохранено", SaveError: "Ошибка сохранения",
-		QueueTitle: "Очередь", ScoreTitle: "Счёт", BracketTitle: "Сетка",
+		QueueTitle: "Очередь", ScoreTitle: "Настройки счета", BracketTitle: "Сетка",
 		Mode: "Режим", Theme: "Тема", Scale: "Масштаб", Pause: "Пауза",
 		Online: "Онлайн", Offline: "Оффлайн", Duels: "Дуэли", Lobby: "Лобби", Trial: "Испытание",
 		TitleMatch: "Название матча", Participant1: "Участник 1", Participant2: "Участник 2",
 		Tag: "Тег", Name: "Имя", Format: "Формат", HideLogos: "Скрыть логотипы", HideFlags: "Скрыть флаги",
 		Transparent: "Прозрачный фон", HideRounds: "Скрыть раунды", BracketMode: "Отображение сетки",
 		All: "Все", Winners: "Winners", Losers: "Losers", AutoRefresh: "Автообновление",
+		Slot: "Слот", Logo: "Логотип", Flag: "Флаг", ResetIcon: "Ресет",
+		Gap: "Отступ", PlateWidth: "Длина плашки", ScaleTab: "Масштаб",
+		SearchFlags: "Поиск флага", SearchFormat: "Поиск формата", Search: "Поиск...", NoFlag: "Без флага", NoResults: "Ничего не найдено",
+		Show: "Показать", Hide: "Скрыть", SwitchSides: "Сменить стороны", ResetScore: "Сбросить счет",
 	}
 	if lang == "en" {
 		labels = panelLabels{
 			Back: "← Hub", Loading: "Loading...", Saved: "Saved", SaveError: "Save error",
-			QueueTitle: "Queue", ScoreTitle: "Scoreboard", BracketTitle: "Bracket",
+			QueueTitle: "Queue", ScoreTitle: "Scoreboard settings", BracketTitle: "Bracket",
 			Mode: "Mode", Theme: "Theme", Scale: "Scale", Pause: "Pause",
 			Online: "Online", Offline: "Offline", Duels: "Duels", Lobby: "Lobby", Trial: "Trial",
 			TitleMatch: "Match title", Participant1: "Participant 1", Participant2: "Participant 2",
 			Tag: "Tag", Name: "Name", Format: "Format", HideLogos: "Hide logos", HideFlags: "Hide flags",
 			Transparent: "Transparent background", HideRounds: "Hide rounds", BracketMode: "Bracket display mode",
 			All: "All", Winners: "Winners", Losers: "Losers", AutoRefresh: "Auto refresh",
+			Slot: "Slot", Logo: "Logo", Flag: "Flag", ResetIcon: "Reset icon",
+			Gap: "Spacing", PlateWidth: "Plate width", ScaleTab: "Scale",
+			SearchFlags: "Search flag", SearchFormat: "Search format", Search: "Search...", NoFlag: "No flag", NoResults: "Nothing found",
+			Show: "Show", Hide: "Hide", SwitchSides: "Switch sides", ResetScore: "Reset score",
 		}
 	}
 	return labels
