@@ -415,7 +415,7 @@ func panelFormatOptions(mode string) []panelFormatOption {
 func panelLabelsFor(lang string) panelLabels {
 	labels := panelLabels{
 		Back: "← Хаб", Loading: "Загрузка...", Saved: "Сохранено", SaveError: "Ошибка сохранения",
-		QueueTitle: "Очередь", ScoreTitle: "Настройки счета", BracketTitle: "Сетка",
+		QueueTitle: "Очередь", ScoreTitle: "Настройки счета", BracketTitle: "Настройки сетки",
 		Mode: "Режим", Theme: "Тема", Scale: "Масштаб", Pause: "Пауза",
 		Online: "Онлайн", Offline: "Оффлайн", Duels: "Дуэли", Lobby: "Лобби", Trial: "Испытание",
 		TitleMatch: "Название матча", Participant1: "Участник 1", Participant2: "Участник 2",
@@ -430,7 +430,7 @@ func panelLabelsFor(lang string) panelLabels {
 	if lang == "en" {
 		labels = panelLabels{
 			Back: "← Hub", Loading: "Loading...", Saved: "Saved", SaveError: "Save error",
-			QueueTitle: "Queue", ScoreTitle: "Scoreboard settings", BracketTitle: "Bracket",
+			QueueTitle: "Queue", ScoreTitle: "Scoreboard settings", BracketTitle: "Bracket settings",
 			Mode: "Mode", Theme: "Theme", Scale: "Scale", Pause: "Pause",
 			Online: "Online", Offline: "Offline", Duels: "Duels", Lobby: "Lobby", Trial: "Trial",
 			TitleMatch: "Match title", Participant1: "Participant 1", Participant2: "Participant 2",

@@ -17,10 +17,14 @@ var landingLogo []byte
 var landingFonts embed.FS
 
 var landingFontFiles = map[string]bool{
-	"inter-latin-400-normal.woff2": true,
-	"inter-latin-700-normal.woff2": true,
-	"inter-latin-900-normal.woff2": true,
-	"inter-latin-900-italic.woff2": true,
+	"inter-latin-400-normal.woff2":    true,
+	"inter-latin-700-normal.woff2":    true,
+	"inter-latin-900-normal.woff2":    true,
+	"inter-latin-900-italic.woff2":    true,
+	"inter-cyrillic-400-normal.woff2": true,
+	"inter-cyrillic-700-normal.woff2": true,
+	"inter-cyrillic-900-normal.woff2": true,
+	"inter-cyrillic-900-italic.woff2": true,
 }
 
 type landingMode struct {
@@ -66,10 +70,14 @@ var landingTemplate = template.Must(template.New("landing").Parse(`<!doctype htm
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TourneyHelper</title>
   <style>
-    @font-face { font-family: Inter; font-style: normal; font-weight: 400; src: url('/branding/fonts/inter-latin-400-normal.woff2') format('woff2'); font-display: swap; }
-    @font-face { font-family: Inter; font-style: normal; font-weight: 700; src: url('/branding/fonts/inter-latin-700-normal.woff2') format('woff2'); font-display: swap; }
-    @font-face { font-family: Inter; font-style: normal; font-weight: 900; src: url('/branding/fonts/inter-latin-900-normal.woff2') format('woff2'); font-display: swap; }
-    @font-face { font-family: Inter; font-style: italic; font-weight: 900; src: url('/branding/fonts/inter-latin-900-italic.woff2') format('woff2'); font-display: swap; }
+    @font-face { font-family: Inter; font-style: normal; font-weight: 400; src: url('/branding/fonts/inter-latin-400-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+FEFF, U+FFFD; font-display: swap; }
+    @font-face { font-family: Inter; font-style: normal; font-weight: 700; src: url('/branding/fonts/inter-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+FEFF, U+FFFD; font-display: swap; }
+    @font-face { font-family: Inter; font-style: normal; font-weight: 900; src: url('/branding/fonts/inter-latin-900-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+FEFF, U+FFFD; font-display: swap; }
+    @font-face { font-family: Inter; font-style: italic; font-weight: 900; src: url('/branding/fonts/inter-latin-900-italic.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+FEFF, U+FFFD; font-display: swap; }
+    @font-face { font-family: Inter; font-style: normal; font-weight: 400; src: url('/branding/fonts/inter-cyrillic-400-normal.woff2') format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; font-display: swap; }
+    @font-face { font-family: Inter; font-style: normal; font-weight: 700; src: url('/branding/fonts/inter-cyrillic-700-normal.woff2') format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; font-display: swap; }
+    @font-face { font-family: Inter; font-style: normal; font-weight: 900; src: url('/branding/fonts/inter-cyrillic-900-normal.woff2') format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; font-display: swap; }
+    @font-face { font-family: Inter; font-style: italic; font-weight: 900; src: url('/branding/fonts/inter-cyrillic-900-italic.woff2') format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; font-display: swap; }
     :root { color-scheme: dark; }
     * { box-sizing: border-box; }
     body {
@@ -374,8 +382,57 @@ var landingTemplate = template.Must(template.New("landing").Parse(`<!doctype htm
     }
     @media (max-width: 520px) {
       body { padding: 16px; }
-      .header-note { display: none; }
-      .mode-grid { grid-template-columns: 1fr; }
+      .header {
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .brand-name { font-size: 16px; }
+      .header-note {
+        margin-left: auto;
+        gap: 5px;
+        font-size: clamp(7px, 2.2vw, 9px);
+        white-space: nowrap;
+      }
+      .header-note svg {
+        width: 12px;
+        height: 12px;
+      }
+      .widgets { gap: 10px; }
+      .widget-card {
+        min-height: 0;
+        padding: 14px;
+        border-radius: 16px;
+      }
+      .widget-card p { display: none; }
+      .mode-grid { display: none; }
+      .widget-top {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+      .widget-heading { gap: 9px; }
+      .widget-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 11px;
+      }
+      .widget-icon svg { width: 19px; height: 19px; }
+      .widget-card h2 { font-size: 16px; }
+      .card-actions {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .status {
+        padding: 5px 9px;
+        font-size: 9px;
+        letter-spacing: 0.08em;
+      }
+      .panel-gear {
+        width: 30px;
+        height: 30px;
+      }
+      .panel-gear svg { width: 15px; height: 15px; }
     }
   </style>
 </head>
