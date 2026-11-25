@@ -448,6 +448,12 @@ Switch between slots to change the appearance and data without reconfiguring eve
 			"the platform did not respond in time or is unavailable. " +
 			"Check your internet connection and try again.",
 		RetryLabel: "Retry",
+		SettingsPanelLinkHint: HelpQA{
+			Question: "Bracket widget settings panel",
+			Answer: "Link to the bracket widget settings panel. " +
+				"The password can be obtained or disabled in the application settings. " +
+				"The panel is synchronized with the application.",
+		},
 	},
 	WidgetScoreboardPanel: WidgetScoreboardPanel{
 		Start:        "Start",
@@ -592,6 +598,12 @@ Switch between slots to change the appearance and data without reconfiguring eve
 		LinkOfWidgetHint: HelpQA{
 			Question: "Link of widget",
 			Answer:   "Widget link for embedding into OBS or a browser.",
+		},
+		SettingsPanelLinkHint: HelpQA{
+			Question: "Scoreboard widget settings panel",
+			Answer: "Link to the scoreboard widget settings panel. " +
+				"The password can be obtained or disabled in the application settings. " +
+				"The panel is synchronized with the application.",
 		},
 
 		WidgetNotRunning:       "Widget isn't running",
@@ -994,6 +1006,24 @@ Switch between slots to change the appearance and data without reconfiguring eve
 		FormatModeAll:                   "All",
 		FormatModeFT:                    "FT",
 		FormatModeBO:                    "BO",
+		PanelSecurityTitle:              "Widget settings panel security",
+		PanelSecurityDescription:        "Protect widget settings panels with a PIN.",
+		PanelQueueLabel:                 "Queue",
+		PanelScoreboardLabel:            "Scoreboard",
+		PanelBracketLabel:               "Bracket",
+		PanelPasswordProtection:         "Password protection",
+		PanelPasswordRegenerate:         "New PIN",
+		PanelPasswordStatusSet:          "PIN set",
+		PanelPasswordStatusMissing:      "PIN not set",
+		PanelPasswordWarning:            "New PINs will forget remembered devices.",
+		PanelPasswordWarningOne:         "A new PIN will forget remembered devices.",
+		PanelPasswordsTitle:             "Widget settings panel PIN codes",
+		PanelPasswordsTitleOne:          "Widget settings panel PIN code",
+		PanelPasswordsDescription:       "Save these PIN codes. They are shown only once.",
+		PanelPasswordsDescriptionOne:    "Save this PIN code. It is shown only once.",
+		PanelPasswordDone:               "Done",
+		PanelPasswordCopy:               "Copy PIN",
+		PanelPasswordDisableHint:        "Protection can be disabled in app settings → Widget settings panel security.",
 		UpdatesTitle:                    "Updates",
 		CheckUpdatesOnStartUpLabel:      "Check for updates on startup",
 		IgnoredVersionLabel:             "Ignored version",

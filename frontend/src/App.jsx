@@ -22,7 +22,11 @@ import { useThemeClasses } from "./hooks/App/useThemeClasses";
 import { useCheckUpdate } from "./hooks/App/useCheckUpdate.jsx";
 import { useAuthEvents } from "./hooks/App/useAuthEvents.jsx";
 import { useHotkeyAction, useHotkeysEngine } from "./hooks/App/useHotkeys.jsx";
-import { InstallUpdate } from "../wailsjs/go/application/App.js";
+import {
+  InstallUpdate,
+  GetPendingPanelPasswords,
+  AcknowledgePendingPanelPasswords,
+} from "../wailsjs/go/application/App.js";
 import { EventsOn, EventsOff } from "../wailsjs/runtime/runtime.js"
 import { useBracketFlagsSync } from "./hooks/App/useBracketFlagsSync.jsx";
 import { useAppStore } from "./store/useAppStore"
@@ -31,6 +35,7 @@ import ProfilesPanel from "./pages/ProfilesPanel.jsx";
 import SettingsPanel from "./pages/SettingsPanel.jsx";
 import { useToolsLocked } from "./hooks/App/useToolsLocked.jsx";
 import WindowTitleBar from "./components/WindowTitleBar.jsx";
+import PanelPasswordsModal from "./components/modals/PanelPasswordsModal.jsx";
 
 const App = () => {
   // ---- UI ----
@@ -114,6 +119,32 @@ const App = () => {
   const [isWidgetBracketRunning, setIsWidgetBracketRunning] = useState(false);
   const [isWidgetScoreboardRunning, setIsWidgetScoreboardRunning] = useState(false);
   const [isWidgetElectronicQueueRunning, setIsWidgetElectronicQueueRunning] = useState(false);
+
+  const [pendingPanelPasswords, setPendingPanelPasswords] = useState([]);
+
+  useEffect(() => {
+    if (!isLoaded) return;
+    let cancelled = false;
+    GetPendingPanelPasswords()
+      .then((passwords) => {
+        if (!cancelled && Array.isArray(passwords) && passwords.length > 0) {
+          setPendingPanelPasswords(passwords);
+        }
+      })
+      .catch((err) => {
+        console.error("[panel security] pending passwords load failed:", err);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoaded]);
+
+  const closePendingPanelPasswords = () => {
+    setPendingPanelPasswords([]);
+    AcknowledgePendingPanelPasswords().catch((err) => {
+      console.error("[panel security] acknowledge failed:", err);
+    });
+  };
 
   // Statement for update modal window
   const { updateInfo, check } = useCheckUpdate();
@@ -382,6 +413,14 @@ const App = () => {
           </div>
         )}
       </div>
+
+      <PanelPasswordsModal
+        isOpen={pendingPanelPasswords.length > 0}
+        passwords={pendingPanelPasswords}
+        locale={locale?.SettingsPanel}
+        themeClasses={themeClasses}
+        onClose={closePendingPanelPasswords}
+      />
       </div>
   );
 };

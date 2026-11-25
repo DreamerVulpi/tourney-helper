@@ -3,6 +3,7 @@ import {
   FileUp,
   FolderOpen,
   ImagePlus,
+  KeyRound,
   Keyboard,
   KeyboardOff,
   Languages,
@@ -14,6 +15,7 @@ import {
   RotateCcw,
   ScrollText,
   Search,
+  ShieldCheck,
   Tag,
 } from "lucide-react";
 
@@ -23,6 +25,7 @@ import { ToggleSwitch } from "../components/ui/ToggleSwitch.jsx";
 import { CompactStepper } from "../components/ui/CompactStepper.jsx";
 import { EmptyState } from "../components/ui/EmptyState.jsx";
 import AddPlankModal from "../components/modals/AddPlankModal.jsx";
+import PanelPasswordsModal from "../components/modals/PanelPasswordsModal.jsx";
 import { createLoadLogs } from "../hooks/App/useLogs.jsx";
 import { useGetListPlanks } from "../hooks/WidgetScoreboardPanel/useGetListPlanks.jsx";
 import { useAppStore } from "../store/useAppStore";
@@ -34,7 +37,13 @@ import {
   normalizeHotkey,
   resolveHotkeys,
 } from "../utils/hotkeys";
-import { OpenLogsFolder, ExportCurrentLog } from "../../wailsjs/go/application/App.js";
+import {
+  OpenLogsFolder,
+  ExportCurrentLog,
+  GetPanelSecurityStatuses,
+  SetPanelPasswordEnabled,
+  RegeneratePanelPassword,
+} from "../../wailsjs/go/application/App.js";
 import {
   DEFAULT_FORMAT_OFFSET,
   FORMAT_OFFSET_STEP,
@@ -276,6 +285,12 @@ const SettingsPanel = ({
     open: false,
     target: null,
   });
+  const [panelSecurity, setPanelSecurity] = useState([]);
+  const [panelSecurityBusy, setPanelSecurityBusy] = useState(null);
+  const [panelPinReveal, setPanelPinReveal] = useState({
+    open: false,
+    passwords: [],
+  });
   const { planks, reload: reloadPlanks } = useGetListPlanks();
 
   const uiScale = normalizeScale(settings?.UiScale ?? settings?.uiScale ?? 1);
@@ -388,6 +403,46 @@ const SettingsPanel = ({
 
     return () => clearInterval(interval);
   }, [hideLogsWindow, loadLogs]);
+
+  const loadPanelSecurity = useCallback(async () => {
+    try {
+      const statuses = await GetPanelSecurityStatuses();
+      setPanelSecurity(Array.isArray(statuses) ? statuses : []);
+    } catch (err) {
+      console.error("[settings] panel security load failed:", err);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadPanelSecurity();
+  }, [loadPanelSecurity]);
+
+  const handlePanelSecurityToggle = async (kind, enabled) => {
+    setPanelSecurityBusy(kind);
+    try {
+      await SetPanelPasswordEnabled(kind, enabled);
+      await loadPanelSecurity();
+    } catch (err) {
+      console.error("[settings] panel security toggle failed:", err);
+    } finally {
+      setPanelSecurityBusy(null);
+    }
+  };
+
+  const handleRegeneratePanelPin = async (kind) => {
+    setPanelSecurityBusy(kind);
+    try {
+      const pin = await RegeneratePanelPassword(kind);
+      if (pin) {
+        setPanelPinReveal({ open: true, passwords: [{ kind, pin }] });
+      }
+      await loadPanelSecurity();
+    } catch (err) {
+      console.error("[settings] panel PIN regeneration failed:", err);
+    } finally {
+      setPanelSecurityBusy(null);
+    }
+  };
 
   const handleLanguageChange = (value) => {
     setLang(value);
@@ -917,9 +972,9 @@ const SettingsPanel = ({
           id: "customizationLayout",
           keywords: `widget language locale bracket ${locale.BracketWidgetLanguageLabel} scoreboard format offset px ${locale.FormatOffsetLabel} ${locale.ScoreboardWidgetLabel} ${locale.BracketWidgetLabel} ${locale.TitlePlateImageLabel} ${locale.FormatPlateImageLabel} ${locale.FontWeightLabel} ${locale.FontItalicLabel} ${locale.FontUppercaseLabel} ${locale.ShowAnimationLabel} ${locale.HideAnimationLabel} ${locale.ScoreAnimationLabel} ${locale.ShowAnimationDurationLabel} ${locale.HideAnimationDurationLabel} ${locale.ScoreAnimationDurationLabel} ${locale.ElementShadowLabel} ${locale.TitleOffsetLabel} ${locale.SideOffsetLabel}`,
           node: (
-            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(18rem,0.8fr)_minmax(0,1.4fr)]">
+            <div className="flex flex-col gap-4">
               <div
-                className={`w-full space-y-3 rounded-xl border p-3 ${themeClasses.section}`}
+                className={`order-2 w-full space-y-3 rounded-xl border p-3 ${themeClasses.section}`}
               >
                 <div className="flex items-center gap-2 border-b border-current/5 pb-1">
                   <span className="text-[10px] font-black uppercase italic tracking-[0.12em]">
@@ -945,7 +1000,7 @@ const SettingsPanel = ({
               </div>
 
               <div
-                className={`w-full space-y-3 rounded-xl border p-3 ${themeClasses.section}`}
+                className={`order-1 w-full space-y-3 rounded-xl border p-3 ${themeClasses.section}`}
               >
                 <div className="flex items-center gap-2 border-b border-current/5 pb-1">
                   <span className="text-[10px] font-black uppercase italic tracking-[0.12em]">
@@ -1231,6 +1286,66 @@ const SettingsPanel = ({
       ],
     },
     {
+      id: "security",
+      title: locale.PanelSecurityTitle,
+      icon: ShieldCheck,
+      keywords: `security pin password panels queue scoreboard bracket ${locale.PanelQueueLabel} ${locale.PanelScoreboardLabel} ${locale.PanelBracketLabel}`,
+      items: [
+        {
+          id: "panelSecurity",
+          keywords: `security pin password panels queue scoreboard bracket ${locale.PanelQueueLabel} ${locale.PanelScoreboardLabel} ${locale.PanelBracketLabel}`,
+          node: (
+            <div className="w-full max-w-[30rem] space-y-3">
+              <p className="text-[11px] font-bold leading-relaxed text-slate-400">
+                {locale.PanelSecurityDescription}
+              </p>
+              {[
+                { kind: "queue", label: locale.PanelQueueLabel },
+                { kind: "scoreboard", label: locale.PanelScoreboardLabel },
+                { kind: "bracket", label: locale.PanelBracketLabel },
+              ].map((panel) => {
+                const status = panelSecurity.find((item) => item.kind === panel.kind);
+                const busy = panelSecurityBusy === panel.kind;
+                return (
+                  <div
+                    key={panel.kind}
+                    className={`rounded-xl border p-3 space-y-2 ${themeClasses.field}`}
+                  >
+                    <ToggleSwitch
+                      label={panel.label}
+                      icon={ShieldCheck}
+                      checked={Boolean(status?.enabled)}
+                      onChange={(value) => handlePanelSecurityToggle(panel.kind, value)}
+                      color="amber"
+                      themeClasses={themeClasses}
+                    />
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={`text-[9px] font-black uppercase italic tracking-[0.08em] ${status?.hasPassword ? "text-green-500" : "text-slate-500"}`}>
+                        {status?.hasPassword
+                          ? locale.PanelPasswordStatusSet
+                          : locale.PanelPasswordStatusMissing}
+                      </span>
+                      <SettingButton
+                        icon={KeyRound}
+                        label={locale.PanelPasswordRegenerate}
+                        onClick={() => handleRegeneratePanelPin(panel.kind)}
+                        busy={busy}
+                        disabled={busy}
+                        tone="amber"
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+              <p className="text-[9px] font-black uppercase italic tracking-[0.08em] text-amber-500/80">
+                {locale.PanelPasswordWarning}
+              </p>
+            </div>
+          ),
+        },
+      ],
+    },
+    {
       id: "logs",
       title: locale.LogsTitle,
       icon: ScrollText,
@@ -1377,11 +1492,17 @@ const SettingsPanel = ({
     : sections;
 
   const pairedSectionIds = ["appearance", "updates"];
+  const widgetSectionIds = ["customization", "security"];
   const pairedSections = visibleSections.filter((section) =>
     pairedSectionIds.includes(section.id),
   );
+  const widgetSections = visibleSections.filter((section) =>
+    widgetSectionIds.includes(section.id),
+  );
   const otherSections = visibleSections.filter(
-    (section) => !pairedSectionIds.includes(section.id),
+    (section) =>
+      !pairedSectionIds.includes(section.id) &&
+      !widgetSectionIds.includes(section.id),
   );
 
   const renderSection = (section) => {
@@ -1452,11 +1573,30 @@ const SettingsPanel = ({
                   {pairedSections.map(renderSection)}
                 </div>
               )}
+              {widgetSections.length > 0 && (
+                <div
+                  className={`grid gap-4 items-start ${
+                    widgetSections.length > 1
+                      ? "xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]"
+                      : "grid-cols-1"
+                  }`}
+                >
+                  {widgetSections.map(renderSection)}
+                </div>
+              )}
               {otherSections.map(renderSection)}
             </>
           )}
         </div>
       </div>
+
+      <PanelPasswordsModal
+        isOpen={panelPinReveal.open}
+        passwords={panelPinReveal.passwords}
+        locale={locale}
+        themeClasses={themeClasses}
+        onClose={() => setPanelPinReveal({ open: false, passwords: [] })}
+      />
 
       <AddPlankModal
         isOpen={plateImageModal.open}

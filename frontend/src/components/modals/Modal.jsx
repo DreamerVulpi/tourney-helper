@@ -14,6 +14,7 @@ export function Modal({
   layer = "100",
   width = "max-w-lg",
   showCloseButton = true,
+  closeOnOverlay = true,
   headerRight = null,
   position = "screen",
   overlay = true,
@@ -48,6 +49,7 @@ export function Modal({
       offset={offset}
       placement={placement}
       portal={portal}
+      closeOnOverlay={closeOnOverlay}
     >
       <div
         className={`

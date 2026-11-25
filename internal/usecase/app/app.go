@@ -55,6 +55,8 @@ type App struct {
 
 	ActiveProfile         string
 	SettingsCfg           config.SettingsApplicationCfg
+	PanelSecurityCfg      config.PanelSecurityCfg
+	PanelPasswordsPending map[string]string
 	WidgetsCfg            config.WidgetsCfg
 	NotificationSystemCfg *config.NotificationSystem
 	AuthorizationsCfg     config.AuthorizationsCfg

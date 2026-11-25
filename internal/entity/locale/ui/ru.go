@@ -473,6 +473,24 @@ var Ru = Ui{
 		FormatModeAll:                   "ВСЕ",
 		FormatModeFT:                    "FT",
 		FormatModeBO:                    "BO",
+		PanelSecurityTitle:              "Безопасность панелей настроек виджетов",
+		PanelSecurityDescription:        "Защита панелей настроек PIN-кодом.",
+		PanelQueueLabel:                 "Очередь",
+		PanelScoreboardLabel:            "Счёт",
+		PanelBracketLabel:               "Сетка",
+		PanelPasswordProtection:         "Защита паролем",
+		PanelPasswordRegenerate:         "Новый PIN",
+		PanelPasswordStatusSet:          "PIN задан",
+		PanelPasswordStatusMissing:      "PIN не задан",
+		PanelPasswordWarning:            "Новые PIN отключат запомненные устройства.",
+		PanelPasswordWarningOne:         "Новый PIN отключит запомненные устройства.",
+		PanelPasswordsTitle:             "PIN-коды панелей настроек виджетов",
+		PanelPasswordsTitleOne:          "PIN-код панели настроек виджетов",
+		PanelPasswordsDescription:       "Сохраните эти PIN-коды. Они показываются только один раз.",
+		PanelPasswordsDescriptionOne:    "Сохраните этот PIN-код. Он показывается только один раз.",
+		PanelPasswordDone:               "Готово",
+		PanelPasswordCopy:               "Копировать PIN",
+		PanelPasswordDisableHint:        "Защиту можно отключить в настройках приложения → Безопасность панелей настроек виджетов.",
 		UpdatesTitle:                    "Обновления",
 		CheckUpdatesOnStartUpLabel:      "Проверять обновления при запуске",
 		IgnoredVersionLabel:             "Игнорируемая версия",
@@ -619,6 +637,12 @@ var Ru = Ui{
 			"платформа не ответила вовремя или недоступна. " +
 			"Проверьте подключение к интернету и попробуйте снова.",
 		RetryLabel: "Повторить",
+		SettingsPanelLinkHint: HelpQA{
+			Question: "Панель настроек виджета сетки",
+			Answer: "Ссылка на панель настроек виджета сетки. " +
+				"Пароль можно получить или отключить в настройках приложения. " +
+				"Панель синхронизируется с приложением.",
+		},
 	},
 	WidgetScoreboardPanel: WidgetScoreboardPanel{
 		Start:        "Запустить",
@@ -763,6 +787,12 @@ var Ru = Ui{
 		LinkOfWidgetHint: HelpQA{
 			Question: "Ссылка на виджет",
 			Answer:   "Ссылка на виджет для встраивания в OBS или браузер.",
+		},
+		SettingsPanelLinkHint: HelpQA{
+			Question: "Панель настроек виджета счёта",
+			Answer: "Ссылка на панель настроек виджета счёта. " +
+				"Пароль можно получить или отключить в настройках приложения. " +
+				"Панель синхронизируется с приложением.",
 		},
 
 		WidgetNotRunning:       "Виджет не работает",

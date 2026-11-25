@@ -29,7 +29,8 @@ import {
   Layers,
   Move,
   Boxes,
-  Crop
+  Crop,
+  ShieldCog
 } from "lucide-react";
 import PanelTemplate from "../components/layout/PanelTemplate.jsx";
 import { getLaunchButtonStyle } from "../utils/themeClasses.jsx";
@@ -58,7 +59,8 @@ import { ToggleSwitch } from "../components/ui/ToggleSwitch.jsx";
 import ConfirmModal from "../components/modals/ConfirmModal.jsx";
 import PromptModal from "../components/modals/PromptModal.jsx";
 import { ValidationModal } from "../components/ValidationModal.jsx";
-import { DeleteIcon, DeleteLogo, DeletePlank, RenameIcon, RenameLogo, RenamePlank, SaveLogoImage, SavePlankImage } from "../../wailsjs/go/application/App.js";
+import { CopyButton } from "../components/ui/CopyButton.jsx";
+import { DeleteIcon, DeleteLogo, DeletePlank, RenameIcon, RenameLogo, RenamePlank, SaveLogoImage, SavePlankImage, OpenURL } from "../../wailsjs/go/application/App.js";
 import { EmptyState } from "../components/ui/EmptyState.jsx";
 import { getThemeClasses } from "../utils/themeClasses.jsx";
 import { useThemeClasses } from "../hooks/App/useThemeClasses";
@@ -923,6 +925,11 @@ const WidgetScoreboardPlate = ({
     const query = params.toString();
     return `${widgetServerBaseUrl}/s${query ? `?${query}` : ""}`;
   }, [widgetServerBaseUrl, canvasParam]);
+
+  const settingsPanelUrl = useMemo(
+    () => (widgetServerBaseUrl ? `${widgetServerBaseUrl}/p/s` : ""),
+    [widgetServerBaseUrl],
+  );
 
   const previewIframeUrl = useMemo(() => {
     const params = new URLSearchParams();
@@ -1833,16 +1840,68 @@ const WidgetScoreboardPlate = ({
                   className="absolute inset-0 z-[5] touch-none cursor-grab active:cursor-grabbing"
                 />
 
-                <div className="absolute bottom-4 left-3 z-10 w-72 translate-y-[8px]">
-                  <Field
-                    variant="copy"
-                    icon={Link2}
-                    iconHint={locale.LinkOfWidgetHint}
-                    value={scoreboardUrl}
-                    height="2rem"
-                    solid
-                    themeClasses={themeClasses}
-                  />
+                <div className="absolute bottom-4 left-3 right-[22rem] z-10 flex flex-row items-center gap-2 translate-y-[8px]">
+                  <div className="w-72 shrink-0">
+                    <Field
+                      variant="copy"
+                      icon={Link2}
+                      iconHint={locale.LinkOfWidgetHint}
+                      value={scoreboardUrl}
+                      height="2rem"
+                      solid
+                      themeClasses={themeClasses}
+                    />
+                  </div>
+
+                  {settingsPanelUrl && (
+                    <div className="w-auto min-w-0 max-w-[18rem] shrink">
+                      <div
+                        role="link"
+                        tabIndex={0}
+                        onClick={() => OpenURL(settingsPanelUrl)}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            OpenURL(settingsPanelUrl);
+                          }
+                        }}
+                        style={{ height: "2rem" }}
+                        className={`relative flex cursor-pointer items-center rounded-xl border px-3 font-mono text-xs font-bold transition-colors ${
+                          theme === "dark"
+                            ? "bg-amber-500/10 border-amber-500/30 text-amber-400 hover:bg-amber-500/15"
+                            : "bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100"
+                        }`}
+                      >
+                        <div className="flex w-full min-w-0 items-center gap-2">
+                          <span
+                            className="flex shrink-0 items-center"
+                            onClick={(event) => event.stopPropagation()}
+                          >
+                            <ShieldCog size={14} className="shrink-0" />
+                            <HelpHint
+                              hint={locale.SettingsPanelLinkHint}
+                              themeClasses={themeClasses}
+                              className="ml-1 translate-y-[1px]"
+                            />
+                          </span>
+
+                          <span className="min-w-0 flex-1 truncate text-center text-xs font-mono font-bold leading-none select-text">
+                            {settingsPanelUrl}
+                          </span>
+
+                          <span
+                            className="shrink-0"
+                            onClick={(event) => event.stopPropagation()}
+                          >
+                            <CopyButton
+                              text={settingsPanelUrl}
+                              themeClasses={themeClasses}
+                            />
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="absolute bottom-4 right-4 z-10 w-80 translate-y-[8px]">

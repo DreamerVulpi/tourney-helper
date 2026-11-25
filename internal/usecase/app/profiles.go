@@ -214,6 +214,9 @@ func (a *App) LoadProfile() error {
 	if a.WidgetServer != nil {
 		a.WidgetServer.SetLanguage(settingsCfg.Language)
 	}
+	if err := a.ensurePanelSecurity(); err != nil {
+		logger.Log(entityLogger.Warning, "panel security init failed: "+err.Error())
+	}
 
 	widgetsCfg, err := config.LoadWidgets(a.ActiveProfile)
 	if err != nil {

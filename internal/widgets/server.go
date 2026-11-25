@@ -34,10 +34,15 @@ type Server struct {
 	scoreboard      *handler.ScoreboardHandler
 	electronicQueue *handler.ElectronicQueueHandler
 
-	mu           sync.RWMutex
-	baseURL      string
-	language     string
-	widgetsStore *WidgetsConfigStore
+	mu            sync.RWMutex
+	baseURL       string
+	language      string
+	widgetsStore  *WidgetsConfigStore
+	panelSecurity config.PanelSecurityCfg
+
+	authMu       sync.Mutex
+	authAttempts map[string]*panelAuthAttempt
+	localIPs     map[string]struct{}
 }
 
 func NewServer() *Server {
@@ -62,6 +67,8 @@ func NewServer() *Server {
 		bracket:         handler.NewHandler(),
 		scoreboard:      handler.NewScoreboardHandler(),
 		electronicQueue: handler.NewElectronicQueueHandler(),
+		authAttempts:    map[string]*panelAuthAttempt{},
+		localIPs:        localInterfaceIPSet(),
 	}
 
 	server.registerRoutes()
@@ -126,6 +133,18 @@ func (s *Server) SetLanguage(language string) {
 	s.mu.Unlock()
 
 	s.electronicQueue.SetLanguage(language)
+}
+
+func (s *Server) SetPanelSecurityConfig(cfg config.PanelSecurityCfg) {
+	s.mu.Lock()
+	s.panelSecurity = cfg
+	s.mu.Unlock()
+}
+
+func (s *Server) panelSecurityConfig() config.PanelSecurityCfg {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.panelSecurity
 }
 
 func (s *Server) Language() string {

@@ -33,53 +33,60 @@ func (s *Server) widgetsConfigStore() *WidgetsConfigStore {
 }
 
 type panelLabels struct {
-	Back         string
-	Loading      string
-	Saved        string
-	SaveError    string
-	QueueTitle   string
-	ScoreTitle   string
-	BracketTitle string
-	Mode         string
-	Theme        string
-	Scale        string
-	Pause        string
-	Online       string
-	Offline      string
-	Duels        string
-	Lobby        string
-	Trial        string
-	TitleMatch   string
-	Participant1 string
-	Participant2 string
-	Tag          string
-	Name         string
-	Format       string
-	HideLogos    string
-	HideFlags    string
-	Transparent  string
-	HideRounds   string
-	BracketMode  string
-	All          string
-	Winners      string
-	Losers       string
-	AutoRefresh  string
-	Slot         string
-	Logo         string
-	Flag         string
-	ResetIcon    string
-	Gap          string
-	PlateWidth   string
-	ScaleTab     string
-	SearchFlags  string
-	SearchFormat string
-	Search       string
-	NoFlag       string
-	NoResults    string
-	Show         string
-	Hide         string
-	SwitchSides  string
-	ResetScore   string
+	Back             string
+	Loading          string
+	Saved            string
+	SaveError        string
+	QueueTitle       string
+	ScoreTitle       string
+	BracketTitle     string
+	Mode             string
+	Theme            string
+	Scale            string
+	Pause            string
+	Online           string
+	Offline          string
+	Duels            string
+	Lobby            string
+	Trial            string
+	TitleMatch       string
+	Participant1     string
+	Participant2     string
+	Tag              string
+	Name             string
+	Format           string
+	HideLogos        string
+	HideFlags        string
+	Transparent      string
+	HideRounds       string
+	BracketMode      string
+	All              string
+	Winners          string
+	Losers           string
+	AutoRefresh      string
+	Slot             string
+	Logo             string
+	Flag             string
+	ResetIcon        string
+	Gap              string
+	PlateWidth       string
+	ScaleTab         string
+	SearchFlags      string
+	SearchFormat     string
+	Search           string
+	NoFlag           string
+	NoResults        string
+	Show             string
+	Hide             string
+	SwitchSides      string
+	ResetScore       string
+	AuthTitle        string
+	AuthDescription  string
+	AuthSubmit       string
+	AuthError        string
+	AuthLocked       string
+	AuthRetryIn      string
+	AuthAttemptsLeft string
 }
 
 type panelPageData struct {
@@ -97,12 +104,20 @@ type panelSlotMeta struct {
 //go:embed panel.html
 var panelHTML string
 
+//go:embed panel_auth.html
+var panelAuthHTML string
+
 var panelTemplate = template.Must(template.New("panel").Parse(panelHTML))
+var panelAuthTemplate = template.Must(template.New("panel-auth").Parse(panelAuthHTML))
 
 func (s *Server) handlePanelPage(c *gin.Context) {
 	kind := strings.TrimSpace(c.Param("widget"))
 	if !s.panelWidgetAvailable(kind) {
 		c.String(http.StatusNotFound, "widget is not running")
+		return
+	}
+	if !s.panelAuthorized(c, kind) {
+		s.renderPanelAuthPage(c, kind)
 		return
 	}
 
@@ -119,6 +134,29 @@ func (s *Server) handlePanelPage(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	c.Header("Content-Type", "text/html; charset=utf-8")
 	if err := panelTemplate.Execute(c.Writer, panelPageData{
+		Lang:      lang,
+		Widget:    kind,
+		Labels:    labels,
+		PageTitle: title,
+	}); err != nil {
+		c.String(http.StatusInternalServerError, err.Error())
+	}
+}
+
+func (s *Server) renderPanelAuthPage(c *gin.Context, kind string) {
+	lang := s.landingLanguage(c)
+	labels := panelLabelsFor(lang)
+	title := labels.QueueTitle
+	if kind == "s" {
+		title = labels.ScoreTitle
+	}
+	if kind == "b" {
+		title = labels.BracketTitle
+	}
+
+	c.Header("Cache-Control", "no-store")
+	c.Header("Content-Type", "text/html; charset=utf-8")
+	if err := panelAuthTemplate.Execute(c.Writer, panelPageData{
 		Lang:      lang,
 		Widget:    kind,
 		Labels:    labels,
@@ -426,6 +464,9 @@ func panelLabelsFor(lang string) panelLabels {
 		Gap: "Отступ", PlateWidth: "Длина плашки", ScaleTab: "Масштаб",
 		SearchFlags: "Поиск флага", SearchFormat: "Поиск формата", Search: "Поиск...", NoFlag: "Без флага", NoResults: "Ничего не найдено",
 		Show: "Показать", Hide: "Скрыть", SwitchSides: "Сменить стороны", ResetScore: "Сбросить счет",
+		AuthTitle: "Введите PIN", AuthDescription: "Введите 4-значный PIN для доступа к настройкам.",
+		AuthSubmit: "Войти", AuthError: "Неверный PIN", AuthLocked: "Доступ заблокирован",
+		AuthRetryIn: "Повторите через", AuthAttemptsLeft: "Осталось попыток",
 	}
 	if lang == "en" {
 		labels = panelLabels{
@@ -441,6 +482,9 @@ func panelLabelsFor(lang string) panelLabels {
 			Gap: "Spacing", PlateWidth: "Plate width", ScaleTab: "Scale",
 			SearchFlags: "Search flag", SearchFormat: "Search format", Search: "Search...", NoFlag: "No flag", NoResults: "Nothing found",
 			Show: "Show", Hide: "Hide", SwitchSides: "Switch sides", ResetScore: "Reset score",
+			AuthTitle: "Enter PIN", AuthDescription: "Enter the 4-digit PIN to access settings.",
+			AuthSubmit: "Unlock", AuthError: "Incorrect PIN", AuthLocked: "Access locked",
+			AuthRetryIn: "Try again in", AuthAttemptsLeft: "Attempts left",
 		}
 	}
 	return labels

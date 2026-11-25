@@ -176,6 +176,8 @@ type WidgetBracketPanel struct {
 	ExternalErrorTitle       string
 	ExternalErrorDescription string
 	RetryLabel               string
+
+	SettingsPanelLinkHint HelpQA
 }
 
 type WidgetScoreboardPanel struct {
@@ -289,7 +291,8 @@ type WidgetScoreboardPanel struct {
 	ResetScoreTitle  string
 	ResetScoreHint   HelpQA
 
-	LinkOfWidgetHint HelpQA
+	LinkOfWidgetHint      HelpQA
+	SettingsPanelLinkHint HelpQA
 
 	WidgetNotRunning       string
 	ClickStartDescription  string
@@ -588,6 +591,25 @@ type SettingsPanel struct {
 	FormatModeAll               string
 	FormatModeFT                string
 	FormatModeBO                string
+
+	PanelSecurityTitle           string
+	PanelSecurityDescription     string
+	PanelQueueLabel              string
+	PanelScoreboardLabel         string
+	PanelBracketLabel            string
+	PanelPasswordProtection      string
+	PanelPasswordRegenerate      string
+	PanelPasswordStatusSet       string
+	PanelPasswordStatusMissing   string
+	PanelPasswordWarning         string
+	PanelPasswordWarningOne      string
+	PanelPasswordsTitle          string
+	PanelPasswordsTitleOne       string
+	PanelPasswordsDescription    string
+	PanelPasswordsDescriptionOne string
+	PanelPasswordDone            string
+	PanelPasswordCopy            string
+	PanelPasswordDisableHint     string
 
 	UpdatesTitle               string
 	CheckUpdatesOnStartUpLabel string

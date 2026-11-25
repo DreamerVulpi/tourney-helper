@@ -148,9 +148,9 @@ function FieldBase({
             ${solid ? themeClasses.solidField : themeClasses.field}
           `}
         >
-          <div className="relative flex items-center w-full">
+          <div className="flex w-full min-w-0 items-center gap-2">
             {Icon && (
-              <span className="absolute left-0 top-1/2 flex -translate-y-1/2 items-center shrink-0">
+              <span className="flex shrink-0 items-center">
                 <Icon
                   size={iconSize}
                   className="text-blue-600 shrink-0"
@@ -160,16 +160,17 @@ function FieldBase({
               </span>
             )}
 
-            <span className="w-full min-w-0 truncate px-10 text-center text-xs font-mono font-bold leading-none text-blue-600 select-text">
+            <span className="min-w-0 flex-1 truncate text-center text-xs font-mono font-bold leading-none text-blue-600 select-text">
               {value}
             </span>
-          </div>
 
-          <CopyButton
-            text={value}
-            className="absolute right-2 top-1/2 -translate-y-1/2"
-            themeClasses={themeClasses}
-          />
+            <span className="shrink-0">
+              <CopyButton
+                text={value}
+                themeClasses={themeClasses}
+              />
+            </span>
+          </div>
         </div>
       ) : variant === "button" ? (
         <button
