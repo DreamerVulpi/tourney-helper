@@ -20,6 +20,7 @@ import {
   RotateCcw,
   Search,
   Settings2,
+  ShieldCog,
   Square,
   Trash2,
   Trophy,
@@ -33,6 +34,8 @@ import {
 import PanelTemplate from "../components/layout/PanelTemplate.jsx";
 import { ActionButton } from "../components/ui/ActionButton.jsx";
 import { Field } from "../components/ui/Field.jsx";
+import { CopyButton } from "../components/ui/CopyButton.jsx";
+import { HelpHint } from "../components/ui/HelpHint.jsx";
 import { HotkeyHint } from "../components/ui/HotkeyHint.jsx";
 import { TableBody } from "../components/ui/TableBody.jsx";
 import { TableHeader } from "../components/ui/TableHeader.jsx";
@@ -68,6 +71,7 @@ import {
   GetElectronicQueueLobbyData,
   GetElectronicQueueTrialDefinitions,
   OpenElectronicQueueResultsFolder,
+  OpenURL,
   ReorderElectronicQueueEntries,
   ReorderElectronicQueueLobbyPlayers,
   ResetElectronicQueueLobbyMatch,
@@ -516,6 +520,56 @@ const LobbyBoutEditor = ({
   );
 };
 
+const SettingsPanelLinkField = ({ url, label, locale, theme, themeClasses }) => {
+  if (!url) return null;
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <span className={`px-1 text-xs font-black uppercase italic ${themeClasses.label}`}>
+        {label}
+      </span>
+      <div
+        role="link"
+        tabIndex={0}
+        onClick={() => OpenURL(url)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            OpenURL(url);
+          }
+        }}
+        style={{ height: "2rem" }}
+        className={`relative flex cursor-pointer items-center rounded-xl border px-3 font-mono text-xs font-bold transition-colors ${
+          theme === "dark"
+            ? "bg-amber-500/10 border-amber-500/30 text-amber-400 hover:bg-amber-500/15"
+            : "bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100"
+        }`}
+      >
+        <div className="flex w-full min-w-0 items-center gap-2">
+          <span
+            className="flex shrink-0 items-center"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <ShieldCog size={14} className="shrink-0" />
+            <HelpHint
+              hint={locale.SettingsPanelLinkHint}
+              themeClasses={themeClasses}
+            />
+          </span>
+          <span className="min-w-0 flex-1 select-text truncate text-center font-mono text-xs font-bold leading-none">
+            {url}
+          </span>
+          <span
+            className="shrink-0"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <CopyButton text={url} themeClasses={themeClasses} />
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const WidgetElectronicQueue = ({
   locale,
   updateConfig,
@@ -609,6 +663,7 @@ const WidgetElectronicQueue = ({
   const [errorOpen, setErrorOpen] = useState(false);
 
   const [paused, setPaused] = useState(false);
+  const pauseWriteRef = useRef(false);
   const [trialRanked, setTrialRanked] = useState(false);
   const [trialSummarizing, setTrialSummarizing] = useState(false);
   const [resultsExport, setResultsExport] = useState({ open: false, path: "" });
@@ -629,7 +684,7 @@ const WidgetElectronicQueue = ({
     definition: null,
   });
   const [trialDefinitionSaving, setTrialDefinitionSaving] = useState(false);
-  const [trialLinkIndex, setTrialLinkIndex] = useState(0);
+  const [linkIndex, setLinkIndex] = useState(0);
   const lobbyCurrentRef = useRef(emptyLobbyCurrent);
 
   const themeOptions = useGetListElectronicQueueThemes();
@@ -2775,12 +2830,79 @@ const WidgetElectronicQueue = ({
     () => (mode === "trial" ? buildWidgetUrl("trial-definitions") : ""),
     [buildWidgetUrl, mode],
   );
+  const settingsPanelUrl = useMemo(
+    () => (widgetBaseUrl ? `${widgetBaseUrl}/p/q` : ""),
+    [widgetBaseUrl],
+  );
+  const linkEntries = useMemo(() => {
+    const entries = [];
+    if (mode === "trial") {
+      if (trialParticipantsUrl) {
+        entries.push({
+          id: "trial-participants",
+          label: locale.TrialParticipantsTitle,
+          value: trialParticipantsUrl,
+          panel: false,
+        });
+      }
+      if (trialDefinitionsUrl) {
+        entries.push({
+          id: "trial-definitions",
+          label: locale.TrialDefinitionsTitle,
+          value: trialDefinitionsUrl,
+          panel: false,
+        });
+      }
+    } else if (embedUrl) {
+      entries.push({
+        id: "widget",
+        label: locale.LinkOfWidgetHint?.Question || "Widget link",
+        value: embedUrl,
+        panel: false,
+      });
+    }
+    if (settingsPanelUrl) {
+      entries.push({
+        id: "settings-panel",
+        label: locale.SettingsPanelLinkHint?.Question || "Settings panel",
+        value: settingsPanelUrl,
+        panel: true,
+      });
+    }
+    return entries;
+  }, [
+    mode,
+    embedUrl,
+    trialParticipantsUrl,
+    trialDefinitionsUrl,
+    settingsPanelUrl,
+    locale,
+  ]);
+  const activeLink = linkEntries.length
+    ? linkEntries[linkIndex % linkEntries.length]
+    : null;
+  const stepLink = useCallback(
+    (delta) => {
+      if (linkEntries.length < 2) return;
+      setLinkIndex(
+        (prev) => (prev + delta + linkEntries.length) % linkEntries.length,
+      );
+    },
+    [linkEntries.length],
+  );
+
+  useEffect(() => {
+    setLinkIndex(0);
+  }, [mode]);
+
+  useEffect(() => {
+    setLinkIndex((prev) => (prev >= linkEntries.length ? 0 : prev));
+  }, [linkEntries.length]);
 
   const widgetState = useMemo(
     () => ({
       theme: themeElectronicQueue,
       mode,
-      paused,
       scale: tableScale,
       onlineScale,
       offlineScale,
@@ -2800,7 +2922,6 @@ const WidgetElectronicQueue = ({
     [
       themeElectronicQueue,
       mode,
-      paused,
       tableScale,
       onlineScale,
       offlineScale,
@@ -2835,6 +2956,53 @@ const WidgetElectronicQueue = ({
     return () => clearTimeout(syncTimer);
   }, [isWidgetElectronicQueueRunning, widgetBaseUrl, widgetState]);
 
+  const togglePause = useCallback(async () => {
+    if (!isWidgetElectronicQueueRunning || !widgetBaseUrl || pauseWriteRef.current) {
+      return;
+    }
+    const next = !paused;
+    pauseWriteRef.current = true;
+    setPaused(next);
+    try {
+      const res = await fetch(`${widgetBaseUrl}/widgets/electronic-queue/pause`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paused: next }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    } catch (err) {
+      console.warn("[electronic-queue] pause sync failed:", err);
+    } finally {
+      pauseWriteRef.current = false;
+    }
+  }, [isWidgetElectronicQueueRunning, widgetBaseUrl, paused]);
+
+  useEffect(() => {
+    if (!isWidgetElectronicQueueRunning || !widgetBaseUrl) return;
+    let cancelled = false;
+    const syncPaused = async () => {
+      if (pauseWriteRef.current) return;
+      try {
+        const res = await fetch(`${widgetBaseUrl}/widgets/electronic-queue/state`, {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!cancelled && !pauseWriteRef.current) {
+          setPaused(Boolean(data.paused));
+        }
+      } catch (err) {
+        console.warn("[electronic-queue] pause state poll failed:", err);
+      }
+    };
+    syncPaused();
+    const id = setInterval(syncPaused, 1000);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [isWidgetElectronicQueueRunning, widgetBaseUrl]);
+
   const isStartDisabled = isProcessing || isWidgetElectronicQueueRunning;
   const isStopDisabled = isProcessing;
   const getButtonStyle = getLaunchButtonStyle(
@@ -2863,7 +3031,7 @@ const WidgetElectronicQueue = ({
 
   useHotkeyAction("pagePause", () => {
     if (!isWidgetElectronicQueueRunning) return;
-    setPaused((prev) => !prev);
+    togglePause();
   }, isHotkeyPageActive);
 
   useHotkeyAction("nextMode", () => {
@@ -3487,62 +3655,47 @@ const WidgetElectronicQueue = ({
                   : locale.TrialSummarize}
               </button>
             )}
-            {isWidgetElectronicQueueRunning && mode === "trial" ? (
+            {isWidgetElectronicQueueRunning && activeLink && (
               <div className="flex w-96 min-w-0 shrink-0 items-end gap-1">
                 <button
                   type="button"
-                  onClick={() =>
-                    setTrialLinkIndex((prev) => (prev + 1) % 2)
-                  }
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors ${themeClasses.field}`}
+                  onClick={() => stepLink(-1)}
+                  disabled={linkEntries.length < 2}
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors disabled:opacity-20 ${themeClasses.field}`}
                 >
                   <ChevronLeft size={16} />
                 </button>
                 <div className="min-w-0 flex-1">
-                  <Field
-                    solid
-                    variant="copy"
-                    icon={Link2}
-                    label={
-                      trialLinkIndex === 0
-                        ? locale.TrialParticipantsTitle
-                        : locale.TrialDefinitionsTitle
-                    }
-                    iconHint={locale.LinkOfWidgetHint}
-                    value={
-                      trialLinkIndex === 0
-                        ? trialParticipantsUrl
-                        : trialDefinitionsUrl
-                    }
-                    height="2rem"
-                    themeClasses={themeClasses}
-                  />
+                  {activeLink.panel ? (
+                    <SettingsPanelLinkField
+                      url={activeLink.value}
+                      label={activeLink.label}
+                      locale={locale}
+                      theme={theme}
+                      themeClasses={themeClasses}
+                    />
+                  ) : (
+                    <Field
+                      solid
+                      variant="copy"
+                      icon={Link2}
+                      label={activeLink.label}
+                      iconHint={locale.LinkOfWidgetHint}
+                      value={activeLink.value}
+                      height="2rem"
+                      themeClasses={themeClasses}
+                    />
+                  )}
                 </div>
                 <button
                   type="button"
-                  onClick={() =>
-                    setTrialLinkIndex((prev) => (prev + 1) % 2)
-                  }
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors ${themeClasses.field}`}
+                  onClick={() => stepLink(1)}
+                  disabled={linkEntries.length < 2}
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors disabled:opacity-20 ${themeClasses.field}`}
                 >
                   <ChevronRight size={16} />
                 </button>
               </div>
-            ) : (
-              isWidgetElectronicQueueRunning &&
-              embedUrl && (
-                <div className="w-80 min-w-0 shrink-0">
-                  <Field
-                    solid
-                    variant="copy"
-                    icon={Link2}
-                    iconHint={locale.LinkOfWidgetHint}
-                    value={embedUrl}
-                    height="2rem"
-                    themeClasses={themeClasses}
-                  />
-                </div>
-              )
             )}
           </div>
 
@@ -3560,7 +3713,7 @@ const WidgetElectronicQueue = ({
                     : "bg-amber-600 hover:bg-amber-500"
                 }
                   iconClassName="fill-white"
-                onClick={() => setPaused((prev) => !prev)}
+                onClick={togglePause}
               />
             )}
 

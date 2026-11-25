@@ -89,6 +89,7 @@ var localWritePaths = map[string]struct{}{
 	"/widgets/scoreboard/state":       {},
 	"/widgets/bracket/flags":          {},
 	"/widgets/electronic-queue/state": {},
+	"/widgets/electronic-queue/pause": {},
 }
 
 func (s *Server) localWriteOnly(c *gin.Context) {

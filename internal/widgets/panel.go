@@ -33,60 +33,64 @@ func (s *Server) widgetsConfigStore() *WidgetsConfigStore {
 }
 
 type panelLabels struct {
-	Back             string
-	Loading          string
-	Saved            string
-	SaveError        string
-	QueueTitle       string
-	ScoreTitle       string
-	BracketTitle     string
-	Mode             string
-	Theme            string
-	Scale            string
-	Pause            string
-	Online           string
-	Offline          string
-	Duels            string
-	Lobby            string
-	Trial            string
-	TitleMatch       string
-	Participant1     string
-	Participant2     string
-	Tag              string
-	Name             string
-	Format           string
-	HideLogos        string
-	HideFlags        string
-	Transparent      string
-	HideRounds       string
-	BracketMode      string
-	All              string
-	Winners          string
-	Losers           string
-	AutoRefresh      string
-	Slot             string
-	Logo             string
-	Flag             string
-	ResetIcon        string
-	Gap              string
-	PlateWidth       string
-	ScaleTab         string
-	SearchFlags      string
-	SearchFormat     string
-	Search           string
-	NoFlag           string
-	NoResults        string
-	Show             string
-	Hide             string
-	SwitchSides      string
-	ResetScore       string
-	AuthTitle        string
-	AuthDescription  string
-	AuthSubmit       string
-	AuthError        string
-	AuthLocked       string
-	AuthRetryIn      string
-	AuthAttemptsLeft string
+	Back               string
+	Loading            string
+	Saved              string
+	SaveError          string
+	QueueTitle         string
+	ScoreTitle         string
+	BracketTitle       string
+	Mode               string
+	Theme              string
+	Scale              string
+	Pause              string
+	Resume             string
+	MuteSound          string
+	UnmuteSound        string
+	SoundNotifications string
+	Online             string
+	Offline            string
+	Duels              string
+	Lobby              string
+	Trial              string
+	TitleMatch         string
+	Participant1       string
+	Participant2       string
+	Tag                string
+	Name               string
+	Format             string
+	HideLogos          string
+	HideFlags          string
+	Transparent        string
+	HideRounds         string
+	BracketMode        string
+	All                string
+	Winners            string
+	Losers             string
+	AutoRefresh        string
+	Slot               string
+	Logo               string
+	Flag               string
+	ResetIcon          string
+	Gap                string
+	PlateWidth         string
+	ScaleTab           string
+	SearchFlags        string
+	SearchFormat       string
+	Search             string
+	NoFlag             string
+	NoResults          string
+	Show               string
+	Hide               string
+	SwitchSides        string
+	ResetScore         string
+	AuthTitle          string
+	AuthDescription    string
+	AuthSubmit         string
+	AuthError          string
+	AuthLocked         string
+	AuthRetryIn        string
+	AuthAttemptsLeft   string
 }
 
 type panelPageData struct {
@@ -453,8 +457,8 @@ func panelFormatOptions(mode string) []panelFormatOption {
 func panelLabelsFor(lang string) panelLabels {
 	labels := panelLabels{
 		Back: "← Хаб", Loading: "Загрузка...", Saved: "Сохранено", SaveError: "Ошибка сохранения",
-		QueueTitle: "Очередь", ScoreTitle: "Настройки счета", BracketTitle: "Настройки сетки",
-		Mode: "Режим", Theme: "Тема", Scale: "Масштаб", Pause: "Пауза",
+		QueueTitle: "Настройки очереди", ScoreTitle: "Настройки счета", BracketTitle: "Настройки сетки",
+		Mode: "Режим", Theme: "Тема", Scale: "Масштаб", Pause: "Пауза", Resume: "Продолжить", MuteSound: "Отключить звук", UnmuteSound: "Включить звук", SoundNotifications: "Звук уведомления",
 		Online: "Онлайн", Offline: "Оффлайн", Duels: "Дуэли", Lobby: "Лобби", Trial: "Испытание",
 		TitleMatch: "Название матча", Participant1: "Участник 1", Participant2: "Участник 2",
 		Tag: "Тег", Name: "Имя", Format: "Формат", HideLogos: "Скрыть логотипы", HideFlags: "Скрыть флаги",
@@ -471,8 +475,8 @@ func panelLabelsFor(lang string) panelLabels {
 	if lang == "en" {
 		labels = panelLabels{
 			Back: "← Hub", Loading: "Loading...", Saved: "Saved", SaveError: "Save error",
-			QueueTitle: "Queue", ScoreTitle: "Scoreboard settings", BracketTitle: "Bracket settings",
-			Mode: "Mode", Theme: "Theme", Scale: "Scale", Pause: "Pause",
+			QueueTitle: "Queue settings", ScoreTitle: "Scoreboard settings", BracketTitle: "Bracket settings",
+			Mode: "Mode", Theme: "Theme", Scale: "Scale", Pause: "Pause", Resume: "Resume", MuteSound: "Mute sound", UnmuteSound: "Unmute sound", SoundNotifications: "Sound notifications",
 			Online: "Online", Offline: "Offline", Duels: "Duels", Lobby: "Lobby", Trial: "Trial",
 			TitleMatch: "Match title", Participant1: "Participant 1", Participant2: "Participant 2",
 			Tag: "Tag", Name: "Name", Format: "Format", HideLogos: "Hide logos", HideFlags: "Hide flags",

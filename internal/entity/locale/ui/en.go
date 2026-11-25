@@ -719,6 +719,10 @@ Switch between slots to change the appearance and data without reconfiguring eve
 			Question: "Link of widget",
 			Answer:   "Widget link for embedding into OBS or a browser.",
 		},
+		SettingsPanelLinkHint: HelpQA{
+			Question: "Queue widget settings panel",
+			Answer:   "Queue widget settings panel link. The PIN can be viewed or disabled in app settings. The panel is synchronized with the app.",
+		},
 		TableScaleLabel: "Table scale",
 		ScaleShortLabel: "Scale",
 		ScaleHint: HelpQA{

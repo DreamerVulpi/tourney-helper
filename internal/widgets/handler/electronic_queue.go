@@ -184,6 +184,7 @@ func (h *ElectronicQueueHandler) RegisterRoutes(r *gin.RouterGroup) {
 	r.POST("/electronic-queue/reorder", h.ReorderElectronicQueueEntries)
 	r.GET("/electronic-queue/state", h.GetElectronicQueueState)
 	r.POST("/electronic-queue/state", h.SetElectronicQueueState)
+	r.POST("/electronic-queue/pause", h.SetPausedState)
 	r.POST("/electronic-queue/alert", h.TriggerAlert)
 	r.GET("/electronic-queue/themes", h.ListThemes)
 	r.GET("/electronic-queue/theme/:name", h.GetTheme)
@@ -321,10 +322,23 @@ func (h *ElectronicQueueHandler) SetElectronicQueueState(c *gin.Context) {
 	h.stateMu.Lock()
 	state.AlertID = h.state.AlertID
 	state.AlertSeq = h.state.AlertSeq
+	state.Paused = h.state.Paused
 	h.state = state
 	h.stateMu.Unlock()
 
 	c.JSON(http.StatusOK, state)
+}
+
+func (h *ElectronicQueueHandler) SetPausedState(c *gin.Context) {
+	var request struct {
+		Paused bool `json:"paused"`
+	}
+	if err := c.ShouldBindJSON(&request); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	h.SetPaused(request.Paused)
+	c.JSON(http.StatusOK, gin.H{"paused": request.Paused})
 }
 
 func (h *ElectronicQueueHandler) TriggerAlert(c *gin.Context) {

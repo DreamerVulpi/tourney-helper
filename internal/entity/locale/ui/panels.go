@@ -405,6 +405,7 @@ type WidgetElectronicQueuePanel struct {
 	ListOfThemes                    string
 	ThemeHint                       HelpQA
 	LinkOfWidgetHint                HelpQA
+	SettingsPanelLinkHint           HelpQA
 	TableScaleLabel                 string
 	ScaleShortLabel                 string
 	ScaleHint                       HelpQA

@@ -688,6 +688,55 @@
     .toggle-switch input:focus-visible + .toggle-track {
       box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.45);
     }
+    .queue-settings-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      width: 100%;
+      min-width: 0;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .queue-theme-field {
+      flex: 0 1 180px;
+      min-width: 130px;
+    }
+    .queue-scale-field {
+      flex: 1 1 auto;
+      min-width: 200px;
+    }
+    .queue-actions {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .queue-action {
+      width: 42px;
+      height: 42px;
+    }
+    .queue-action svg {
+      width: 18px;
+      height: 18px;
+    }
+    .queue-action .filled {
+      fill: currentColor;
+      stroke: currentColor;
+    }
+    .sound-btn[data-muted="false"] .icon-volume-on { display: none; }
+    .sound-btn[data-muted="true"] .icon-volume-x { display: none; }
+    .pause-btn[data-paused="false"] .icon-play { display: none; }
+    .pause-btn[data-paused="true"] .icon-pause { display: none; }
+    .pause-btn[data-paused="false"] {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: rgba(245, 158, 11, 0.4);
+      color: #fff;
+    }
+    .pause-btn[data-paused="true"] {
+      background: rgba(34, 197, 94, 0.24);
+      border-color: rgba(34, 197, 94, 0.45);
+      color: #fff;
+    }
     @media (max-width: 960px) {
       .score-layout {
         gap: 8px;
@@ -730,6 +779,22 @@
       }
     }
     @media (max-width: 760px) {
+      .queue-settings-row {
+        flex-wrap: wrap;
+        overflow-x: visible;
+      }
+      .queue-theme-field {
+        flex: 1 1 40%;
+        min-width: 0;
+      }
+      .queue-scale-field {
+        flex: 1 1 55%;
+        min-width: 0;
+      }
+      .queue-actions {
+        flex: 1 1 100%;
+        justify-content: flex-end;
+      }
       .topbar { flex-wrap: wrap; }
       .topbar-actions { margin-left: auto; }
       .brand-name { font-size: 17px; }
@@ -775,29 +840,30 @@
   <main>
     <div class="grid">
       {{if eq .Widget "q"}}
-      <section class="card">
-        <div class="field">
-          <label for="eq-mode">{{.Labels.Mode}}</label>
-          <select id="eq-mode">
-            <option value="online">{{.Labels.Online}}</option>
-            <option value="offline">{{.Labels.Offline}}</option>
-            <option value="lobby">{{.Labels.Duels}}</option>
-            <option value="matchmaking">{{.Labels.Lobby}}</option>
-            <option value="trial">{{.Labels.Trial}}</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="theme-select">{{.Labels.Theme}}</label>
-          <select id="theme-select"></select>
-        </div>
-        <div class="field">
-          <label for="scale">{{.Labels.Scale}}</label>
-          <div class="range-row">
-            <input id="scale" type="range" min="50" max="250" step="5">
-            <span id="scale-value" class="range-value">150%</span>
+      <section class="card wide">
+        <div class="queue-settings-row">
+          <div class="field queue-theme-field">
+            <label for="theme-select">{{.Labels.Theme}}</label>
+            <select id="theme-select"></select>
+          </div>
+          <div class="field queue-scale-field">
+            <label for="scale">{{.Labels.Scale}}</label>
+            <div class="range-row">
+              <input id="scale" type="range" min="50" max="250" step="5">
+              <span id="scale-value" class="range-value">150%</span>
+            </div>
+          </div>
+          <div class="queue-actions">
+            <button type="button" class="icon-btn queue-action sound-btn" id="eq-sound" data-muted="false" title="{{.Labels.MuteSound}}" aria-label="{{.Labels.MuteSound}}">
+              <svg class="icon-volume-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H4a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h2l5 4V5Z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>
+              <svg class="icon-volume-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H4a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h2l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            </button>
+            <button type="button" class="icon-btn queue-action pause-btn" id="eq-paused" data-paused="false" title="{{.Labels.Pause}}" aria-label="{{.Labels.Pause}}">
+              <svg class="icon-pause filled" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+              <svg class="icon-play filled" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+            </button>
           </div>
         </div>
-        <label class="check"><input id="eq-paused" type="checkbox"> {{.Labels.Pause}}</label>
       </section>
       {{end}}
 
@@ -1126,11 +1192,18 @@
             : null;
           const selected = matched || current;
           if (selected && !list.includes(selected)) list.unshift(selected);
+          list.sort((a, b) => {
+            const aDefault = String(a).toLowerCase() === 'default';
+            const bDefault = String(b).toLowerCase() === 'default';
+            if (aDefault && !bDefault) return -1;
+            if (!aDefault && bDefault) return 1;
+            return formatThemeLabel(a).localeCompare(formatThemeLabel(b));
+          });
           select.innerHTML = '';
           list.forEach((theme) => {
             const option = document.createElement('option');
             option.value = theme;
-            option.textContent = theme;
+            option.textContent = formatThemeLabel(theme);
             select.appendChild(option);
           });
           if (selected) select.value = selected;
@@ -1152,13 +1225,24 @@
         const el = document.activeElement;
         return el && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA');
       };
+      const formatThemeLabel = (name) => String(name || '')
+        .split(/[-_]/)
+        .map((part) => part ? part.charAt(0).toUpperCase() + part.slice(1) : part)
+        .join(' ');
       const setSelectValue = (select, value) => {
         const raw = String(value ?? '').trim();
         if (!select || !raw) return;
+        if (select.id === 'theme-select') {
+          const matched = Array.from(select.options).find((option) => option.value.toLowerCase() === raw.toLowerCase());
+          if (matched) {
+            if (select.value !== matched.value) select.value = matched.value;
+            return;
+          }
+        }
         if (!Array.from(select.options).some((option) => option.value === raw)) {
           const option = document.createElement('option');
           option.value = raw;
-          option.textContent = raw;
+          option.textContent = select.id === 'theme-select' ? formatThemeLabel(raw) : raw;
           select.appendChild(option);
         }
         if (select.value !== raw) select.value = raw;
@@ -1171,22 +1255,41 @@
       const setSelectAny = (select, value) => {
         if (!select || document.activeElement === select) return;
         const raw = String(value ?? '');
+        if (select.id === 'theme-select') {
+          const matched = Array.from(select.options).find((option) => option.value.toLowerCase() === raw.toLowerCase());
+          if (matched) {
+            select.value = matched.value;
+            return;
+          }
+        }
         if (raw && !Array.from(select.options).some((option) => option.value === raw)) {
           const option = document.createElement('option');
           option.value = raw;
-          option.textContent = raw;
+          option.textContent = select.id === 'theme-select' ? formatThemeLabel(raw) : raw;
           select.appendChild(option);
         }
         select.value = raw;
       };
       if (WIDGET === 'q') {
         let state = null;
-        const modeEl = document.getElementById('eq-mode');
         const themeEl = document.getElementById('theme-select');
         const scaleEl = document.getElementById('scale');
         const scaleValue = document.getElementById('scale-value');
         const pausedEl = document.getElementById('eq-paused');
+        const soundEl = document.getElementById('eq-sound');
         const scaleKey = (mode) => mode === 'offline' ? 'offlineScale' : (mode === 'lobby' || mode === 'matchmaking') ? 'lobbyScale' : 'onlineScale';
+        const renderSound = (muted) => {
+          soundEl.dataset.muted = muted ? 'true' : 'false';
+          const label = muted ? '{{.Labels.UnmuteSound}}' : '{{.Labels.MuteSound}}';
+          soundEl.title = label;
+          soundEl.setAttribute('aria-label', label);
+        };
+        const renderPaused = (paused) => {
+          pausedEl.dataset.paused = paused ? 'true' : 'false';
+          const label = paused ? '{{.Labels.Resume}}' : '{{.Labels.Pause}}';
+          pausedEl.title = label;
+          pausedEl.setAttribute('aria-label', label);
+        };
         const syncScale = () => {
           const value = Number(state[scaleKey(state.mode)] ?? state.scale ?? 150);
           scaleEl.value = String(value);
@@ -1199,11 +1302,11 @@
           try {
             state = {
               ...state,
-              mode: modeEl.value,
               theme: themeEl.value,
-              paused: pausedEl.checked,
+              paused: pausedEl.dataset.paused === 'true',
+              muted: soundEl.dataset.muted === 'true',
               scale: Number(scaleEl.value),
-              [scaleKey(modeEl.value)]: Number(scaleEl.value),
+              [scaleKey(state.mode)]: Number(scaleEl.value),
             };
             await postJSON('/p/q/state', state);
             setStatus('{{.Labels.Saved}}');
@@ -1219,18 +1322,24 @@
           try {
             const next = await getJSON('/widgets/electronic-queue/state');
             state = next;
+            renderPaused(Boolean(next.paused));
+            renderSound(Boolean(next.muted));
             if (isEditing()) return;
-            setSelectValue(modeEl, next.mode || 'online');
-            pausedEl.checked = Boolean(next.paused);
             syncScale();
             setSelectValue(themeEl, next.theme || 'default');
           } catch (err) {
             console.warn('[panel] queue refresh failed:', err);
           }
         };
-        modeEl.addEventListener('change', () => { syncScale(); save(); });
         themeEl.addEventListener('change', save);
-        pausedEl.addEventListener('change', save);
+        soundEl.addEventListener('click', () => {
+          renderSound(soundEl.dataset.muted !== 'true');
+          save();
+        });
+        pausedEl.addEventListener('click', () => {
+          renderPaused(pausedEl.dataset.paused !== 'true');
+          save();
+        });
         scaleEl.addEventListener('input', () => {
           scaleValue.textContent = scaleEl.value + '%';
           scheduleSave(save);
@@ -1238,8 +1347,8 @@
         (async () => {
           try {
             state = await getJSON('/widgets/electronic-queue/state');
-            modeEl.value = state.mode || 'online';
-            pausedEl.checked = Boolean(state.paused);
+            renderPaused(Boolean(state.paused));
+            renderSound(Boolean(state.muted));
             syncScale();
             await loadThemes('/widgets/electronic-queue/themes', themeEl, state.theme || 'default');
             setStatus('');
