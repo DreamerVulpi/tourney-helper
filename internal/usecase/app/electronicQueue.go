@@ -140,16 +140,24 @@ func (a *App) AddElectronicQueueLobbyPlayer(player entityWidgets.ElectronicQueue
 	return created, nil
 }
 
-func (a *App) UpdateElectronicQueueLobbyPlayer(player entityWidgets.ElectronicQueueLobbyPlayer) error {
+func (a *App) UpdateElectronicQueueLobbyPlayer(update entityWidgets.ElectronicQueueLobbyPlayerUpdate) error {
 	if a.Db == nil {
 		return fmt.Errorf("database is not initialized")
 	}
 
-	if err := a.Db.UpdateElectronicQueueLobbyPlayer(a.ctx, player); err != nil {
+	if err := a.Db.UpdateElectronicQueueLobbyPlayer(a.ctx, update); err != nil {
 		logger.Log(entityLogger.Error, err.Error())
 		return err
 	}
-	logger.Log(entityLogger.Success, fmt.Sprintf("Electronic queue lobby player (ID: %v) was updated", player.ID))
+	if update.AwardWinStreakBonus {
+		logger.Log(entityLogger.Success, fmt.Sprintf("Electronic queue lobby player (ID: %v) received win streak bonus %v and was moved to the end", update.Player.ID, update.WinStreakBonus))
+	}
+	if update.BonusRounds > 0 {
+		logger.Log(entityLogger.Success, fmt.Sprintf("Electronic queue lobby player (ID: %v) received %v bonus rounds", update.Player.ID, update.BonusRounds))
+	}
+	if !update.AwardWinStreakBonus && update.BonusRounds <= 0 {
+		logger.Log(entityLogger.Success, fmt.Sprintf("Electronic queue lobby player (ID: %v) was updated", update.Player.ID))
+	}
 	return nil
 }
 

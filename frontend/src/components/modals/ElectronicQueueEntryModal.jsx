@@ -4,6 +4,7 @@ import { Check, Clock, FileText, Key, Minus, Monitor, Plus, Save, User, UserSear
 import { Modal } from "./Modal.jsx";
 import ElectronicQueueParticipantPickerModal from "./ElectronicQueueParticipantPickerModal.jsx";
 import { Field } from "../ui/Field.jsx";
+import { CompactStepper } from "../ui/CompactStepper.jsx";
 import { HelpHint } from "../ui/HelpHint.jsx";
 import { FORMAT_OPTIONS } from "../../utils/formatMatches.js";
 
@@ -82,6 +83,8 @@ const emptyEntry = {
   teamTag2: "",
   participantName2: "",
   status: "waiting",
+  awardWinStreakBonus: false,
+  bonusRounds: 0,
   result1: "0",
   result2: "0",
   broadcast: false,
@@ -194,6 +197,8 @@ const ElectronicQueueEntryModal = ({
       teamTag2: entry?.teamTag2 ?? "",
       participantName2: entry?.participantName2 ?? "",
       status: normalizeStatus(entry?.status),
+      awardWinStreakBonus: Boolean(entry?.awardWinStreakBonus),
+      bonusRounds: 0,
       result1: String(entry?.result1 ?? "").trim() || "0",
       result2: String(entry?.result2 ?? "").trim() || "0",
       broadcast: Boolean(entry?.broadcast),
@@ -475,6 +480,61 @@ const ElectronicQueueEntryModal = ({
                   themeClasses={themeClasses}
                   onClick={() => fileInputRef.current?.click()}
                 />
+              </>
+            )}
+
+            {isEdit && (
+              <>
+                <div className="flex items-center justify-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={Boolean(form.awardWinStreakBonus)}
+                    onClick={() =>
+                      update({
+                        awardWinStreakBonus: !form.awardWinStreakBonus,
+                      })
+                    }
+                    className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-[10px] font-black uppercase italic transition-colors ${themeClasses.field}`}
+                  >
+                    <span
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border transition-colors ${
+                        form.awardWinStreakBonus
+                          ? "border-green-500/50 bg-green-500/20 text-green-500"
+                          : "border-slate-500/40 bg-slate-500/10 text-transparent"
+                      }`}
+                    >
+                      <Check size={13} />
+                    </span>
+                    <span>{locale.LobbyAwardWinStreakBonusLabel}</span>
+                  </button>
+                  <HelpHint
+                    hint={locale.LobbyAwardWinStreakBonusHint}
+                    themeClasses={themeClasses}
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <span
+                    className={`text-[10px] font-black uppercase italic ${themeClasses.label}`}
+                  >
+                    {locale.LobbyBonusRoundsLabel}
+                  </span>
+                  <CompactStepper
+                    value={form.bonusRounds}
+                    min={0}
+                    max={100}
+                    onChange={(value) => update({ bonusRounds: value })}
+                    resetValue={0}
+                    resetLabel={locale.ScaleReset}
+                    editable
+                    themeClasses={themeClasses}
+                  />
+                  <HelpHint
+                    hint={locale.LobbyBonusRoundsHint}
+                    themeClasses={themeClasses}
+                  />
+                </div>
               </>
             )}
           </div>

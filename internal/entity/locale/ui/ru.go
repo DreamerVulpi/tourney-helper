@@ -546,6 +546,7 @@ var Ru = Ui{
 		HotkeyWidthDown:                 "Уменьшить длину плашек",
 		HotkeyQueueSound:                "Звуковые уведомления",
 		HotkeyQueueSummarize:            "Подвести итоги",
+		HotkeyLobbyFillCells:            "Заполнить ячейки до выбранной",
 		HotkeyPageNotifications:         "Рассылка уведомлений",
 		HotkeyPageDatabase:              "База данных игроков",
 		HotkeyPageWidgetBracket:         "Виджет сетки",
@@ -922,7 +923,7 @@ var Ru = Ui{
 		TrialFlagsLabel:                 "Испытание",
 		TrialPointValueLabel:            "Баллы за выполнение",
 		TrialFailPenaltyLabel:           "Штраф за провал",
-		TrialWinStreakLabel:             "Баллы за победы",
+		TrialWinStreakLabel:             "Баллы за серию",
 		TrialParticipantsTitle:          "Список участников",
 		TrialDefinitionsTitle:           "Список испытаний",
 		TrialDefinitionNameLabel:        "Название",
@@ -932,11 +933,13 @@ var Ru = Ui{
 		TrialDefinitionAddTitle:         "Добавить испытание",
 		TrialDefinitionEditTitle:        "Изменить испытание",
 		LobbyPointValueLabel:            "Баллы за победу",
-		LobbyWinStreakLabel:             "Баллы за победы",
+		LobbyWinStreakLabel:             "Баллы за серию",
 		LobbyRoundPointValueLabel:       "Баллы за раунды",
 		LobbyWinStreakLimitLabel:        "Лимит побед",
 		LobbyRoundCellsLabel:            "Ячеек в раунде",
 		LobbyRoundTitle:                 "Раунды боя",
+		LobbyFillCellsHint:              "Удерживайте клавишу и нажмите на ячейку, чтобы заполнить путь до неё.",
+		LobbyFillCellsHintTitle:         "Заполнение ячеек",
 		QueueIndexLabel:                 "№",
 		LobbyQueueFullError:             "В очереди уже максимум 26 участников.",
 		ModeSettingsButton:              "Параметры виджета",
@@ -953,7 +956,7 @@ var Ru = Ui{
 			Answer:   "Сколько баллов списывается за каждую проваленную ячейку испытания. Можно указать 0.",
 		},
 		TrialWinStreakHint: HelpQA{
-			Question: "Баллы за победы",
+			Question: "Баллы за серию",
 			Answer:   "Бонус за каждую победу подряд, начиная со второй. Можно указать 0.",
 		},
 		LobbyPointValueHint: HelpQA{
@@ -965,8 +968,18 @@ var Ru = Ui{
 			Answer:   "Сколько баллов получает участник за победу в одном раунде (бою). Можно указать 0.",
 		},
 		LobbyWinStreakHint: HelpQA{
-			Question: "Баллы за победы",
+			Question: "Баллы за серию",
 			Answer:   "Сколько бонусных баллов получает участник при превышении лимита побед подряд. Можно указать 0.",
+		},
+		LobbyAwardWinStreakBonusLabel: "Выдать бонус серии побед",
+		LobbyAwardWinStreakBonusHint: HelpQA{
+			Question: "Выдать бонус серии побед",
+			Answer:   "Начисляет настроенные баллы за серию, сбрасывает серию побед и перемещает участника в конец очереди.",
+		},
+		LobbyBonusRoundsLabel: "Выдать бонусные раунды",
+		LobbyBonusRoundsHint: HelpQA{
+			Question: "Выдать бонусные раунды",
+			Answer:   "Добавляет участнику указанное количество победных раундов. При подведении итогов они учитываются как баллы за раунды.",
 		},
 		LobbyWinStreakLimitHint: HelpQA{
 			Question: "Лимит побед",
@@ -1219,7 +1232,7 @@ var Ru = Ui{
 					Question: "Как использовать режим «Лобби»?",
 					Answer: `• Две таблицы: «Текущий матч» и «Очередь ожидания». В очереди может быть до 26 участников; если участников больше 13, очередь отображается в двух таблицах.
 • Участников можно перетаскивать, отмечать как АФК и удалять. «Начать матч» переносит первых участников очереди в текущий матч; «Завершить матч» начисляет баллы и возвращает участников в очередь; кнопка «Сброс матча» очищает текущий матч.
-• В текущем матче отмечаются победы в раундах (боях), ячейки раунда и ТП. Настройки «Баллы за раунды», «Баллы за победы», «Лимит побед» и «Ячеек в раунде» задают правила начисления баллов.
+• В текущем матче отмечаются победы в раундах (боях), ячейки раунда и ТП. Настройки «Баллы за раунды», «Баллы за серию», «Лимит побед» и «Ячеек в раунде» задают правила начисления баллов.
 • «Подвести итоги» сортирует участников по накопленным баллам, показывает результаты в виджете и сохраняет TXT и CSV.`,
 				},
 				Trial: HelpQA{

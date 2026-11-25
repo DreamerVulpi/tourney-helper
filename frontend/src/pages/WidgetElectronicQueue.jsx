@@ -50,6 +50,7 @@ import { useGetListElectronicQueueThemes } from "../hooks/WidgetElectronicQueueP
 import { useStartToggle } from "../hooks/WidgetElectronicQueuePanel/useStartToggle.jsx";
 import { useThemeClasses } from "../hooks/App/useThemeClasses";
 import { useHotkeyAction } from "../hooks/App/useHotkeys.jsx";
+import { comboFromEvent, normalizeHotkey, resolveHotkeys } from "../utils/hotkeys.js";
 import { useAppStore } from "../store/useAppStore";
 import { getLaunchButtonStyle, getThemeClasses } from "../utils/themeClasses";
 import { FORMAT_OPTIONS } from "../utils/formatMatches.js";
@@ -436,8 +437,14 @@ const LobbyBoutEditor = ({
 
   return (
     <div className="flex min-w-0 flex-col items-center gap-1">
-      <span className="whitespace-nowrap text-[9px] font-black uppercase italic tracking-wider opacity-70">
+      <span className="flex items-center gap-1 whitespace-nowrap text-[9px] font-black uppercase italic tracking-wider opacity-70">
         {locale.LobbyRoundTitle} #{selectedIndex + 1}
+        <HotkeyHint
+          actionId="lobbyFillCells"
+          title={locale.LobbyFillCellsHintTitle}
+          text={locale.LobbyFillCellsHint}
+          buttonLabel={locale.LobbyFillCellsHintTitle}
+        />
       </span>
 
       <div className="flex min-w-0 items-center gap-1.5 whitespace-nowrap">
@@ -585,6 +592,12 @@ const WidgetElectronicQueue = ({
     (s) => s.setStatusWidgetElectronicQueue,
   );
   const widgets = useAppStore((s) => s.widgets);
+  const storedHotkeys = useAppStore(
+    (s) => s.settings?.Hotkeys ?? s.settings?.hotkeys,
+  );
+  const hotkeysDisabled = useAppStore(
+    (s) => s.settings?.DisableHotkeys ?? s.settings?.disableHotkeys ?? false,
+  );
   const activeTab = useAppStore((s) => s.activeTab);
   const isHotkeyPageActive = activeTab === "widgetElectronicQueue";
   const themeClasses = useThemeClasses(getThemeClasses);
@@ -686,6 +699,7 @@ const WidgetElectronicQueue = ({
   const [trialDefinitionSaving, setTrialDefinitionSaving] = useState(false);
   const [linkIndex, setLinkIndex] = useState(0);
   const lobbyCurrentRef = useRef(emptyLobbyCurrent);
+  const lobbyFillHeldRef = useRef(false);
 
   const themeOptions = useGetListElectronicQueueThemes();
 
@@ -1082,7 +1096,16 @@ const WidgetElectronicQueue = ({
           };
 
           if (entry?.id) {
-            await UpdateElectronicQueueLobbyPlayer(player);
+            await UpdateElectronicQueueLobbyPlayer({
+              player,
+              awardWinStreakBonus: Boolean(entry?.awardWinStreakBonus),
+              winStreakBonus: lobbyWinStreakBonus,
+              bonusRounds: Math.max(
+                0,
+                Math.round(Number(entry?.bonusRounds) || 0),
+              ),
+              roundPointValue: lobbyRoundPointValue,
+            });
           } else {
             await AddElectronicQueueLobbyPlayer(player);
           }
@@ -1104,7 +1127,15 @@ const WidgetElectronicQueue = ({
         setEntrySaving(false);
       }
     },
-    [entryModal.entry, loadEntries, loadLobbyData, mode, showError],
+    [
+      entryModal.entry,
+      loadEntries,
+      loadLobbyData,
+      lobbyRoundPointValue,
+      lobbyWinStreakBonus,
+      mode,
+      showError,
+    ],
   );
 
   const handleImportParticipants = useCallback(
@@ -1263,6 +1294,22 @@ const WidgetElectronicQueue = ({
         }
 
         const key = side === 2 ? "rounds2" : "rounds1";
+        const fill = lobbyFillHeldRef.current;
+        const applyToggle = (rounds) => {
+          if (fill) {
+            if (side === 1) {
+              for (let i = index; i < length; i += 1) {
+                rounds[i] = 1;
+              }
+            } else {
+              for (let i = 0; i <= index && i < length; i += 1) {
+                rounds[i] = 1;
+              }
+            }
+            return;
+          }
+          rounds[index] = rounds[index] === 1 ? 0 : 1;
+        };
 
         if (!isActive) {
           const bouts = [...(current.bouts || [])];
@@ -1270,7 +1317,7 @@ const WidgetElectronicQueue = ({
           if (!bout) return current;
 
           const rounds = padLobbyCells(bout[key], length);
-          rounds[index] = rounds[index] === 1 ? 0 : 1;
+          applyToggle(rounds);
           const nextBout = { ...bout, [key]: rounds };
           const full1 = allLobbyCellsFilled(nextBout.rounds1, length);
           const full2 = allLobbyCellsFilled(nextBout.rounds2, length);
@@ -1289,7 +1336,7 @@ const WidgetElectronicQueue = ({
         }
 
         const rounds = padLobbyCells(current[key], length);
-        rounds[index] = rounds[index] === 1 ? 0 : 1;
+        applyToggle(rounds);
 
         let next = { ...current, [key]: rounds };
         const full1 = allLobbyCellsFilled(next.rounds1, length);
@@ -3063,6 +3110,64 @@ const WidgetElectronicQueue = ({
     }
     handleSummarizeTrial();
   });
+
+  useEffect(() => {
+    lobbyFillHeldRef.current = false;
+    if (hotkeysDisabled || !isHotkeyPageActive || mode !== "matchmaking") return;
+
+    const binding = normalizeHotkey(
+      resolveHotkeys(storedHotkeys).lobbyFillCells,
+    );
+    if (!binding) return;
+
+    const tokens = binding.split("+").filter(Boolean);
+    const modifierOnly =
+      tokens.length === 1 &&
+      ["Ctrl", "Alt", "Shift", "Meta"].includes(tokens[0]);
+    const modifierName = (event) => {
+      if (event.key === "Control") return "Ctrl";
+      if (event.key === "Shift") return "Shift";
+      if (event.key === "Alt") return "Alt";
+      if (event.key === "Meta") return "Meta";
+      return "";
+    };
+    const matchesModifierOnly = (event) =>
+      modifierOnly && modifierName(event) === tokens[0];
+    const isTypingTarget = (target) =>
+      target instanceof HTMLElement &&
+      (target.isContentEditable ||
+        target.tagName === "INPUT" ||
+        target.tagName === "TEXTAREA" ||
+        target.tagName === "SELECT");
+
+    const handleKeyDown = (event) => {
+      if (isTypingTarget(event.target)) return;
+      if (
+        modifierOnly
+          ? matchesModifierOnly(event)
+          : comboFromEvent(event) === binding
+      ) {
+        lobbyFillHeldRef.current = true;
+      }
+    };
+    const handleKeyUp = (event) => {
+      if (modifierOnly && !matchesModifierOnly(event)) return;
+      lobbyFillHeldRef.current = false;
+    };
+    const clear = () => {
+      lobbyFillHeldRef.current = false;
+    };
+
+    window.addEventListener("keydown", handleKeyDown, true);
+    window.addEventListener("keyup", handleKeyUp, true);
+    window.addEventListener("blur", clear);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown, true);
+      window.removeEventListener("keyup", handleKeyUp, true);
+      window.removeEventListener("blur", clear);
+      lobbyFillHeldRef.current = false;
+    };
+  }, [hotkeysDisabled, isHotkeyPageActive, mode, storedHotkeys]);
 
   const showSummary =
     (mode === "trial" || mode === "lobby" || mode === "matchmaking") &&

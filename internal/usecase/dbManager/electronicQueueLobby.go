@@ -449,18 +449,79 @@ func (db *Database) AddElectronicQueueLobbyPlayer(ctx context.Context, player en
 }
 
 // UpdateElectronicQueueLobbyPlayer updates the name, tag or status of a player.
-func (db *Database) UpdateElectronicQueueLobbyPlayer(ctx context.Context, player entityWidgets.ElectronicQueueLobbyPlayer) error {
+// Optional manual awards are applied in the same transaction:
+// win streak bonus resets the streak and moves the player to the end,
+// bonus rounds add points using the configured round value.
+func (db *Database) UpdateElectronicQueueLobbyPlayer(ctx context.Context, update entityWidgets.ElectronicQueueLobbyPlayerUpdate) error {
+	player := update.Player
 	player.Tag = strings.TrimSpace(player.Tag)
 	player.Name = strings.TrimSpace(player.Name)
 	player.Status = normalizeLobbyStatus(player.Status)
 
-	res, err := db.Conn.ExecContext(ctx, `
-		UPDATE electronic_queue_lobby_players
-		SET tag = ?, name = ?, status = ?, updated_at = CURRENT_TIMESTAMP
-		WHERE id = ?
-	`, player.Tag, player.Name, player.Status, player.ID)
+	winStreakBonus := update.WinStreakBonus
+	if winStreakBonus < 0 {
+		winStreakBonus = 0
+	}
+	roundPointValue := update.RoundPointValue
+	if roundPointValue < 0 {
+		roundPointValue = 0
+	}
+	bonusRounds := update.BonusRounds
+	if bonusRounds < 0 {
+		bonusRounds = 0
+	}
+	bonusPoints := bonusRounds * roundPointValue
+
+	if !update.AwardWinStreakBonus && bonusPoints == 0 {
+		res, err := db.Conn.ExecContext(ctx, `
+			UPDATE electronic_queue_lobby_players
+			SET tag = ?, name = ?, status = ?, updated_at = CURRENT_TIMESTAMP
+			WHERE id = ?
+		`, player.Tag, player.Name, player.Status, player.ID)
+		if err != nil {
+			return fmt.Errorf("db | failed to update lobby player: %w", err)
+		}
+		affected, err := res.RowsAffected()
+		if err != nil {
+			return fmt.Errorf("db | failed to check lobby player update: %w", err)
+		}
+		if affected == 0 {
+			return fmt.Errorf("db | lobby player %d not found", player.ID)
+		}
+		return nil
+	}
+
+	tx, err := db.Conn.BeginTx(ctx, nil)
 	if err != nil {
-		return fmt.Errorf("db | failed to update lobby player: %w", err)
+		return fmt.Errorf("db | failed to begin lobby player update: %w", err)
+	}
+	defer tx.Rollback()
+
+	var res sql.Result
+	if update.AwardWinStreakBonus {
+		nextPosition, err := nextLobbyPositionQ(ctx, tx)
+		if err != nil {
+			return err
+		}
+		res, err = tx.ExecContext(ctx, `
+			UPDATE electronic_queue_lobby_players
+			SET tag = ?, name = ?, points = points + ?, win_streak = 0,
+				status = ?, position = ?, updated_at = CURRENT_TIMESTAMP
+			WHERE id = ?
+		`, player.Tag, player.Name, winStreakBonus+bonusPoints, entityWidgets.ElectronicQueueStatusWaiting, nextPosition, player.ID)
+		if err != nil {
+			return fmt.Errorf("db | failed to award lobby player bonuses: %w", err)
+		}
+	} else {
+		res, err = tx.ExecContext(ctx, `
+			UPDATE electronic_queue_lobby_players
+			SET tag = ?, name = ?, points = points + ?, status = ?,
+				updated_at = CURRENT_TIMESTAMP
+			WHERE id = ?
+		`, player.Tag, player.Name, bonusPoints, player.Status, player.ID)
+		if err != nil {
+			return fmt.Errorf("db | failed to award lobby player bonus rounds: %w", err)
+		}
 	}
 	affected, err := res.RowsAffected()
 	if err != nil {
@@ -468,6 +529,9 @@ func (db *Database) UpdateElectronicQueueLobbyPlayer(ctx context.Context, player
 	}
 	if affected == 0 {
 		return fmt.Errorf("db | lobby player %d not found", player.ID)
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("db | failed to commit lobby player update: %w", err)
 	}
 	return nil
 }

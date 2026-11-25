@@ -51,6 +51,7 @@ export const HOTKEY_DEFAULTS = {
   widthDown: "Alt+-",
   queueToggleSound: "Alt+M",
   queueSummarize: "Alt+T",
+  lobbyFillCells: "Ctrl",
 };
 
 export const REPEATABLE_HOTKEY_ACTIONS = new Set(["scaleUp", "scaleDown"]);
@@ -136,9 +137,18 @@ function keyFromCode(code) {
   return CODE_KEYS[code] || "";
 }
 
-export function comboFromEvent(event) {
+export function comboFromEvent(event, allowModifierOnly = false) {
   const key = keyFromCode(event.code) || normalizeKeyName(event.key);
-  if (!key || MODIFIER_ORDER.includes(key)) return "";
+  if (!key) return "";
+
+  if (MODIFIER_ORDER.includes(key)) {
+    if (!allowModifierOnly) return "";
+    if (key === "Shift") return "Shift";
+    if (key === "Ctrl") return "Ctrl";
+    if (key === "Alt") return "Alt";
+    if (key === "Meta") return "Meta";
+    return "";
+  }
 
   const modifiers = [];
   if (event.ctrlKey) modifiers.push("Ctrl");

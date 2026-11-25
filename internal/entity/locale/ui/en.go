@@ -748,6 +748,8 @@ Switch between slots to change the appearance and data without reconfiguring eve
 		LobbyWinStreakLimitLabel:        "Win streak limit",
 		LobbyRoundCellsLabel:            "Cells per round",
 		LobbyRoundTitle:                 "Bout rounds",
+		LobbyFillCellsHint:              "Hold the key and click a cell to fill the path up to it.",
+		LobbyFillCellsHintTitle:         "Filling cells",
 		QueueIndexLabel:                 "№",
 		LobbyQueueFullError:             "The lobby queue already has the maximum of 26 participants.",
 		ModeSettingsButton:              "Widget settings",
@@ -778,6 +780,16 @@ Switch between slots to change the appearance and data without reconfiguring eve
 		LobbyWinStreakHint: HelpQA{
 			Question: "Win streak bonus",
 			Answer:   "How many bonus points a participant receives after exceeding the win streak limit. You can set 0.",
+		},
+		LobbyAwardWinStreakBonusLabel: "Award win streak bonus",
+		LobbyAwardWinStreakBonusHint: HelpQA{
+			Question: "Award win streak bonus",
+			Answer:   "Awards the configured win streak points, resets the win streak and moves the participant to the end of the queue.",
+		},
+		LobbyBonusRoundsLabel: "Award bonus rounds",
+		LobbyBonusRoundsHint: HelpQA{
+			Question: "Award bonus rounds",
+			Answer:   "Adds the specified number of winning rounds to the participant. They are counted as round points in the final results.",
 		},
 		LobbyWinStreakLimitHint: HelpQA{
 			Question: "Win streak limit",
@@ -1083,6 +1095,7 @@ Switch between slots to change the appearance and data without reconfiguring eve
 		HotkeyWidthDown:                 "Decrease plate width",
 		HotkeyQueueSound:                "Sound notifications",
 		HotkeyQueueSummarize:            "Summarize results",
+		HotkeyLobbyFillCells:            "Fill cells up to selected",
 		HotkeyPageNotifications:         "Sending notifications",
 		HotkeyPageDatabase:              "Player database",
 		HotkeyPageWidgetBracket:         "Bracket widget",

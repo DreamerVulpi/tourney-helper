@@ -78,6 +78,16 @@ type ElectronicQueueLobbyPlayer struct {
 	CreatedAt string `json:"createdAt"`
 }
 
+// ElectronicQueueLobbyPlayerUpdate carries participant edits plus optional
+// manual awards. BonusRounds are converted to points using RoundPointValue.
+type ElectronicQueueLobbyPlayerUpdate struct {
+	Player              ElectronicQueueLobbyPlayer `json:"player"`
+	AwardWinStreakBonus bool                       `json:"awardWinStreakBonus"`
+	WinStreakBonus      int                        `json:"winStreakBonus"`
+	BonusRounds         int                        `json:"bonusRounds"`
+	RoundPointValue     int                        `json:"roundPointValue"`
+}
+
 // ElectronicQueueLobbyBout is one completed bout (a row of cells per side).
 type ElectronicQueueLobbyBout struct {
 	Rounds1 []int `json:"rounds1"`

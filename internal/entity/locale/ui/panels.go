@@ -428,6 +428,8 @@ type WidgetElectronicQueuePanel struct {
 	LobbyWinStreakLimitLabel        string
 	LobbyRoundCellsLabel            string
 	LobbyRoundTitle                 string
+	LobbyFillCellsHint              string
+	LobbyFillCellsHintTitle         string
 	QueueIndexLabel                 string
 	LobbyQueueFullError             string
 	ModeSettingsButton              string
@@ -441,6 +443,10 @@ type WidgetElectronicQueuePanel struct {
 	LobbyPointValueHint             HelpQA
 	LobbyRoundPointValueHint        HelpQA
 	LobbyWinStreakHint              HelpQA
+	LobbyAwardWinStreakBonusLabel   string
+	LobbyAwardWinStreakBonusHint    HelpQA
+	LobbyBonusRoundsLabel           string
+	LobbyBonusRoundsHint            HelpQA
 	LobbyWinStreakLimitHint         HelpQA
 	LobbyRoundCellsHint             HelpQA
 	CurrentMatchTitle               string
@@ -668,6 +674,7 @@ type SettingsPanel struct {
 	HotkeyWidthDown                 string
 	HotkeyQueueSound                string
 	HotkeyQueueSummarize            string
+	HotkeyLobbyFillCells            string
 	HotkeyPageNotifications         string
 	HotkeyPageDatabase              string
 	HotkeyPageWidgetBracket         string

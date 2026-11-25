@@ -144,6 +144,7 @@ func NewDefaultSettings() SettingsApplicationCfg {
 			"widthDown":                 "Alt+-",
 			"queueToggleSound":          "Alt+M",
 			"queueSummarize":            "Alt+T",
+			"lobbyFillCells":            "Ctrl",
 		},
 		IntegrationsSelections: IntegrationsSelections{
 			Notifications: make(map[string][]string),

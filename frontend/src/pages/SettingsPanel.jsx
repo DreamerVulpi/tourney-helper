@@ -164,6 +164,7 @@ const HotkeyRow = ({
   validate,
   onChange,
   onReset,
+  allowModifierOnly = false,
 }) => {
   const [recording, setRecording] = useState(false);
   const [error, setError] = useState("");
@@ -181,7 +182,7 @@ const HotkeyRow = ({
         return;
       }
 
-      const combo = comboFromEvent(event);
+      const combo = comboFromEvent(event, allowModifierOnly);
       if (!combo) return;
 
       const validationError = validate?.(actionId, combo);
@@ -197,7 +198,7 @@ const HotkeyRow = ({
 
     window.addEventListener("keydown", handleKeyDown, true);
     return () => window.removeEventListener("keydown", handleKeyDown, true);
-  }, [actionId, onChange, recording, validate]);
+  }, [actionId, allowModifierOnly, onChange, recording, validate]);
 
   const normalizedValue = normalizeHotkey(value);
   const isDefault =
@@ -796,6 +797,7 @@ const SettingsPanel = ({
       actions: [
         { id: "queueToggleSound", label: locale.HotkeyQueueSound },
         { id: "queueSummarize", label: locale.HotkeyQueueSummarize },
+        { id: "lobbyFillCells", label: locale.HotkeyLobbyFillCells },
       ],
     },
   ];
@@ -886,6 +888,7 @@ const SettingsPanel = ({
       validate={validateHotkey}
       onChange={handleHotkeyChange}
       onReset={handleHotkeyReset}
+      allowModifierOnly={action.id === "lobbyFillCells"}
     />
   );
 
