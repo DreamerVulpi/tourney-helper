@@ -38,6 +38,11 @@ select,
     text-align: center;
 }
 
+iframe {
+    -webkit-user-select: none;
+    user-select: none;
+}
+
 #logo {
     display: block;
     width: 50%;
@@ -114,4 +119,37 @@ select,
 
 .window-titlebar__controls {
   --wails-draggable: no-drag; 
+}
+
+/* Color picker sliders: suppress native track/thumb rendering. */
+.color-slider-input {
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+}
+
+.color-slider-input::-webkit-slider-runnable-track {
+    height: 0;
+    background: transparent;
+}
+
+.color-slider-input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 1px;
+    height: 1px;
+    background: transparent;
+    border: 0;
+    opacity: 0;
+}
+
+.color-slider-input::-moz-range-track {
+    background: transparent;
+}
+
+.color-slider-input::-moz-range-thumb {
+    width: 1px;
+    height: 1px;
+    background: transparent;
+    border: 0;
+    opacity: 0;
 }

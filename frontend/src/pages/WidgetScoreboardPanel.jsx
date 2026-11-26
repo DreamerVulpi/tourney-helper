@@ -218,6 +218,17 @@ const WidgetScoreboardPlate = ({
       ? scoreboard.scoreAnimationDuration
       : 220;
   const elementShadow = scoreboard?.elementShadow !== false;
+  const textShadow = scoreboard?.textShadow !== false;
+  const textStroke = Boolean(scoreboard?.textStroke);
+  const textStrokeColor = /^#[0-9a-fA-F]{6}$/.test(
+    String(scoreboard?.textStrokeColor || ""),
+  )
+    ? String(scoreboard.textStrokeColor)
+    : "#000000";
+  const textStrokeWidth = Math.max(
+    1,
+    Math.min(8, Number(scoreboard?.textStrokeWidth) || 1),
+  );
   const titleOffsetY = Number(scoreboard?.titleOffsetY) || 0;
   const sideOffsetY = Number(scoreboard?.sideOffsetY) || 0;
   const previewResolution =
@@ -526,6 +537,10 @@ const WidgetScoreboardPlate = ({
     hideAnimationDuration,
     scoreAnimationDuration,
     elementShadow,
+    textShadow,
+    textStroke,
+    textStrokeColor,
+    textStrokeWidth,
     titleOffsetY,
     sideOffsetY,
     previewResolution: previewResolution.value,
@@ -534,7 +549,7 @@ const WidgetScoreboardPlate = ({
     formatPlateImage: scoreboard?.formatPlateImage ?? "",
     P1: p1,
     P2: p2,
-  }), [themeScoreboard, titleMatch, fontFamily, fontWeight, fontItalic, fontUppercase, mainFontSize, hideLogos, hideFlags, readyScale, readyGap, readySideWidth, plateMode, format, previewResolution.value, formatOffset, hidden, showAnimation, hideAnimation, scoreAnimation, showAnimationDuration, hideAnimationDuration, scoreAnimationDuration, elementShadow, titleOffsetY, sideOffsetY, p1, p2, scoreboard?.titlePlateImage, scoreboard?.formatPlateImage]);
+  }), [themeScoreboard, titleMatch, fontFamily, fontWeight, fontItalic, fontUppercase, mainFontSize, hideLogos, hideFlags, readyScale, readyGap, readySideWidth, plateMode, format, previewResolution.value, formatOffset, hidden, showAnimation, hideAnimation, scoreAnimation, showAnimationDuration, hideAnimationDuration, scoreAnimationDuration, elementShadow, textShadow, textStroke, textStrokeColor, textStrokeWidth, titleOffsetY, sideOffsetY, p1, p2, scoreboard?.titlePlateImage, scoreboard?.formatPlateImage]);
 
   // ---------- Обработчики конфига ----------
   const handleThemeChange = useCallback(
@@ -1790,6 +1805,17 @@ const WidgetScoreboardPlate = ({
                         height="1.6rem"
                       />
                     </div>
+                    <button
+                      type="button"
+                      onClick={resetPreviewTransform}
+                      title={locale.PreviewZoomReset}
+                      aria-label={locale.PreviewZoomReset}
+                      className={`flex h-[1.6rem] w-[1.6rem] shrink-0 items-center justify-center rounded-lg border transition-colors hover:bg-white/10 ${
+                        themeClasses.solidField || themeClasses.field
+                      }`}
+                    >
+                      <RotateCcw size={12} />
+                    </button>
                   </div>
                 </div>
               </div>
@@ -1822,11 +1848,12 @@ const WidgetScoreboardPlate = ({
                     <iframe
                       src={previewIframeUrl}
                       ref={iframeRef_WidgetScoreboard}
-                      className="absolute inset-0 w-full h-full border-0"
+                      className="absolute inset-0 w-full h-full border-0 select-none"
                       title="Scoreboard"
                       allowtransparency="true"
+                      draggable={false}
                       onLoad={() => setIframeLoaded(true)}
-                      style={{ background: "transparent" }}
+                      style={{ background: "transparent", userSelect: "none" }}
                     />
                   </div>
                 </div>

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"runtime/debug"
+	"strings"
 
 	"github.com/dreamervulpi/tourney-helper/config"
 	"github.com/dreamervulpi/tourney-helper/internal/auth"
@@ -94,6 +95,35 @@ func main() {
 		MatchFormatMode: func() string {
 			return app.GetSettings().MatchFormatMode
 		},
+	})
+	app.WidgetServer.SetParticipantSearch(func(search string, limit, offset int) (widget.PanelParticipantSearch, error) {
+		result := widget.PanelParticipantSearch{Items: []widget.PanelParticipant{}}
+		if app.Db == nil {
+			return result, nil
+		}
+		response, err := app.GetParticipants("", "", "", limit, offset, search)
+		if err != nil {
+			return result, err
+		}
+		result.TotalCount = response.TotalCount
+		for _, participant := range response.Items {
+			name := strings.TrimSpace(participant.GameNickname)
+			if name == "" {
+				name = strings.TrimSpace(participant.MessengerLogin)
+			}
+			if name == "" {
+				continue
+			}
+			result.Items = append(result.Items, widget.PanelParticipant{
+				ID:       participant.Id,
+				Name:     name,
+				GameName: strings.TrimSpace(participant.GameName),
+				GameID:   strings.TrimSpace(participant.GameID),
+				Region:   strings.TrimSpace(participant.Region),
+				Rating:   participant.Rating,
+			})
+		}
+		return result, nil
 	})
 
 	app.OAuthServer = auth.NewOAuthCallbackServer(auth.Addr, locale.Lang(app.SettingsCfg.Language))

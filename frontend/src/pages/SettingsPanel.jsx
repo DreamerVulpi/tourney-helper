@@ -11,21 +11,29 @@ import {
   Move,
   Palette,
   Pencil,
+  Crop,
   RefreshCw,
   RotateCcw,
   ScrollText,
   Search,
   ShieldCheck,
   Tag,
+  Trash2,
 } from "lucide-react";
 
 import PanelTemplate from "../components/layout/PanelTemplate";
 import { Field } from "../components/ui/Field.jsx";
+import { HelpHint } from "../components/ui/HelpHint.jsx";
 import { ToggleSwitch } from "../components/ui/ToggleSwitch.jsx";
 import { CompactStepper } from "../components/ui/CompactStepper.jsx";
+import { ColorPicker } from "../components/ui/ColorPicker.jsx";
 import { EmptyState } from "../components/ui/EmptyState.jsx";
 import AddPlankModal from "../components/modals/AddPlankModal.jsx";
+import ImageCropModal from "../components/modals/ImageCropModal.jsx";
+import ConfirmModal from "../components/modals/ConfirmModal.jsx";
+import PromptModal from "../components/modals/PromptModal.jsx";
 import PanelPasswordsModal from "../components/modals/PanelPasswordsModal.jsx";
+import { ValidationModal } from "../components/ValidationModal.jsx";
 import { createLoadLogs } from "../hooks/App/useLogs.jsx";
 import { useGetListPlanks } from "../hooks/WidgetScoreboardPanel/useGetListPlanks.jsx";
 import { useAppStore } from "../store/useAppStore";
@@ -43,6 +51,9 @@ import {
   GetPanelSecurityStatuses,
   SetPanelPasswordEnabled,
   RegeneratePanelPassword,
+  DeletePlank,
+  RenamePlank,
+  SavePlankImage,
 } from "../../wailsjs/go/application/App.js";
 import {
   DEFAULT_FORMAT_OFFSET,
@@ -55,6 +66,14 @@ import {
 const MIN_SCALE = 0.8;
 const MAX_SCALE = 1.4;
 const SCALE_STEP = 0.05;
+
+const PLATE_CROP_SIZES = {
+  titlePlateImage: { width: 480, height: 64 },
+  formatPlateImage: { width: 160, height: 32 },
+};
+
+const plateCropSize = (target) =>
+  PLATE_CROP_SIZES[target] ?? PLATE_CROP_SIZES.titlePlateImage;
 
 const normalizeScale = (value) => {
   const numeric = Number(value);
@@ -286,6 +305,16 @@ const SettingsPanel = ({
     open: false,
     target: null,
   });
+  const [plankEdit, setPlankEdit] = useState({
+    open: false,
+    name: null,
+    dataUrl: "",
+    target: null,
+  });
+  const [plankRename, setPlankRename] = useState({ open: false, name: null });
+  const [plankDelete, setPlankDelete] = useState({ open: false, name: null });
+  const [plankPending, setPlankPending] = useState(false);
+  const [plankError, setPlankError] = useState("");
   const [panelSecurity, setPanelSecurity] = useState([]);
   const [panelSecurityBusy, setPanelSecurityBusy] = useState(null);
   const [panelPinReveal, setPanelPinReveal] = useState({
@@ -316,6 +345,17 @@ const SettingsPanel = ({
   const fontItalic = Boolean(scoreboard?.fontItalic);
   const fontUppercase = scoreboard?.fontUppercase !== false;
   const elementShadow = scoreboard?.elementShadow !== false;
+  const textShadow = scoreboard?.textShadow !== false;
+  const textStroke = Boolean(scoreboard?.textStroke);
+  const textStrokeColor = /^#[0-9a-fA-F]{6}$/.test(
+    String(scoreboard?.textStrokeColor || ""),
+  )
+    ? String(scoreboard.textStrokeColor)
+    : "#000000";
+  const textStrokeWidth = Math.max(
+    1,
+    Math.min(8, Number(scoreboard?.textStrokeWidth) || 1),
+  );
   const titleOffsetY = Number.isFinite(Number(scoreboard?.titleOffsetY))
     ? Number(scoreboard.titleOffsetY)
     : 0;
@@ -501,6 +541,39 @@ const SettingsPanel = ({
     });
   };
 
+  const handleTextShadowChange = (value) => {
+    updateConfig("widgets", {
+      scoreboard: { textShadow: Boolean(value) },
+    });
+  };
+
+  const handleTextStrokeChange = (value) => {
+    updateConfig("widgets", {
+      scoreboard: { textStroke: Boolean(value) },
+    });
+  };
+
+  const handleTextStrokeColorChange = (value) => {
+    updateConfig("widgets", {
+      scoreboard: {
+        textStrokeColor: /^#[0-9a-fA-F]{6}$/.test(String(value))
+          ? String(value)
+          : "#000000",
+      },
+    });
+  };
+
+  const handleTextStrokeWidthChange = (value) => {
+    updateConfig("widgets", {
+      scoreboard: {
+        textStrokeWidth: Math.max(
+          1,
+          Math.min(8, Math.round(Number(value) || 1)),
+        ),
+      },
+    });
+  };
+
   const handleTitleOffsetYChange = (value) => {
     updateConfig("widgets", {
       scoreboard: {
@@ -577,6 +650,94 @@ const SettingsPanel = ({
     setPlateImageModal({ open: false, target: null });
   };
 
+  const replacePlankReference = useCallback(
+    (oldName, newName) => {
+      if (!oldName) return;
+
+      const patch = {};
+      if (scoreboard?.titlePlateImage === oldName) {
+        patch.titlePlateImage = newName;
+      }
+      if (scoreboard?.formatPlateImage === oldName) {
+        patch.formatPlateImage = newName;
+      }
+      if (scoreboard?.P1?.plateImage === oldName) {
+        patch.P1 = { ...scoreboard.P1, plateImage: newName };
+      }
+      if (scoreboard?.P2?.plateImage === oldName) {
+        patch.P2 = { ...scoreboard.P2, plateImage: newName };
+      }
+
+      if (Object.keys(patch).length > 0) {
+        updateConfig("widgets", { scoreboard: patch });
+      }
+    },
+    [scoreboard, updateConfig],
+  );
+
+  const handleDeletePlank = useCallback(async () => {
+    const name = plankDelete.name;
+    if (!name) return;
+
+    setPlankPending(true);
+    try {
+      await DeletePlank(name);
+      replacePlankReference(name, "");
+      await reloadPlanks();
+      setPlankDelete({ open: false, name: null });
+    } catch (err) {
+      setPlankError(String(err?.message ?? err));
+    } finally {
+      setPlankPending(false);
+    }
+  }, [plankDelete.name, reloadPlanks, replacePlankReference]);
+
+  const handleRenamePlank = useCallback(
+    async (oldName, newName) => {
+      if (!oldName || !newName?.trim()) return;
+
+      setPlankPending(true);
+      try {
+        const info = await RenamePlank(oldName, newName.trim());
+        replacePlankReference(oldName, info.name);
+        await reloadPlanks();
+        setPlankRename({ open: false, name: null });
+      } catch (err) {
+        setPlankError(String(err?.message ?? err));
+      } finally {
+        setPlankPending(false);
+      }
+    },
+    [reloadPlanks, replacePlankReference],
+  );
+
+  const handleEditPlankApply = useCallback(
+    async (dataUrl) => {
+      const oldName = plankEdit.name;
+      if (!oldName) return;
+
+      try {
+        const info = await SavePlankImage(dataUrl, oldName);
+        const finalName = info.name;
+        replacePlankReference(oldName, finalName);
+
+        if (finalName !== oldName) {
+          try {
+            await DeletePlank(oldName);
+          } catch (err) {
+            console.warn("[plank edit] failed to delete old file:", err);
+          }
+        }
+
+        await reloadPlanks();
+        setPlankEdit({ open: false, name: null, dataUrl: "", target: null });
+      } catch (err) {
+        setPlankError(String(err?.message ?? err));
+      }
+    },
+    [plankEdit.name, reloadPlanks, replacePlankReference],
+  );
+
   const renderPlateImageField = (target, label, value) => {
     return (
       <div className="flex min-w-0 flex-col gap-2">
@@ -608,6 +769,50 @@ const SettingsPanel = ({
               )}
               <span className="truncate flex-1 min-w-0">
                 {item.label}
+              </span>
+              <span
+                role="button"
+                tabIndex={0}
+                title={scoreboardLocale?.EditImageTitle}
+                onMouseDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setPlankEdit({
+                    open: true,
+                    name: item.value,
+                    dataUrl: item.dataUrl || "",
+                    target,
+                  });
+                }}
+                className="shrink-0 p-1 rounded hover:bg-white/10 cursor-pointer"
+              >
+                <Crop size={12} />
+              </span>
+              <span
+                role="button"
+                tabIndex={0}
+                title={scoreboardLocale?.RenamePlankTitle}
+                onMouseDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setPlankRename({ open: true, name: item.value });
+                }}
+                className="shrink-0 p-1 rounded hover:bg-white/10 cursor-pointer"
+              >
+                <Pencil size={12} />
+              </span>
+              <span
+                role="button"
+                tabIndex={0}
+                title={scoreboardLocale?.DeletePlankTitle}
+                onMouseDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setPlankDelete({ open: true, name: item.value });
+                }}
+                className="shrink-0 p-1 rounded text-red-400 hover:bg-red-500/10 cursor-pointer"
+              >
+                <Trash2 size={12} />
               </span>
             </span>
           )}
@@ -969,11 +1174,11 @@ const SettingsPanel = ({
       id: "customization",
       title: locale.CustomizationTitle,
       icon: Move,
-      keywords: `customization appearance scoreboard format offset px ${locale.FormatOffsetLabel} widget language ${locale.BracketWidgetLanguageLabel} ${locale.ScoreboardWidgetLabel} ${locale.BracketWidgetLabel} ${locale.TitlePlateImageLabel} ${locale.FormatPlateImageLabel} ${locale.FontWeightLabel} ${locale.FontItalicLabel} ${locale.FontUppercaseLabel} ${locale.ShowAnimationLabel} ${locale.HideAnimationLabel} ${locale.ScoreAnimationLabel} ${locale.ShowAnimationDurationLabel} ${locale.HideAnimationDurationLabel} ${locale.ScoreAnimationDurationLabel} ${locale.ElementShadowLabel} ${locale.TitleOffsetLabel} ${locale.SideOffsetLabel}`,
+      keywords: `customization appearance scoreboard format offset px ${locale.FormatOffsetLabel} widget language ${locale.BracketWidgetLanguageLabel} ${locale.ScoreboardWidgetLabel} ${locale.BracketWidgetLabel} ${locale.TitlePlateImageLabel} ${locale.FormatPlateImageLabel} ${locale.FontWeightLabel} ${locale.FontItalicLabel} ${locale.FontUppercaseLabel} ${locale.ShowAnimationLabel} ${locale.HideAnimationLabel} ${locale.ScoreAnimationLabel} ${locale.ShowAnimationDurationLabel} ${locale.HideAnimationDurationLabel} ${locale.ScoreAnimationDurationLabel} ${locale.ElementShadowLabel} ${locale.TextShadowLabel} ${locale.TextStrokeLabel} ${locale.TextStrokeColorLabel} ${locale.TextStrokeWidthLabel} ${locale.TitleOffsetLabel} ${locale.SideOffsetLabel}`,
       items: [
         {
           id: "customizationLayout",
-          keywords: `widget language locale bracket ${locale.BracketWidgetLanguageLabel} scoreboard format offset px ${locale.FormatOffsetLabel} ${locale.ScoreboardWidgetLabel} ${locale.BracketWidgetLabel} ${locale.TitlePlateImageLabel} ${locale.FormatPlateImageLabel} ${locale.FontWeightLabel} ${locale.FontItalicLabel} ${locale.FontUppercaseLabel} ${locale.ShowAnimationLabel} ${locale.HideAnimationLabel} ${locale.ScoreAnimationLabel} ${locale.ShowAnimationDurationLabel} ${locale.HideAnimationDurationLabel} ${locale.ScoreAnimationDurationLabel} ${locale.ElementShadowLabel} ${locale.TitleOffsetLabel} ${locale.SideOffsetLabel}`,
+          keywords: `widget language locale bracket ${locale.BracketWidgetLanguageLabel} scoreboard format offset px ${locale.FormatOffsetLabel} ${locale.ScoreboardWidgetLabel} ${locale.BracketWidgetLabel} ${locale.TitlePlateImageLabel} ${locale.FormatPlateImageLabel} ${locale.FontWeightLabel} ${locale.FontItalicLabel} ${locale.FontUppercaseLabel} ${locale.ShowAnimationLabel} ${locale.HideAnimationLabel} ${locale.ScoreAnimationLabel} ${locale.ShowAnimationDurationLabel} ${locale.HideAnimationDurationLabel} ${locale.ScoreAnimationDurationLabel} ${locale.ElementShadowLabel} ${locale.TextShadowLabel} ${locale.TextStrokeLabel} ${locale.TextStrokeColorLabel} ${locale.TextStrokeWidthLabel} ${locale.TitleOffsetLabel} ${locale.SideOffsetLabel}`,
           node: (
             <div className="flex flex-col gap-4">
               <div
@@ -1093,7 +1298,15 @@ const SettingsPanel = ({
 
                 <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-2">
                   <ToggleSwitch
-                    label={locale.ElementShadowLabel}
+                    label={
+                      <>
+                        {locale.ElementShadowLabel}
+                        <HelpHint
+                          hint={locale.ElementShadowHint}
+                          themeClasses={themeClasses}
+                        />
+                      </>
+                    }
                     checked={elementShadow}
                     onChange={handleElementShadowChange}
                     className="h-11"
@@ -1108,6 +1321,55 @@ const SettingsPanel = ({
                     themeClasses={themeClasses}
                     height="2.75rem"
                   />
+                </div>
+
+                <div className="w-full max-w-[20rem]">
+                  <ToggleSwitch
+                    label={locale.TextShadowLabel}
+                    checked={textShadow}
+                    onChange={handleTextShadowChange}
+                    className="h-11"
+                    themeClasses={themeClasses}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-3">
+                  <ToggleSwitch
+                    label={locale.TextStrokeLabel}
+                    checked={textStroke}
+                    onChange={handleTextStrokeChange}
+                    className="h-11"
+                    themeClasses={themeClasses}
+                  />
+                  <div className="flex flex-col gap-1">
+                    <span className={`text-[10px] font-black uppercase italic ${themeClasses.label}`}>
+                      {locale.TextStrokeColorLabel}
+                    </span>
+                    <ColorPicker
+                      value={textStrokeColor}
+                      onChange={handleTextStrokeColorChange}
+                      themeClasses={themeClasses}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <span className={`text-[10px] font-black uppercase italic ${themeClasses.label}`}>
+                      {locale.TextStrokeWidthLabel}
+                    </span>
+                    <CompactStepper
+                      value={textStrokeWidth}
+                      min={1}
+                      max={8}
+                      step={1}
+                      onChange={handleTextStrokeWidthChange}
+                      editable
+                      suffix="px"
+                      valueClassName="w-16"
+                      resetValue={1}
+                      resetLabel={locale.HotkeyReset}
+                      className="h-10"
+                      themeClasses={themeClasses}
+                    />
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -1601,18 +1863,92 @@ const SettingsPanel = ({
         onClose={() => setPanelPinReveal({ open: false, passwords: [] })}
       />
 
+      <ImageCropModal
+        isOpen={plankEdit.open}
+        imageSrc={plankEdit.dataUrl}
+        aspectRatio={
+          plateCropSize(plankEdit.target).width /
+          plateCropSize(plankEdit.target).height
+        }
+        outputWidth={plateCropSize(plankEdit.target).width}
+        outputHeight={plateCropSize(plankEdit.target).height}
+        title={scoreboardLocale?.EditImageTitle}
+        onClose={() =>
+          setPlankEdit({ open: false, name: null, dataUrl: "", target: null })
+        }
+        onApply={handleEditPlankApply}
+        themeClasses={themeClasses}
+        locale={scoreboardLocale}
+      />
+
+      <ConfirmModal
+        isOpen={plankDelete.open}
+        onClose={() => setPlankDelete({ open: false, name: null })}
+        onConfirm={handleDeletePlank}
+        loading={plankPending}
+        title={scoreboardLocale?.DeletePlankModalTitle}
+        message={
+          (() => {
+            const parts = String(
+              scoreboardLocale?.DeletePlankModalMessage ?? "",
+            ).split("%v");
+            return (
+              <>
+                {parts[0]}
+                <span className="text-red-500 font-black italic">
+                  {plankDelete.name}
+                </span>
+                {parts[1]}
+              </>
+            );
+          })()
+        }
+        confirmLabel={scoreboardLocale?.DeletePlankConfirmButton}
+        icon={Trash2}
+        iconColor="red"
+        iconColorClass="text-red-500"
+        danger
+        theme={theme}
+        themeClasses={themeClasses}
+      />
+
+      <PromptModal
+        isOpen={plankRename.open}
+        onClose={() => setPlankRename({ open: false, name: null })}
+        onConfirm={(newName) => handleRenamePlank(plankRename.name, newName)}
+        loading={plankPending}
+        title={scoreboardLocale?.RenamePlankModalTitle}
+        label={locale.FileNameLabel}
+        defaultValue={(plankRename.name ?? "").replace(/\.[^.]+$/, "")}
+        confirmLabel={locale.SaveButton}
+        validate={(value) =>
+          value.trim() ? null : locale.NameCannotBeEmpty
+        }
+        icon={Pencil}
+        iconColor="amber"
+        theme={theme}
+        themeClasses={themeClasses}
+      />
+
+      <ValidationModal
+        isOpen={!!plankError}
+        onClose={() => setPlankError("")}
+        message={plankError}
+        locale={{
+          ErrorFillParams: locale.ErrorTitle,
+          OkButtonLabel: locale.OkButtonLabel,
+        }}
+        themeClasses={themeClasses}
+      />
+
       <AddPlankModal
         isOpen={plateImageModal.open}
         onClose={() => setPlateImageModal({ open: false, target: null })}
         onAdded={handlePlateImageAdded}
         themeClasses={themeClasses}
         locale={scoreboardLocale}
-        recommendedWidth={
-          plateImageModal.target === "formatPlateImage" ? 160 : 480
-        }
-        recommendedHeight={
-          plateImageModal.target === "formatPlateImage" ? 32 : 64
-        }
+        recommendedWidth={plateCropSize(plateImageModal.target).width}
+        recommendedHeight={plateCropSize(plateImageModal.target).height}
       />
     </PanelTemplate>
   );

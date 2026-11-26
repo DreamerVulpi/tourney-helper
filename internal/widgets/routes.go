@@ -15,6 +15,7 @@ func (s *Server) registerRoutes() {
 	s.router.POST("/p/q/state", s.requirePanelAuth("q"), s.handleQueuePanelState)
 	s.router.POST("/p/s/state", s.requirePanelAuth("s"), s.handleScoreboardPanelState)
 	s.router.GET("/p/s/formats", s.requirePanelAuth("s"), s.handleScoreboardFormats)
+	s.router.GET("/p/s/participants", s.requirePanelAuth("s"), s.handleScoreboardParticipants)
 	s.router.POST("/p/b/state", s.requirePanelAuth("b"), s.handleBracketPanelState)
 	s.router.GET("/p/s/slots", s.requirePanelAuth("s"), s.handleScoreboardSlots)
 	s.router.POST("/p/s/slot", s.requirePanelAuth("s"), s.handleScoreboardSlot)

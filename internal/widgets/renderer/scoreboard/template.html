@@ -599,7 +599,29 @@
         .scoreboard.has-element-shadow .side .logo img,
         .scoreboard.has-element-shadow .side .flag img,
         .scoreboard.has-element-shadow .side .reset-icon {
-            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
+            filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.85));
+        }
+
+        .scoreboard.has-text-shadow .side .name,
+        .scoreboard.has-text-shadow .side .team-tag,
+        .scoreboard.has-text-shadow .side .score,
+        .scoreboard.has-text-shadow .center .title,
+        .scoreboard.has-text-shadow .center .format {
+            text-shadow:
+                0 2px 4px #000000,
+                0 4px 10px #000000;
+        }
+
+        .scoreboard.has-text-stroke .side .name,
+        .scoreboard.has-text-stroke .side .team-tag,
+        .scoreboard.has-text-stroke .side .score,
+        .scoreboard.has-text-stroke .side .score-value,
+        .scoreboard.has-text-stroke .center .title,
+        .scoreboard.has-text-stroke .center .format {
+            -webkit-text-stroke:
+                var(--sb-text-stroke-width, 1px)
+                var(--sb-text-stroke-color, #000000);
+            paint-order: stroke fill;
         }
     </style>
     <style id="theme-style"> {{ .ThemeCSS }}</style>
@@ -1607,6 +1629,23 @@
         applySideWidth(state.sideWidth);
         applyVerticalOffsets(state.titleOffsetY, state.sideOffsetY);
 
+        const strokeColor = /^#[0-9a-fA-F]{6}$/.test(
+            String(state.textStrokeColor || ''),
+        )
+            ? String(state.textStrokeColor)
+            : '#000000';
+        const strokeWidth = Math.max(
+            1,
+            Math.min(8, Number(state.textStrokeWidth) || 1),
+        );
+        document.documentElement.style.setProperty(
+            '--sb-text-stroke-color',
+            strokeColor,
+        );
+        document.documentElement.style.setProperty(
+            '--sb-text-stroke-width',
+            strokeWidth + 'px',
+        );
         currentScoreAnimation = String(state.scoreAnimation || 'slide').toLowerCase();
         currentScoreAnimationDuration = safeAnimationDuration(
             state.scoreAnimationDuration,
@@ -1622,6 +1661,14 @@
             boardEl.classList.toggle(
                 'has-element-shadow',
                 state.elementShadow !== false,
+            );
+            boardEl.classList.toggle(
+                'has-text-shadow',
+                state.textShadow !== false,
+            );
+            boardEl.classList.toggle(
+                'has-text-stroke',
+                state.textStroke === true,
             );
         }
 

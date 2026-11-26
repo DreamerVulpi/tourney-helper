@@ -125,10 +125,10 @@ func (p *Participants) GetByNickname(ctx context.Context, nickname string) (enti
 
 func (p *Participants) TotalCount(ctx context.Context, gameName string) (int, error) {
 	const sql = `
-		SELECT COUNT(p.id)
+		SELECT COUNT(DISTINCT p.id)
 		FROM participants p
 		INNER JOIN participant_stats s ON p.id = s.participant_id
-		WHERE s.game_name = $1;
+		WHERE ($1 = '' OR s.game_name = $1);
 	`
 	var id int
 	err := p.Conn.QueryRowContext(ctx, sql, gameName).Scan(&id)
@@ -185,7 +185,14 @@ func (p *Participants) GetList(ctx context.Context, nameMessengerPlatform, nameT
 		LEFT JOIN participant_bans b ON p.id = b.participant_id
 		LEFT JOIN participant_accounts a_mess ON p.id = a_mess.participant_id AND a_mess.platform_name = $1
 		LEFT JOIN participant_accounts a_tour ON p.id = a_tour.participant_id AND a_tour.platform_name = $2
-		LEFT JOIN participant_stats s ON p.id = s.participant_id AND s.game_name = $3
+		LEFT JOIN participant_stats s ON s.id = (
+			SELECT ps.id
+			FROM participant_stats ps
+			WHERE ps.participant_id = p.id
+				AND ($3 = '' OR ps.game_name = $3)
+			ORDER BY ps.updated_at DESC, ps.id DESC
+			LIMIT 1
+		)
 		WHERE 
 			(
                 s.game_name = $3 OR NOT EXISTS (SELECT 1 FROM participant_stats WHERE participant_id = p.id) OR $3 = '' OR $3 IS NULL
@@ -321,7 +328,14 @@ func (p *Participants) GetListSortByRating(ctx context.Context, nameMessengerPla
 		LEFT JOIN participant_bans b ON p.id = b.participant_id
 		LEFT JOIN participant_accounts a_mess ON p.id = a_mess.participant_id AND a_mess.platform_name = $1
 		LEFT JOIN participant_accounts a_tour ON p.id = a_tour.participant_id AND a_tour.platform_name = $2
-		LEFT JOIN participant_stats s ON p.id = s.participant_id AND s.game_name = $3
+		LEFT JOIN participant_stats s ON s.id = (
+			SELECT ps.id
+			FROM participant_stats ps
+			WHERE ps.participant_id = p.id
+				AND ($3 = '' OR ps.game_name = $3)
+			ORDER BY ps.updated_at DESC, ps.id DESC
+			LIMIT 1
+		)
 		WHERE 
 			(
                 s.game_name = $3 OR NOT EXISTS (SELECT 1 FROM participant_stats WHERE participant_id = p.id) OR $3 = '' OR $3 IS NULL

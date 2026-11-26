@@ -78,6 +78,12 @@ const normalizeScoreboard = (s) => ({
       ? s.scoreAnimationDuration
       : 220,
   elementShadow: s?.elementShadow !== false,
+  textShadow: s?.textShadow !== false,
+  textStroke: Boolean(s?.textStroke),
+  textStrokeColor: /^#[0-9a-fA-F]{6}$/.test(String(s?.textStrokeColor || ""))
+    ? String(s.textStrokeColor)
+    : "#000000",
+  textStrokeWidth: Math.max(1, Math.min(8, Number(s?.textStrokeWidth) || 1)),
   titleOffsetY: Number.isFinite(Number(s?.titleOffsetY))
     ? Number(s.titleOffsetY)
     : 0,

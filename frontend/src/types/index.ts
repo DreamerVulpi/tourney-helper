@@ -71,6 +71,10 @@ export interface WidgetScoreboard {
   hideAnimationDuration: number;
   scoreAnimationDuration: number;
   elementShadow: boolean;
+  textShadow: boolean;
+  textStroke: boolean;
+  textStrokeColor: string;
+  textStrokeWidth: number;
   titleOffsetY: number;
   sideOffsetY: number;
   syncWithQueue: boolean;

@@ -269,6 +269,58 @@ const ImageCropModal = ({
     };
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen || !source || !geometry || saving) return;
+
+    const isTypingTarget = (target) =>
+      target instanceof HTMLElement &&
+      (target.isContentEditable ||
+        ["TEXTAREA", "SELECT"].includes(target.tagName) ||
+        (target.tagName === "INPUT" && target.type !== "range"));
+
+    const handleKeyDown = (event) => {
+      if (
+        event.defaultPrevented ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        isTypingTarget(event.target)
+      ) {
+        return;
+      }
+
+      const step = event.shiftKey ? 10 : 2;
+      let dx = 0;
+      let dy = 0;
+
+      switch (event.key) {
+        case "ArrowLeft":
+          dx = -step;
+          break;
+        case "ArrowRight":
+          dx = step;
+          break;
+        case "ArrowUp":
+          dy = -step;
+          break;
+        case "ArrowDown":
+          dy = step;
+          break;
+        default:
+          return;
+      }
+
+      event.preventDefault();
+      setPan((current) => ({
+        x: clamp(current.x + dx, -geometry.maxPanX, geometry.maxPanX),
+        y: clamp(current.y + dy, -geometry.maxPanY, geometry.maxPanY),
+      }));
+    };
+
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => window.removeEventListener("keydown", handleKeyDown, true);
+  }, [isOpen, source, geometry, saving]);
+
   const handleVideoTimeChange = useCallback(
     (value) => {
       const time = parseFloat(value);

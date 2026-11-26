@@ -34,11 +34,12 @@ type Server struct {
 	scoreboard      *handler.ScoreboardHandler
 	electronicQueue *handler.ElectronicQueueHandler
 
-	mu            sync.RWMutex
-	baseURL       string
-	language      string
-	widgetsStore  *WidgetsConfigStore
-	panelSecurity config.PanelSecurityCfg
+	mu                sync.RWMutex
+	baseURL           string
+	language          string
+	widgetsStore      *WidgetsConfigStore
+	participantSearch func(search string, limit, offset int) (PanelParticipantSearch, error)
+	panelSecurity     config.PanelSecurityCfg
 
 	authMu       sync.Mutex
 	authAttempts map[string]*panelAuthAttempt

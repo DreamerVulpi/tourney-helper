@@ -201,6 +201,7 @@ func NewDefaultWidgets() WidgetsCfg {
 
 	fontUppercase := true
 	elementShadow := true
+	textShadow := true
 	scoreboard := WidgetScoreboard{
 		Theme:             "default",
 		TitleMatch:        "CUSTOM NAME",
@@ -209,6 +210,7 @@ func NewDefaultWidgets() WidgetsCfg {
 		FontItalic:        false,
 		FontUppercase:     &fontUppercase,
 		ElementShadow:     &elementShadow,
+		TextShadow:        &textShadow,
 		MainFontSize:      24,
 		HideLogos:         false,
 		HideFlags:         false,

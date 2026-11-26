@@ -58,6 +58,15 @@ export function buildScoreboardWidgetState(scoreboard, settings) {
         ? board.scoreAnimationDuration
         : 220,
     elementShadow: board.elementShadow !== false,
+    textShadow: board.textShadow !== false,
+    textStroke: board.textStroke === true,
+    textStrokeColor: /^#[0-9a-fA-F]{6}$/.test(String(board.textStrokeColor || ""))
+      ? String(board.textStrokeColor)
+      : "#000000",
+    textStrokeWidth: Math.max(
+      1,
+      Math.min(8, Number(board.textStrokeWidth) || 1),
+    ),
     titleOffsetY: Number.isFinite(Number(board.titleOffsetY))
       ? Number(board.titleOffsetY)
       : 0,

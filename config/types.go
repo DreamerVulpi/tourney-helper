@@ -146,6 +146,10 @@ type WidgetScoreboard struct {
 	HideAnimation     string  `toml:"hideAnimation,omitempty" json:"hideAnimation"`
 	ScoreAnimation    string  `toml:"scoreAnimation,omitempty" json:"scoreAnimation"`
 	ElementShadow     *bool   `toml:"elementShadow,omitempty" json:"elementShadow"`
+	TextShadow        *bool   `toml:"textShadow,omitempty" json:"textShadow"`
+	TextStroke        bool    `toml:"textStroke,omitempty" json:"textStroke"`
+	TextStrokeColor   string  `toml:"textStrokeColor,omitempty" json:"textStrokeColor"`
+	TextStrokeWidth   int     `toml:"textStrokeWidth,omitempty" json:"textStrokeWidth"`
 	TitleOffsetY      int     `toml:"titleOffsetY,omitempty" json:"titleOffsetY"`
 	SideOffsetY       int     `toml:"sideOffsetY,omitempty" json:"sideOffsetY"`
 	ShowAnimDuration  int     `toml:"showAnimationDuration,omitempty" json:"showAnimationDuration"`

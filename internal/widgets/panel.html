@@ -291,6 +291,40 @@
       gap: 8px;
       min-width: 0;
     }
+    .side-head {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .side-head h2 {
+      margin: 0;
+      text-align: left;
+    }
+    .side-add {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border-radius: 6px;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      background: rgba(37, 99, 235, 0.14);
+      color: #60a5fa;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .side-add:hover,
+    .side-add:focus {
+      background: #2563eb;
+      color: #fff;
+      outline: none;
+    }
+    .side-add svg {
+      width: 13px;
+      height: 13px;
+    }
     .score-side .score-row {
       flex-direction: column;
       gap: 4px;
@@ -606,6 +640,150 @@
       font-weight: 800;
       text-align: center;
     }
+    .player-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .player-modal[hidden] { display: none; }
+    .player-modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(2px);
+    }
+    .player-modal-dialog {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: min(560px, 100%);
+      max-height: min(80vh, 700px);
+      padding: 16px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #111;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+    }
+    .player-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 900;
+      font-style: italic;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .player-modal-close {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+      color: #94a3b8;
+      cursor: pointer;
+    }
+    .player-modal-close:hover { color: #fff; }
+    .player-modal-close svg { width: 14px; height: 14px; }
+    .player-search { position: relative; }
+    .player-search svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      width: 16px;
+      height: 16px;
+      transform: translateY(-50%);
+      color: #64748b;
+      pointer-events: none;
+    }
+    .player-search input { padding-left: 38px; }
+    .player-list {
+      flex: 1;
+      min-height: 180px;
+      max-height: 50vh;
+      overflow-y: auto;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .player-option {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      width: 100%;
+      padding: 9px 12px;
+      border: 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      background: transparent;
+      color: #f8fafc;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .player-option:last-child { border-bottom: 0; }
+    .player-option:hover,
+    .player-option:focus {
+      background: rgba(37, 99, 235, 0.16);
+      outline: none;
+    }
+    .player-option-name {
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .player-option-details {
+      color: #94a3b8;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .player-empty {
+      padding: 18px 12px;
+      color: #94a3b8;
+      font-size: 11px;
+      font-weight: 800;
+      text-align: center;
+    }
+    .player-modal-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: #94a3b8;
+      font-size: 10px;
+      font-weight: 800;
+      font-style: italic;
+      text-transform: uppercase;
+    }
+    .player-more {
+      min-height: 34px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+      color: #f8fafc;
+      font: inherit;
+      font-size: 10px;
+      font-weight: 900;
+      font-style: italic;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .player-more:disabled { opacity: 0.45; cursor: default; }
+    @media (max-width: 520px) {
+      .player-modal { padding: 8px; }
+      .player-modal-dialog { padding: 12px; border-radius: 16px; }
+    }
     .bracket-settings {
       display: grid;
       grid-template-columns: minmax(0, 0.5fr) minmax(0, 0.9fr) minmax(0, 0.6fr);
@@ -871,7 +1049,12 @@
       <section class="card wide">
         <div class="score-layout">
           <div class="side score-side">
-            <h2>{{.Labels.Participant1}}</h2>
+            <div class="side-head">
+              <h2>{{.Labels.Participant1}}</h2>
+              <button type="button" class="side-add" data-side="P1" title="{{.Labels.AddPlayerFromDb}}" aria-label="{{.Labels.AddPlayerFromDb}}" aria-haspopup="dialog" aria-controls="sb-player-modal">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+              </button>
+            </div>
             <div class="side-main">
               <div class="side-fields">
                 <input id="sb-p1-tag" type="text" placeholder="{{.Labels.Tag}}">
@@ -975,7 +1158,12 @@
             </div>
           </div>
           <div class="side score-side score-side-p2">
-            <h2>{{.Labels.Participant2}}</h2>
+            <div class="side-head">
+              <h2>{{.Labels.Participant2}}</h2>
+              <button type="button" class="side-add" data-side="P2" title="{{.Labels.AddPlayerFromDb}}" aria-label="{{.Labels.AddPlayerFromDb}}" aria-haspopup="dialog" aria-controls="sb-player-modal">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+              </button>
+            </div>
             <div class="side-main">
               <div class="score-row">
                 <button class="score-btn" data-side="P2" data-delta="1">+</button>
@@ -1121,6 +1309,29 @@
       {{end}}
     </div>
   </main>
+
+  {{if eq .Widget "s"}}
+  <div class="player-modal" id="sb-player-modal" hidden>
+    <div class="player-modal-backdrop" data-player-close></div>
+    <div class="player-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="sb-player-modal-title">
+      <div class="player-modal-head">
+        <span id="sb-player-modal-title">{{.Labels.PickPlayerTitle}}</span>
+        <button type="button" class="player-modal-close" data-player-close title="{{.Labels.Close}}" aria-label="{{.Labels.Close}}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12"/><path d="m18 6-12 12"/></svg>
+        </button>
+      </div>
+      <div class="player-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="sb-player-search" type="text" placeholder="{{.Labels.SearchPlayer}}" aria-label="{{.Labels.SearchPlayer}}" autocomplete="off">
+      </div>
+      <div class="player-list" id="sb-player-list"></div>
+      <div class="player-modal-foot">
+        <span id="sb-player-count"></span>
+        <button type="button" class="player-more" id="sb-player-more" hidden>{{.Labels.LoadMorePlayers}}</button>
+      </div>
+    </div>
+  </div>
+  {{end}}
 
   <script>
     (function () {
@@ -1793,6 +2004,164 @@
           }
         };
         const save = () => saveState(collect());
+        const playerModal = document.getElementById('sb-player-modal');
+        const playerModalTitle = document.getElementById('sb-player-modal-title');
+        const playerSearchInput = document.getElementById('sb-player-search');
+        const playerList = document.getElementById('sb-player-list');
+        const playerCount = document.getElementById('sb-player-count');
+        const playerMore = document.getElementById('sb-player-more');
+        const playerSideLabels = {
+          P1: '{{.Labels.Participant1}}',
+          P2: '{{.Labels.Participant2}}',
+        };
+        const playerPageSize = 20;
+        let playerSide = 'P1';
+        let playerQuery = '';
+        let playerItems = [];
+        let playerTotal = 0;
+        let playerOffset = 0;
+        let playerHasMore = false;
+        let playerLoading = false;
+        let playerRequestId = 0;
+        let playerTimer = null;
+
+        const renderPlayers = () => {
+          if (!playerList) return;
+          playerList.innerHTML = '';
+          if (playerItems.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'player-empty';
+            empty.textContent = '{{.Labels.NoPlayers}}';
+            playerList.appendChild(empty);
+          } else {
+            playerItems.forEach((player) => {
+              const option = document.createElement('button');
+              option.type = 'button';
+              option.className = 'player-option';
+              const nameEl = document.createElement('span');
+              nameEl.className = 'player-option-name';
+              nameEl.textContent = String(player.name || '—');
+              option.appendChild(nameEl);
+              const details = [
+                player.gameName,
+                player.gameId && player.gameId !== 'N/D' ? 'ID: ' + player.gameId : '',
+                player.region && player.region !== 'N/D' ? player.region : '',
+                Number(player.rating) > 0 ? '★ ' + player.rating : '',
+              ].filter(Boolean);
+              if (details.length > 0) {
+                const detailsEl = document.createElement('span');
+                detailsEl.className = 'player-option-details';
+                detailsEl.textContent = details.join(' · ');
+                option.appendChild(detailsEl);
+              }
+              option.addEventListener('click', () => {
+                const target = playerSide === 'P2' ? p2 : p1;
+                target.name.value = String(player.name || '');
+                closePlayerPicker();
+                save();
+              });
+              playerList.appendChild(option);
+            });
+          }
+          if (playerCount) {
+            playerCount.textContent = playerQuery || playerTotal <= playerItems.length
+              ? String(playerItems.length)
+              : playerItems.length + ' / ' + playerTotal;
+          }
+          if (playerMore) {
+            playerMore.hidden = !playerHasMore;
+          }
+        };
+
+        const loadPlayers = async (offset, replace) => {
+          if (!playerModal || playerModal.hidden) return;
+          const requestId = playerRequestId + 1;
+          playerRequestId = requestId;
+          playerLoading = true;
+          if (playerMore) playerMore.disabled = true;
+          if (replace && playerList) {
+            playerList.innerHTML = '<div class="player-empty">{{.Labels.Loading}}</div>';
+          }
+          try {
+            const params = new URLSearchParams({
+              search: playerQuery,
+              limit: String(playerPageSize),
+              offset: String(offset),
+            });
+            const data = await getJSON('/p/s/participants?' + params.toString());
+            if (requestId !== playerRequestId || playerModal.hidden) return;
+            const items = Array.isArray(data?.items) ? data.items : [];
+            playerItems = replace ? items : playerItems.concat(items);
+            playerTotal = Number(data?.totalCount) || 0;
+            playerOffset = playerItems.length;
+            playerHasMore = items.length >= playerPageSize;
+            renderPlayers();
+          } catch (err) {
+            if (requestId !== playerRequestId || playerModal.hidden) return;
+            playerItems = [];
+            playerTotal = 0;
+            playerOffset = 0;
+            playerHasMore = false;
+            if (playerList) {
+              playerList.innerHTML = '<div class="player-empty">{{.Labels.PlayerSearchError}}</div>';
+            }
+            if (playerCount) playerCount.textContent = '';
+            if (playerMore) playerMore.hidden = true;
+          } finally {
+            if (requestId === playerRequestId) {
+              playerLoading = false;
+              if (playerMore) playerMore.disabled = false;
+            }
+          }
+        };
+
+        const openPlayerPicker = (side) => {
+          if (!playerModal) return;
+          playerSide = side === 'P2' ? 'P2' : 'P1';
+          playerQuery = '';
+          playerItems = [];
+          playerTotal = 0;
+          playerOffset = 0;
+          playerHasMore = false;
+          playerRequestId += 1;
+          if (playerSearchInput) playerSearchInput.value = '';
+          if (playerModalTitle) {
+            playerModalTitle.textContent = '{{.Labels.PickPlayerTitle}} · ' + playerSideLabels[playerSide];
+          }
+          playerModal.hidden = false;
+          renderPlayers();
+          loadPlayers(0, true);
+          requestAnimationFrame(() => playerSearchInput?.focus());
+        };
+
+        const closePlayerPicker = () => {
+          if (!playerModal) return;
+          clearTimeout(playerTimer);
+          playerTimer = null;
+          playerModal.hidden = true;
+          playerRequestId += 1;
+        };
+
+        document.querySelectorAll('.side-add').forEach((button) => {
+          button.addEventListener('click', () => openPlayerPicker(button.dataset.side));
+        });
+        playerSearchInput?.addEventListener('input', () => {
+          playerQuery = playerSearchInput.value.trim();
+          playerRequestId += 1;
+          clearTimeout(playerTimer);
+          playerTimer = setTimeout(() => loadPlayers(0, true), 350);
+        });
+        playerMore?.addEventListener('click', () => {
+          if (!playerLoading) loadPlayers(playerOffset, false);
+        });
+        document.querySelectorAll('[data-player-close]').forEach((element) => {
+          element.addEventListener('click', closePlayerPicker);
+        });
+        document.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape' && playerModal && !playerModal.hidden) {
+            closePlayerPicker();
+          }
+        });
         const switchSides = async () => {
           const current = collect();
           const sourceP1 = current.P1 || {};
@@ -1897,6 +2266,8 @@
           frame.style.border = '0';
           frame.style.visibility = 'hidden';
           frame.style.pointerEvents = 'none';
+          frame.style.userSelect = 'none';
+          frame.style.webkitUserSelect = 'none';
           frame.setAttribute('aria-hidden', 'true');
           frame.tabIndex = -1;
           frame.addEventListener('load', () => {

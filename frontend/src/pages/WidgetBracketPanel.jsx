@@ -578,8 +578,9 @@ const WidgetBracketPanel = ({
                         className="absolute inset-0 block w-full h-full border-0 rounded-[0.5rem]"
                         title="Tournament Bracket"
                         allowtransparency="true"
+                        draggable={false}
                         onLoad={() => setIframeLoaded(true)}
-                        style={{ background: "transparent" }}
+                        style={{ background: "transparent", userSelect: "none" }}
                     />
 
                     {/* Плавающая панель сверху */}

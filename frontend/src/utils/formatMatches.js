@@ -1,4 +1,5 @@
 const BO_VALUES = [1, 2, 3, 5, 7];
+const EXTRA_FT_VALUES = [15, 20, 25, 50, 100];
 
 const formats = [];
 
@@ -8,6 +9,10 @@ for (let i = 1; i <= 10; i++) {
     formats.push({ value: `BO${i}`, label: `BO${i}`, order: i, group: 1 });
   }
 }
+
+EXTRA_FT_VALUES.forEach((value) => {
+  formats.push({ value: `FT${value}`, label: `FT${value}`, order: value, group: 0 });
+});
 
 formats.sort((a, b) => a.order - b.order || a.group - b.group);
 

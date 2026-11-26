@@ -32,6 +32,18 @@ func (s *Server) widgetsConfigStore() *WidgetsConfigStore {
 	return s.widgetsStore
 }
 
+func (s *Server) SetParticipantSearch(fn func(search string, limit, offset int) (PanelParticipantSearch, error)) {
+	s.mu.Lock()
+	s.participantSearch = fn
+	s.mu.Unlock()
+}
+
+func (s *Server) participantSearcher() func(search string, limit, offset int) (PanelParticipantSearch, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.participantSearch
+}
+
 type panelLabels struct {
 	Back               string
 	Loading            string
@@ -83,6 +95,13 @@ type panelLabels struct {
 	Show               string
 	Hide               string
 	SwitchSides        string
+	AddPlayerFromDb    string
+	PickPlayerTitle    string
+	SearchPlayer       string
+	NoPlayers          string
+	LoadMorePlayers    string
+	PlayerSearchError  string
+	Close              string
 	ResetScore         string
 	AuthTitle          string
 	AuthDescription    string
@@ -103,6 +122,20 @@ type panelPageData struct {
 type panelSlotMeta struct {
 	Active int      `json:"active"`
 	Names  []string `json:"names"`
+}
+
+type PanelParticipant struct {
+	ID       int    `json:"id"`
+	Name     string `json:"name"`
+	GameName string `json:"gameName"`
+	GameID   string `json:"gameId"`
+	Region   string `json:"region"`
+	Rating   int    `json:"rating"`
+}
+
+type PanelParticipantSearch struct {
+	Items      []PanelParticipant `json:"items"`
+	TotalCount int                `json:"totalCount"`
 }
 
 //go:embed panel.html
@@ -426,6 +459,41 @@ func (s *Server) handleScoreboardFormats(c *gin.Context) {
 	})
 }
 
+func (s *Server) handleScoreboardParticipants(c *gin.Context) {
+	if !s.scoreboard.Available() {
+		c.Status(http.StatusNotFound)
+		return
+	}
+	searcher := s.participantSearcher()
+	if searcher == nil {
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "participants_unavailable"})
+		return
+	}
+
+	search := strings.TrimSpace(c.Query("search"))
+	limit := 20
+	if value, err := strconv.Atoi(c.Query("limit")); err == nil && value > 0 {
+		limit = value
+	}
+	if limit > 50 {
+		limit = 50
+	}
+	offset := 0
+	if value, err := strconv.Atoi(c.Query("offset")); err == nil && value > 0 {
+		offset = value
+	}
+
+	result, err := searcher(search, limit, offset)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	if result.Items == nil {
+		result.Items = []PanelParticipant{}
+	}
+	c.JSON(http.StatusOK, result)
+}
+
 func normalizeFormatMode(mode string) string {
 	switch strings.ToLower(strings.TrimSpace(mode)) {
 	case "ft":
@@ -440,8 +508,9 @@ func normalizeFormatMode(mode string) string {
 func panelFormatOptions(mode string) []panelFormatOption {
 	normalized := normalizeFormatMode(mode)
 	boValues := map[int]bool{1: true, 2: true, 3: true, 5: true, 7: true}
-	options := make([]panelFormatOption, 0, 15)
-	for i := 1; i <= 10; i++ {
+	ftValues := []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 25, 50, 100}
+	options := make([]panelFormatOption, 0, 20)
+	for _, i := range ftValues {
 		if normalized != "bo" {
 			value := "FT" + strconv.Itoa(i)
 			options = append(options, panelFormatOption{Value: value, Label: value})
@@ -468,6 +537,9 @@ func panelLabelsFor(lang string) panelLabels {
 		Gap: "Отступ", PlateWidth: "Длина плашки", ScaleTab: "Масштаб",
 		SearchFlags: "Поиск флага", SearchFormat: "Поиск формата", Search: "Поиск...", NoFlag: "Без флага", NoResults: "Ничего не найдено",
 		Show: "Показать", Hide: "Скрыть", SwitchSides: "Сменить стороны", ResetScore: "Сбросить счет",
+		AddPlayerFromDb: "Добавить игрока из базы", PickPlayerTitle: "Выбрать игрока",
+		SearchPlayer: "Поиск игрока...", NoPlayers: "Игроки не найдены",
+		LoadMorePlayers: "Загрузить ещё", PlayerSearchError: "Не удалось загрузить игроков", Close: "Закрыть",
 		AuthTitle: "Введите PIN", AuthDescription: "Введите 4-значный PIN для доступа к настройкам.",
 		AuthSubmit: "Войти", AuthError: "Неверный PIN", AuthLocked: "Доступ заблокирован",
 		AuthRetryIn: "Повторите через", AuthAttemptsLeft: "Осталось попыток",
@@ -486,6 +558,9 @@ func panelLabelsFor(lang string) panelLabels {
 			Gap: "Spacing", PlateWidth: "Plate width", ScaleTab: "Scale",
 			SearchFlags: "Search flag", SearchFormat: "Search format", Search: "Search...", NoFlag: "No flag", NoResults: "Nothing found",
 			Show: "Show", Hide: "Hide", SwitchSides: "Switch sides", ResetScore: "Reset score",
+			AddPlayerFromDb: "Add player from database", PickPlayerTitle: "Select player",
+			SearchPlayer: "Search player...", NoPlayers: "No players found",
+			LoadMorePlayers: "Load more", PlayerSearchError: "Failed to load players", Close: "Close",
 			AuthTitle: "Enter PIN", AuthDescription: "Enter the 4-digit PIN to access settings.",
 			AuthSubmit: "Unlock", AuthError: "Incorrect PIN", AuthLocked: "Access locked",
 			AuthRetryIn: "Try again in", AuthAttemptsLeft: "Attempts left",

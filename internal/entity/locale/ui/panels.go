@@ -579,6 +579,11 @@ type SettingsPanel struct {
 	AnimPop                     string
 	ScoreAnimationLabel         string
 	ElementShadowLabel          string
+	ElementShadowHint           HelpQA
+	TextShadowLabel             string
+	TextStrokeLabel             string
+	TextStrokeColorLabel        string
+	TextStrokeWidthLabel        string
 	TitleOffsetLabel            string
 	SideOffsetLabel             string
 	ShowAnimationDurationLabel  string
