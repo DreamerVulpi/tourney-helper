@@ -625,6 +625,32 @@
         }
     </style>
     <style id="theme-style"> {{ .ThemeCSS }}</style>
+    <style id="layout-lock">
+        /* Keep plate geometry independent of text metrics and theme content. */
+        .scoreboard .side {
+            width: var(--sb-side-width, 460px);
+            min-width: var(--sb-side-width, 460px);
+            max-width: var(--sb-side-width, 460px);
+            flex: 0 0 var(--sb-side-width, 460px);
+            height: var(--sb-side-height, var(--sb-plate-height, 64px));
+            min-height: var(--sb-side-height, var(--sb-plate-height, 64px));
+            max-height: var(--sb-side-height, var(--sb-plate-height, 64px));
+        }
+
+        .scoreboard .side:not(.reset-overflow) {
+            overflow: hidden;
+        }
+
+        .scoreboard .side.reset-overflow {
+            overflow: visible;
+        }
+
+        .scoreboard .text-group {
+            min-height: 0;
+            max-height: 100%;
+            overflow: hidden;
+        }
+    </style>
 </head>
 <body style="background: transparent !important;">
 <div class="scoreboard-wrapper" style="background: transparent !important;">
@@ -1243,7 +1269,11 @@
                     if (!img || !img.naturalWidth || !img.naturalHeight) return;
                     const width = sideEl.offsetWidth || 460;
                     const aspect = img.naturalWidth / img.naturalHeight;
-                    sideEl.style.height = Math.max(1, Math.round(width / aspect)) + 'px';
+                    const nextHeight = Math.max(1, Math.round(width / aspect)) + 'px';
+                    if (sideEl.style.getPropertyValue('--sb-side-height') === nextHeight) {
+                        return;
+                    }
+                    sideEl.style.setProperty('--sb-side-height', nextHeight);
                     requestAnimationFrame(() => applyScale(lastScale));
                 };
 
@@ -1253,7 +1283,8 @@
                 if (img.complete) fitHeight(img);
             } else {
                 sideEl.style.backgroundImage = '';
-                sideEl.style.height = '';
+                sideEl.style.removeProperty('--sb-side-height');
+                sideEl.style.removeProperty('height');
             }
         }
     }
@@ -1472,6 +1503,7 @@
 
     let lastScale = 1;
     let lastScaleLimitKey = '';
+    let lastScaleGeometryKey = '';
 
     function reportScaleLimit(maxScale, boardWidth, boardHeight) {
         if (!isPreview || !window.parent || window.parent === window) return;
@@ -1674,8 +1706,24 @@
 
         fitAllNameFonts();
 
-        // Apply scale after the layout width has been recalculated.
-        applyScale(state.scale);
+        // Typography changes must not re-fit (and therefore resize) the whole
+        // widget. Only geometry-affecting fields trigger a new scale fit.
+        const geometryKey = [
+            state.scale,
+            state.sideWidth,
+            state.sideGap,
+            state.theme,
+            state.plateMode,
+            state.P1?.plateImage,
+            state.P2?.plateImage,
+            state.previewResolution,
+            canvasSize ? `${canvasSize.width}x${canvasSize.height}` : '',
+        ].join('|');
+
+        if (geometryKey !== lastScaleGeometryKey) {
+            lastScaleGeometryKey = geometryKey;
+            applyScale(state.scale);
+        }
         applyVisibility(
             state.hidden,
             state.showAnimation,
