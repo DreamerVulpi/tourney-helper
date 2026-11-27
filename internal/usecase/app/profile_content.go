@@ -112,6 +112,7 @@ func collectSelectedWidgetContent(profileName string) ([]profileContentFile, err
 		addTheme("scoreboard/themes", scoreboard.Theme)
 		addAsset("scoreboard/planks", scoreboard.TitlePlateImage)
 		addAsset("scoreboard/planks", scoreboard.FormatPlateImage)
+		addAsset("scoreboard/planks", scoreboard.PlateBackdropImage)
 
 		for _, side := range []config.Side{scoreboard.P1, scoreboard.P2} {
 			addAsset("scoreboard/logos", side.LogoPath)

@@ -73,8 +73,17 @@ const PLATE_CROP_SIZES = {
   formatPlateImage: { width: 160, height: 32 },
 };
 
-const plateCropSize = (target) =>
-  PLATE_CROP_SIZES[target] ?? PLATE_CROP_SIZES.titlePlateImage;
+const plateCropSize = (target, scoreboard) => {
+  if (target === "plateBackdropImage") {
+    const sideWidth = Number(scoreboard?.sideWidth) || 460;
+    const sideGap = Number(scoreboard?.sideGap) || 480;
+    return {
+      width: Math.max(1, Math.round(sideWidth * 2 + sideGap)),
+      height: 64,
+    };
+  }
+  return PLATE_CROP_SIZES[target] ?? PLATE_CROP_SIZES.titlePlateImage;
+};
 
 const normalizeScale = (value) => {
   const numeric = Number(value);
@@ -339,6 +348,9 @@ const SettingsPanel = ({
   );
   const titlePlateImage = scoreboard?.titlePlateImage ?? "";
   const formatPlateImage = scoreboard?.formatPlateImage ?? "";
+  const plateBackdropImage = scoreboard?.plateBackdropImage ?? "";
+  const plateBackdropEnabled = scoreboard?.plateBackdropEnabled !== false;
+  const seamlessPlates = scoreboard?.seamlessPlates === true;
   const fontWeight =
     typeof scoreboard?.fontWeight === "number" && scoreboard.fontWeight > 0
       ? scoreboard.fontWeight
@@ -517,6 +529,18 @@ const SettingsPanel = ({
     });
   };
 
+  const handleSeamlessPlatesChange = (value) => {
+    updateConfig("widgets", {
+      scoreboard: { seamlessPlates: Boolean(value) },
+    });
+  };
+
+  const handlePlateBackdropEnabledChange = (value) => {
+    updateConfig("widgets", {
+      scoreboard: { plateBackdropEnabled: Boolean(value) },
+    });
+  };
+
   const handleFontWeightChange = (value) => {
     const numeric = Math.max(100, Math.min(900, Number(value) || 700));
     updateConfig("widgets", {
@@ -661,6 +685,9 @@ const SettingsPanel = ({
       }
       if (scoreboard?.formatPlateImage === oldName) {
         patch.formatPlateImage = newName;
+      }
+      if (scoreboard?.plateBackdropImage === oldName) {
+        patch.plateBackdropImage = newName;
       }
       if (scoreboard?.P1?.plateImage === oldName) {
         patch.P1 = { ...scoreboard.P1, plateImage: newName };
@@ -1191,11 +1218,11 @@ const SettingsPanel = ({
       id: "customization",
       title: locale.CustomizationTitle,
       icon: Move,
-      keywords: `customization appearance scoreboard format offset px ${locale.FormatOffsetLabel} widget language ${locale.BracketWidgetLanguageLabel} ${locale.ScoreboardWidgetLabel} ${locale.BracketWidgetLabel} ${locale.TitlePlateImageLabel} ${locale.FormatPlateImageLabel} ${locale.FontWeightLabel} ${locale.FontItalicLabel} ${locale.FontUppercaseLabel} ${locale.ShowAnimationLabel} ${locale.HideAnimationLabel} ${locale.ScoreAnimationLabel} ${locale.ShowAnimationDurationLabel} ${locale.HideAnimationDurationLabel} ${locale.ScoreAnimationDurationLabel} ${locale.ElementShadowLabel} ${locale.TextShadowLabel} ${locale.TextStrokeLabel} ${locale.TextStrokeColorLabel} ${locale.TextStrokeWidthLabel} ${locale.TitleOffsetLabel} ${locale.SideOffsetLabel}`,
+      keywords: `customization appearance scoreboard format offset px ${locale.FormatOffsetLabel} widget language ${locale.BracketWidgetLanguageLabel} ${locale.ScoreboardWidgetLabel} ${locale.BracketWidgetLabel} ${locale.TitlePlateImageLabel} ${locale.FormatPlateImageLabel} ${locale.SeamlessPlatesLabel} ${locale.PlateBackdropImageLabel} ${locale.PlateBackdropEnabledLabel} ${locale.FontWeightLabel} ${locale.FontItalicLabel} ${locale.FontUppercaseLabel} ${locale.ShowAnimationLabel} ${locale.HideAnimationLabel} ${locale.ScoreAnimationLabel} ${locale.ShowAnimationDurationLabel} ${locale.HideAnimationDurationLabel} ${locale.ScoreAnimationDurationLabel} ${locale.ElementShadowLabel} ${locale.TextShadowLabel} ${locale.TextStrokeLabel} ${locale.TextStrokeColorLabel} ${locale.TextStrokeWidthLabel} ${locale.TitleOffsetLabel} ${locale.SideOffsetLabel}`,
       items: [
         {
           id: "customizationLayout",
-          keywords: `widget language locale bracket ${locale.BracketWidgetLanguageLabel} scoreboard format offset px ${locale.FormatOffsetLabel} ${locale.ScoreboardWidgetLabel} ${locale.BracketWidgetLabel} ${locale.TitlePlateImageLabel} ${locale.FormatPlateImageLabel} ${locale.FontWeightLabel} ${locale.FontItalicLabel} ${locale.FontUppercaseLabel} ${locale.ShowAnimationLabel} ${locale.HideAnimationLabel} ${locale.ScoreAnimationLabel} ${locale.ShowAnimationDurationLabel} ${locale.HideAnimationDurationLabel} ${locale.ScoreAnimationDurationLabel} ${locale.ElementShadowLabel} ${locale.TextShadowLabel} ${locale.TextStrokeLabel} ${locale.TextStrokeColorLabel} ${locale.TextStrokeWidthLabel} ${locale.TitleOffsetLabel} ${locale.SideOffsetLabel}`,
+          keywords: `widget language locale bracket ${locale.BracketWidgetLanguageLabel} scoreboard format offset px ${locale.FormatOffsetLabel} ${locale.ScoreboardWidgetLabel} ${locale.BracketWidgetLabel} ${locale.TitlePlateImageLabel} ${locale.FormatPlateImageLabel} ${locale.SeamlessPlatesLabel} ${locale.PlateBackdropImageLabel} ${locale.PlateBackdropEnabledLabel} ${locale.FontWeightLabel} ${locale.FontItalicLabel} ${locale.FontUppercaseLabel} ${locale.ShowAnimationLabel} ${locale.HideAnimationLabel} ${locale.ScoreAnimationLabel} ${locale.ShowAnimationDurationLabel} ${locale.HideAnimationDurationLabel} ${locale.ScoreAnimationDurationLabel} ${locale.ElementShadowLabel} ${locale.TextShadowLabel} ${locale.TextStrokeLabel} ${locale.TextStrokeColorLabel} ${locale.TextStrokeWidthLabel} ${locale.TitleOffsetLabel} ${locale.SideOffsetLabel}`,
           node: (
             <div className="flex flex-col gap-4">
               <div
@@ -1311,6 +1338,24 @@ const SettingsPanel = ({
                       themeClasses={themeClasses}
                     />
                   </div>
+                </div>
+
+                <div className="w-full max-w-[20rem]">
+                  <ToggleSwitch
+                    label={
+                      <>
+                        {locale.SeamlessPlatesLabel}
+                        <HelpHint
+                          hint={locale.SeamlessPlatesHint}
+                          themeClasses={themeClasses}
+                        />
+                      </>
+                    }
+                    checked={seamlessPlates}
+                    onChange={handleSeamlessPlatesChange}
+                    className="h-11"
+                    themeClasses={themeClasses}
+                  />
                 </div>
 
                 <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-2">
@@ -1513,6 +1558,23 @@ const SettingsPanel = ({
                     "formatPlateImage",
                     locale.FormatPlateImageLabel,
                     formatPlateImage,
+                  )}
+                </div>
+
+                <div className="flex w-full flex-col gap-2">
+                  <div className="w-full max-w-[20rem]">
+                    <ToggleSwitch
+                      label={locale.PlateBackdropEnabledLabel}
+                      checked={plateBackdropEnabled}
+                      onChange={handlePlateBackdropEnabledChange}
+                      className="h-11"
+                      themeClasses={themeClasses}
+                    />
+                  </div>
+                  {renderPlateImageField(
+                    "plateBackdropImage",
+                    locale.PlateBackdropImageLabel,
+                    plateBackdropImage,
                   )}
                 </div>
               </div>
@@ -1884,11 +1946,11 @@ const SettingsPanel = ({
         isOpen={plankEdit.open}
         imageSrc={plankEdit.dataUrl}
         aspectRatio={
-          plateCropSize(plankEdit.target).width /
-          plateCropSize(plankEdit.target).height
+          plateCropSize(plankEdit.target, scoreboard).width /
+          plateCropSize(plankEdit.target, scoreboard).height
         }
-        outputWidth={plateCropSize(plankEdit.target).width}
-        outputHeight={plateCropSize(plankEdit.target).height}
+        outputWidth={plateCropSize(plankEdit.target, scoreboard).width}
+        outputHeight={plateCropSize(plankEdit.target, scoreboard).height}
         title={scoreboardLocale?.EditImageTitle}
         onClose={() =>
           setPlankEdit({ open: false, name: null, dataUrl: "", target: null })
@@ -1964,8 +2026,8 @@ const SettingsPanel = ({
         onAdded={handlePlateImageAdded}
         themeClasses={themeClasses}
         locale={scoreboardLocale}
-        recommendedWidth={plateCropSize(plateImageModal.target).width}
-        recommendedHeight={plateCropSize(plateImageModal.target).height}
+        recommendedWidth={plateCropSize(plateImageModal.target, scoreboard).width}
+        recommendedHeight={plateCropSize(plateImageModal.target, scoreboard).height}
       />
     </PanelTemplate>
   );

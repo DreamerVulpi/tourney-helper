@@ -266,6 +266,9 @@ const WidgetScoreboardPlate = ({
     scoreboard?.plateMode === "custom" ? "custom" : "builtin";
   const format = scoreboard?.format ?? "FT2";
   const hidden = scoreboard?.hidden === true;
+  const seamlessPlates = scoreboard?.seamlessPlates === true;
+  const plateBackdropImage = scoreboard?.plateBackdropImage ?? "";
+  const plateBackdropEnabled = scoreboard?.plateBackdropEnabled !== false;
   const hotkeysDisabled =
     settings?.DisableHotkeys ?? settings?.disableHotkeys ?? false;
   const visibilityHotkey = hotkeysDisabled
@@ -386,6 +389,7 @@ const WidgetScoreboardPlate = ({
   const [previewZoom, setPreviewZoom] = useState(1);
   const [previewPan, setPreviewPan] = useState({ x: 0, y: 0 });
   const [scaleLimit, setScaleLimit] = useState(2);
+  const [previewBoardWidth, setPreviewBoardWidth] = useState(0);
   const scaleMax = useMemo(() => {
     const limit = Math.max(0.01, Math.min(2, Number(scaleLimit) || 2));
     const snapped =
@@ -437,7 +441,10 @@ const WidgetScoreboardPlate = ({
     const availableWidth = Math.max(0, previewContainerSize.width - padding);
     if (!availableWidth) return 0.01;
 
-    const boardWidth = Math.max(1, readySideWidth * 2 + readyGap);
+    const boardWidth = Math.max(
+      1,
+      previewBoardWidth || readySideWidth * 2 + readyGap,
+    );
     const canvasWidth = Math.max(1, previewResolution.width);
     const widgetScale = Math.max(
       0.1,
@@ -448,6 +455,7 @@ const WidgetScoreboardPlate = ({
   }, [
     previewContainerSize.width,
     previewResolution,
+    previewBoardWidth,
     readySideWidth,
     readyGap,
   ]);
@@ -495,9 +503,11 @@ const WidgetScoreboardPlate = ({
 
   useEffect(() => {
     setScaleLimit(2);
+    setPreviewBoardWidth(0);
   }, [
     readySideWidth,
     readyGap,
+    seamlessPlates,
     previewResolution.value,
     themeScoreboard,
   ]);
@@ -518,6 +528,11 @@ const WidgetScoreboardPlate = ({
       const max = Number(data.maxScale);
       if (Number.isFinite(max) && max > 0) {
         setScaleLimit(max);
+      }
+
+      const boardWidth = Number(data.boardWidth);
+      if (Number.isFinite(boardWidth) && boardWidth > 0) {
+        setPreviewBoardWidth(boardWidth);
       }
     };
 
@@ -627,9 +642,12 @@ const WidgetScoreboardPlate = ({
     formatOffset,
     titlePlateImage: scoreboard?.titlePlateImage ?? "",
     formatPlateImage: scoreboard?.formatPlateImage ?? "",
+    plateBackdropImage,
+    plateBackdropEnabled,
+    seamlessPlates,
     P1: p1,
     P2: p2,
-  }), [themeScoreboard, titleMatch, fontFamily, fontWeight, fontItalic, fontUppercase, mainFontSize, hideLogos, hideFlags, readyScale, readyGap, readySideWidth, plateMode, format, previewResolution.value, formatOffset, hidden, showAnimation, hideAnimation, scoreAnimation, showAnimationDuration, hideAnimationDuration, scoreAnimationDuration, elementShadow, textShadow, textStroke, textStrokeColor, textStrokeWidth, titleOffsetY, sideOffsetY, p1, p2, scoreboard?.titlePlateImage, scoreboard?.formatPlateImage]);
+  }), [themeScoreboard, titleMatch, fontFamily, fontWeight, fontItalic, fontUppercase, mainFontSize, hideLogos, hideFlags, readyScale, readyGap, readySideWidth, plateMode, format, previewResolution.value, formatOffset, hidden, showAnimation, hideAnimation, scoreAnimation, showAnimationDuration, hideAnimationDuration, scoreAnimationDuration, elementShadow, textShadow, textStroke, textStrokeColor, textStrokeWidth, titleOffsetY, sideOffsetY, plateBackdropImage, plateBackdropEnabled, seamlessPlates, p1, p2, scoreboard?.titlePlateImage, scoreboard?.formatPlateImage]);
 
   // ---------- Обработчики конфига ----------
   const handleThemeChange = useCallback(
@@ -824,6 +842,15 @@ const WidgetScoreboardPlate = ({
       await DeletePlank(name);
 
       const patch = {};
+      if (scoreboard?.titlePlateImage === name) {
+        patch.titlePlateImage = "";
+      }
+      if (scoreboard?.formatPlateImage === name) {
+        patch.formatPlateImage = "";
+      }
+      if (scoreboard?.plateBackdropImage === name) {
+        patch.plateBackdropImage = "";
+      }
       if (scoreboard?.P1?.plateImage === name) {
         patch.P1 = { ...scoreboard.P1, plateImage: "" };
       }
@@ -851,6 +878,15 @@ const WidgetScoreboardPlate = ({
       const info = await RenamePlank(oldName, newName.trim());
 
       const patch = {};
+      if (scoreboard?.titlePlateImage === oldName) {
+        patch.titlePlateImage = info.name;
+      }
+      if (scoreboard?.formatPlateImage === oldName) {
+        patch.formatPlateImage = info.name;
+      }
+      if (scoreboard?.plateBackdropImage === oldName) {
+        patch.plateBackdropImage = info.name;
+      }
       if (scoreboard?.P1?.plateImage === oldName) {
         patch.P1 = { ...scoreboard.P1, plateImage: info.name };
       }

@@ -243,6 +243,11 @@ html.transparent-bg .scoreboard {
     transform-origin: top;
 }
 
+.side.reset-overflow .score::before {
+    top: 0;
+    height: 100%;
+}
+
 /* ============================================================
  * Event info
  * ============================================================ */

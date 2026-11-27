@@ -553,6 +553,10 @@ type SettingsPanel struct {
 	BracketWidgetLabel          string
 	TitlePlateImageLabel        string
 	FormatPlateImageLabel       string
+	PlateBackdropImageLabel     string
+	PlateBackdropEnabledLabel   string
+	SeamlessPlatesLabel         string
+	SeamlessPlatesHint          HelpQA
 	RemoveImageLabel            string
 	FontWeightLabel             string
 	FontWeightThin              string

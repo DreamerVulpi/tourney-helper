@@ -83,6 +83,9 @@ export interface WidgetScoreboard {
   formatOffset: number;
   titlePlateImage: string;
   formatPlateImage: string;
+  plateBackdropImage: string;
+  plateBackdropEnabled: boolean;
+  seamlessPlates: boolean;
   swapSidesSeq?: number;
   P1: ScoreboardSide;
   P2: ScoreboardSide;

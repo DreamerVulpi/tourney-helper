@@ -79,6 +79,9 @@ export function buildScoreboardWidgetState(scoreboard, settings) {
     ),
     titlePlateImage: board.titlePlateImage ?? "",
     formatPlateImage: board.formatPlateImage ?? "",
+    plateBackdropImage: board.plateBackdropImage ?? "",
+    plateBackdropEnabled: board.plateBackdropEnabled !== false,
+    seamlessPlates: board.seamlessPlates === true,
     P1: board.P1 ?? defaultScoreboardSide("P1"),
     P2: board.P2 ?? defaultScoreboardSide("P2"),
   };

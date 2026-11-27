@@ -99,6 +99,9 @@ const normalizeScoreboard = (s) => ({
   previewResolution: normalizePreviewResolution(s?.previewResolution),
   titlePlateImage: s?.titlePlateImage ?? "",
   formatPlateImage: s?.formatPlateImage ?? "",
+  plateBackdropImage: s?.plateBackdropImage ?? "",
+  plateBackdropEnabled: s?.plateBackdropEnabled !== false,
+  seamlessPlates: s?.seamlessPlates === true,
   P1: normalizeSide(s?.P1, "Player 1"),
   P2: normalizeSide(s?.P2, "Player 2"),
 });

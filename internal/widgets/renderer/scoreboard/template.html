@@ -650,12 +650,56 @@
             max-height: 100%;
             overflow: hidden;
         }
+
+        .scoreboard > .plates-backdrop {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            background-image: var(--sb-plate-backdrop-image, none);
+            background-size: 100% 100%;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        .scoreboard > .side {
+            z-index: 1;
+        }
+
+        .scoreboard > .center {
+            z-index: 5;
+        }
+
+        .scoreboard.seamless-plates {
+            width: max-content;
+            gap: 0;
+        }
+
+        .scoreboard.seamless-plates > .center {
+            position: relative;
+            left: auto;
+            top: auto;
+            transform: none;
+            flex: 0 0 auto;
+            width: auto;
+            max-width: var(--sb-center-gap, 480px);
+            height: var(--sb-plate-height, 64px);
+            min-height: var(--sb-plate-height, 64px);
+            max-height: var(--sb-plate-height, 64px);
+            justify-content: flex-start;
+            padding: 0;
+            overflow: visible;
+        }
     </style>
 </head>
 <body style="background: transparent !important;">
 <div class="scoreboard-wrapper" style="background: transparent !important;">
     <div class="scoreboard-scale" id="scoreboard-scale" style="background: transparent !important;">
         <div class="scoreboard" style="background: transparent !important;">
+            <div class="plates-backdrop" id="plates-backdrop"></div>
             <div class="side side-left" id="p1-side">
                 <div class="side-content">
                     <div class="flag hidden" id="p1-flag"><img id="p1-flag-img" alt=""></div>
@@ -1274,7 +1318,10 @@
                         return;
                     }
                     sideEl.style.setProperty('--sb-side-height', nextHeight);
-                    requestAnimationFrame(() => applyScale(lastScale));
+                    requestAnimationFrame(() => {
+                        applyScale(lastScale);
+                        updatePlateBackdropBounds();
+                    });
                 };
 
                 const img = new Image();
@@ -1320,6 +1367,40 @@
             `url("${resolvePlankUrl(name)}")`,
         );
         el.classList.add('has-center-plate');
+    }
+
+    function applyPlateBackdrop(image) {
+        const el = byId('plates-backdrop');
+        if (!el) return;
+
+        const name = String(image || '').trim();
+        if (!name) {
+            el.style.removeProperty('--sb-plate-backdrop-image');
+            return;
+        }
+
+        el.style.setProperty(
+            '--sb-plate-backdrop-image',
+            `url("${resolvePlankUrl(name)}")`,
+        );
+    }
+
+    function updatePlateBackdropBounds() {
+        const board = document.querySelector('.scoreboard');
+        const backdrop = byId('plates-backdrop');
+        if (!board || !backdrop) return;
+
+        const center = board.querySelector('.center');
+        let height = board.offsetHeight;
+        if (center) {
+            height = Math.max(
+                height,
+                center.offsetTop + Math.max(center.offsetHeight, center.scrollHeight),
+            );
+        }
+
+        backdrop.style.width = Math.max(1, Math.round(board.offsetWidth)) + 'px';
+        backdrop.style.height = Math.max(1, Math.round(height)) + 'px';
     }
 
     const ANIMATION_CLASSES = {
@@ -1613,6 +1694,7 @@
             requestAnimationFrame(() => {
                 fitAllNameFonts();
                 applyScale(lastScale);
+                updatePlateBackdropBounds();
             });
         } catch (e) {
             console.warn('[scoreboard] theme load failed:', e);
@@ -1654,6 +1736,9 @@
         applyFormatOffset(state.formatOffset);
         applyCenterPlate('title-match', state.titlePlateImage);
         applyCenterPlate('format', state.formatPlateImage);
+        applyPlateBackdrop(
+            state.plateBackdropEnabled !== false ? state.plateBackdropImage : '',
+        );
         applyCanvas(state);
 
         // Apply layout variables before measuring custom plate dimensions.
@@ -1702,6 +1787,10 @@
                 'has-text-stroke',
                 state.textStroke === true,
             );
+            boardEl.classList.toggle(
+                'seamless-plates',
+                state.seamlessPlates === true,
+            );
         }
 
         fitAllNameFonts();
@@ -1714,6 +1803,7 @@
             state.sideGap,
             state.theme,
             state.plateMode,
+            state.seamlessPlates === true,
             state.P1?.plateImage,
             state.P2?.plateImage,
             state.previewResolution,
@@ -1724,6 +1814,7 @@
             lastScaleGeometryKey = geometryKey;
             applyScale(state.scale);
         }
+        updatePlateBackdropBounds();
         applyVisibility(
             state.hidden,
             state.showAnimation,
@@ -1805,6 +1896,7 @@
         nameFitTimer = setTimeout(() => {
             applyScale(lastScale);
             fitAllNameFonts();
+            updatePlateBackdropBounds();
         }, 50);
     });
 </script>
