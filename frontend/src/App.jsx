@@ -361,6 +361,8 @@ const App = () => {
                     locale={locale.SettingsPanel}
                     scoreboardLocale={locale.WidgetScoreboardPanel}
                     selectWidgetSlot={selectWidgetSlot}
+                    renameWidgetSlot={renameWidgetSlot}
+                    resetWidgetSlot={resetWidgetSlot}
                     updateConfig={updateConfig}
                   />
                 )}

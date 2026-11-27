@@ -298,6 +298,8 @@ const SettingsPanel = ({
   locale,
   scoreboardLocale,
   selectWidgetSlot,
+  renameWidgetSlot,
+  resetWidgetSlot,
   updateConfig,
 }) => {
   const theme = useAppStore((s) => s.theme);
@@ -323,6 +325,8 @@ const SettingsPanel = ({
   });
   const [plankRename, setPlankRename] = useState({ open: false, name: null });
   const [plankDelete, setPlankDelete] = useState({ open: false, name: null });
+  const [slotRename, setSlotRename] = useState({ open: false, index: null });
+  const [slotReset, setSlotReset] = useState({ open: false, index: null });
   const [plankPending, setPlankPending] = useState(false);
   const [plankError, setPlankError] = useState("");
   const [panelSecurity, setPanelSecurity] = useState([]);
@@ -425,17 +429,18 @@ const SettingsPanel = ({
   ];
   const activeScoreboardSlot = widgets?.activeScoreboardSlot ?? 0;
   const scoreboardSlotNames = widgets?.scoreboardSlotNames ?? [];
-  const scoreboardSlotItems = Array.from({ length: 5 }, (_, index) => {
+  const slotDisplayName = (index) => {
     const stored = String(scoreboardSlotNames[index] ?? "").trim();
     const fallback = `Slot ${index + 1}`;
-    return {
-      value: String(index),
-      label:
-        stored && stored !== fallback
-          ? stored
-          : `${scoreboardLocale?.SlotLabel ?? "Slot"} ${index + 1}`,
-    };
-  });
+    if (!stored || stored === fallback) {
+      return `${scoreboardLocale?.SlotLabel ?? "Slot"} ${index + 1}`;
+    }
+    return stored;
+  };
+  const scoreboardSlotItems = Array.from({ length: 5 }, (_, index) => ({
+    value: String(index),
+    label: slotDisplayName(index),
+  }));
   const rawBracketWidgetLanguage =
     settings?.BracketWidgetLanguage ?? settings?.bracketWidgetLanguage ?? "";
   const bracketWidgetLanguage = ["EN", "RU"].includes(
@@ -665,6 +670,25 @@ const SettingsPanel = ({
       },
     });
   };
+
+  const handleRenameSlot = useCallback(
+    (newName) => {
+      if (slotRename.index === null) return;
+      renameWidgetSlot?.("scoreboard", slotRename.index, newName);
+      setSlotRename({ open: false, index: null });
+    },
+    [slotRename.index, renameWidgetSlot],
+  );
+
+  const handleResetSlot = useCallback(() => {
+    if (slotReset.index === null) return;
+    resetWidgetSlot?.(
+      "scoreboard",
+      slotReset.index,
+      `${scoreboardLocale?.SlotLabel ?? "Slot"} ${slotReset.index + 1}`,
+    );
+    setSlotReset({ open: false, index: null });
+  }, [slotReset.index, resetWidgetSlot, scoreboardLocale?.SlotLabel]);
 
   const handlePlateImageAdded = async (info) => {
     const target = plateImageModal.target;
@@ -1276,6 +1300,45 @@ const SettingsPanel = ({
                   themeClasses={themeClasses}
                   height="1.9rem"
                   maxVisible={5}
+                  renderItem={(item) => (
+                    <span className="flex items-center gap-2 min-w-0 flex-1">
+                      <span className="truncate flex-1 min-w-0">
+                        {item.label}
+                      </span>
+                      <span
+                        role="button"
+                        tabIndex={0}
+                        title={scoreboardLocale?.RenameSlotTitle}
+                        onMouseDown={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSlotRename({
+                            open: true,
+                            index: Number(item.value),
+                          });
+                        }}
+                        className="shrink-0 p-1 rounded hover:bg-white/10 cursor-pointer"
+                      >
+                        <Pencil size={12} />
+                      </span>
+                      <span
+                        role="button"
+                        tabIndex={0}
+                        title={scoreboardLocale?.ResetSlotTitle}
+                        onMouseDown={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSlotReset({
+                            open: true,
+                            index: Number(item.value),
+                          });
+                        }}
+                        className="shrink-0 p-1 rounded text-red-400 hover:bg-red-500/10 cursor-pointer"
+                      >
+                        <RotateCcw size={12} />
+                      </span>
+                    </span>
+                  )}
                 />
 
                 <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-3">
@@ -2005,6 +2068,61 @@ const SettingsPanel = ({
         }
         icon={Pencil}
         iconColor="amber"
+        theme={theme}
+        themeClasses={themeClasses}
+      />
+
+      <PromptModal
+        isOpen={slotRename.open}
+        onClose={() => setSlotRename({ open: false, index: null })}
+        onConfirm={handleRenameSlot}
+        title={scoreboardLocale?.RenameSlotModalTitle}
+        label={scoreboardLocale?.SlotNameLabel}
+        defaultValue={
+          slotRename.index === null ? "" : slotDisplayName(slotRename.index)
+        }
+        confirmLabel={locale.SaveButton}
+        validate={(value) =>
+          value.trim() ? null : locale.NameCannotBeEmpty
+        }
+        resetValue={
+          slotRename.index === null
+            ? undefined
+            : `${scoreboardLocale?.SlotLabel ?? "Slot"} ${slotRename.index + 1}`
+        }
+        resetLabel={scoreboardLocale?.ResetSlotNameButton}
+        icon={Pencil}
+        iconColor="amber"
+        theme={theme}
+        themeClasses={themeClasses}
+      />
+
+      <ConfirmModal
+        isOpen={slotReset.open}
+        onClose={() => setSlotReset({ open: false, index: null })}
+        onConfirm={handleResetSlot}
+        title={scoreboardLocale?.ResetSlotModalTitle}
+        message={
+          (() => {
+            const parts = String(
+              scoreboardLocale?.ResetSlotModalMessage ?? "",
+            ).split("%v");
+            const index = slotReset.index ?? 0;
+            const name = slotDisplayName(index);
+            return (
+              <>
+                {parts[0]}
+                <span className="text-red-500 font-black italic">{name}</span>
+                {parts[1]}
+              </>
+            );
+          })()
+        }
+        confirmLabel={scoreboardLocale?.ResetSlotConfirmButton}
+        icon={RotateCcw}
+        iconColor="red"
+        iconColorClass="text-red-500"
+        danger
         theme={theme}
         themeClasses={themeClasses}
       />
