@@ -52,6 +52,7 @@ import {
   SetPanelPasswordEnabled,
   RegeneratePanelPassword,
   DeletePlank,
+  GetPlankCropSource,
   RenamePlank,
   SavePlankImage,
 } from "../../wailsjs/go/application/App.js";
@@ -738,6 +739,27 @@ const SettingsPanel = ({
     [plankEdit.name, reloadPlanks, replacePlankReference],
   );
 
+  const openPlankEditor = useCallback(async (item, target) => {
+    if (!item?.value) return;
+    try {
+      const dataUrl = await GetPlankCropSource(item.value);
+      setPlankEdit({
+        open: true,
+        name: item.value,
+        dataUrl: dataUrl || item.dataUrl || "",
+        target,
+      });
+    } catch (err) {
+      setPlankError(String(err?.message ?? err));
+      setPlankEdit({
+        open: true,
+        name: item.value,
+        dataUrl: item.dataUrl || "",
+        target,
+      });
+    }
+  }, []);
+
   const renderPlateImageField = (target, label, value) => {
     return (
       <div className="flex min-w-0 flex-col gap-2">
@@ -777,12 +799,7 @@ const SettingsPanel = ({
                 onMouseDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
-                  setPlankEdit({
-                    open: true,
-                    name: item.value,
-                    dataUrl: item.dataUrl || "",
-                    target,
-                  });
+                  openPlankEditor(item, target);
                 }}
                 className="shrink-0 p-1 rounded hover:bg-white/10 cursor-pointer"
               >

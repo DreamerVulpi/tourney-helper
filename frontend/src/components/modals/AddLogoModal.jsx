@@ -6,7 +6,7 @@ import { Field } from "../ui/Field.jsx";
 import {
   LoadImageDataURL,
   OpenImportImage,
-  SaveLogoImage,
+  SaveLogoImageWithSource,
 } from "../../../wailsjs/go/application/App.js";
 import ImageCropModal from "./ImageCropModal.jsx";
 
@@ -80,7 +80,11 @@ const AddLogoModal = ({
   };
 
   const handleCropApply = async (dataUrl) => {
-    const info = await SaveLogoImage(dataUrl, crop?.sourceName || "logo");
+    const info = await SaveLogoImageWithSource(
+      dataUrl,
+      crop?.dataUrl || "",
+      crop?.sourceName || "logo",
+    );
     await onAdded?.(info);
     setCrop(null);
     onClose?.();

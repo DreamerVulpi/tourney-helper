@@ -136,6 +136,10 @@ func (a *App) DeleteIcon(name string) error {
 		return err
 	}
 
+	if err := removeAssetOriginal(widgeticons.Dir(), name); err != nil {
+		logger.Log(entityLogger.Warning, fmt.Sprintf("Icon original delete failed: %v", err))
+	}
+
 	logger.Log(entityLogger.Success, "Icon deleted: "+name)
 	return nil
 }
@@ -187,6 +191,10 @@ func (a *App) RenameIcon(oldName, newName string) (widgeticons.Info, error) {
 	if err := os.Rename(oldPath, newPath); err != nil {
 		logger.Log(entityLogger.Warning, fmt.Sprintf("Icon rename failed: %v", err))
 		return widgeticons.Info{}, err
+	}
+
+	if err := moveAssetOriginal(dir, oldName, finalName); err != nil {
+		logger.Log(entityLogger.Warning, fmt.Sprintf("Icon original rename failed: %v", err))
 	}
 
 	data, err := os.ReadFile(newPath)

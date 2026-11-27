@@ -14,6 +14,7 @@ import (
 
 	entityLogger "github.com/dreamervulpi/tourney-helper/internal/entity/logger"
 	"github.com/dreamervulpi/tourney-helper/internal/usecase/logger"
+	widgeticons "github.com/dreamervulpi/tourney-helper/internal/widgets/icons"
 	widgetlogos "github.com/dreamervulpi/tourney-helper/internal/widgets/logos"
 	widgetplanks "github.com/dreamervulpi/tourney-helper/internal/widgets/planks"
 )
@@ -76,7 +77,8 @@ func (a *App) LoadImageDataURL(source string) (string, error) {
 	return mediaDataURL(data, source)
 }
 
-// SaveLogoImage saves a cropped image from the editor as a logo.
+// SaveLogoImage saves a cropped image from the editor as a logo while
+// preserving the pre-edit source for future re-cropping.
 func (a *App) SaveLogoImage(dataURL, sourceName string) (widgetlogos.Info, error) {
 	data, err := decodeImageDataURL(dataURL)
 	if err != nil {
@@ -89,10 +91,65 @@ func (a *App) SaveLogoImage(dataURL, sourceName string) (widgetlogos.Info, error
 		sourceName = "logo"
 	}
 
-	return a.saveLogoData(data, sourceName, "cropped logo", false)
+	dir := widgetlogos.Dir()
+	if err := ensureAssetOriginalFromCurrent(dir, sourceName, widgetlogos.Read); err != nil {
+		logger.Log(entityLogger.Warning, fmt.Sprintf("Logo original backup failed: %v", err))
+	}
+
+	info, err := a.saveLogoData(data, sourceName, "cropped logo", false)
+	if err != nil {
+		return widgetlogos.Info{}, err
+	}
+	if err := copyAssetOriginal(dir, sourceName, info.Name); err != nil {
+		if path, pathErr := widgetlogos.Path(info.Name); pathErr == nil {
+			_ = os.Remove(path)
+		}
+		logger.Log(entityLogger.Warning, fmt.Sprintf("Logo original copy failed: %v", err))
+		return widgetlogos.Info{}, err
+	}
+	return info, nil
 }
 
-// SavePlankImage saves a cropped image from the editor as a plank.
+// SaveLogoImageWithSource saves a newly cropped logo together with the
+// original imported image.
+func (a *App) SaveLogoImageWithSource(dataURL, originalDataURL, sourceName string) (widgetlogos.Info, error) {
+	data, err := decodeImageDataURL(dataURL)
+	if err != nil {
+		logger.Log(entityLogger.Warning, fmt.Sprintf("Logo image save failed: %v", err))
+		return widgetlogos.Info{}, err
+	}
+
+	sourceName = strings.TrimSpace(sourceName)
+	if sourceName == "" {
+		sourceName = "logo"
+	}
+
+	originalData, err := decodeOptionalImageDataURL(originalDataURL)
+	if err != nil {
+		logger.Log(entityLogger.Warning, fmt.Sprintf("Logo original decode failed: %v", err))
+		return widgetlogos.Info{}, err
+	}
+
+	info, err := a.saveLogoData(data, sourceName, "cropped logo", false)
+	if err != nil {
+		return widgetlogos.Info{}, err
+	}
+
+	if len(originalData) > 0 {
+		if err := writeAssetOriginal(widgetlogos.Dir(), info.Name, originalData); err != nil {
+			if path, pathErr := widgetlogos.Path(info.Name); pathErr == nil {
+				_ = os.Remove(path)
+			}
+			logger.Log(entityLogger.Warning, fmt.Sprintf("Logo original save failed: %v", err))
+			return widgetlogos.Info{}, err
+		}
+	}
+
+	return info, nil
+}
+
+// SavePlankImage saves a cropped image from the editor as a plank while
+// preserving the pre-edit source for future re-cropping.
 func (a *App) SavePlankImage(dataURL, sourceName string) (widgetplanks.Info, error) {
 	data, err := decodeImageDataURL(dataURL)
 	if err != nil {
@@ -105,7 +162,175 @@ func (a *App) SavePlankImage(dataURL, sourceName string) (widgetplanks.Info, err
 		sourceName = "plank"
 	}
 
-	return a.savePlankData(data, sourceName, "cropped plank", false)
+	dir := widgetplanks.Dir()
+	if err := ensureAssetOriginalFromCurrent(dir, sourceName, widgetplanks.Read); err != nil {
+		logger.Log(entityLogger.Warning, fmt.Sprintf("Plank original backup failed: %v", err))
+	}
+
+	info, err := a.savePlankData(data, sourceName, "cropped plank", false)
+	if err != nil {
+		return widgetplanks.Info{}, err
+	}
+	if err := copyAssetOriginal(dir, sourceName, info.Name); err != nil {
+		if path, pathErr := widgetplanks.Path(info.Name); pathErr == nil {
+			_ = os.Remove(path)
+		}
+		logger.Log(entityLogger.Warning, fmt.Sprintf("Plank original copy failed: %v", err))
+		return widgetplanks.Info{}, err
+	}
+	return info, nil
+}
+
+// SavePlankImageWithSource saves a newly cropped plank together with the
+// original imported image.
+func (a *App) SavePlankImageWithSource(dataURL, originalDataURL, sourceName string) (widgetplanks.Info, error) {
+	data, err := decodeImageDataURL(dataURL)
+	if err != nil {
+		logger.Log(entityLogger.Warning, fmt.Sprintf("Plank image save failed: %v", err))
+		return widgetplanks.Info{}, err
+	}
+
+	sourceName = strings.TrimSpace(sourceName)
+	if sourceName == "" {
+		sourceName = "plank"
+	}
+
+	originalData, err := decodeOptionalImageDataURL(originalDataURL)
+	if err != nil {
+		logger.Log(entityLogger.Warning, fmt.Sprintf("Plank original decode failed: %v", err))
+		return widgetplanks.Info{}, err
+	}
+
+	info, err := a.savePlankData(data, sourceName, "cropped plank", false)
+	if err != nil {
+		return widgetplanks.Info{}, err
+	}
+
+	if len(originalData) > 0 {
+		if err := writeAssetOriginal(widgetplanks.Dir(), info.Name, originalData); err != nil {
+			if path, pathErr := widgetplanks.Path(info.Name); pathErr == nil {
+				_ = os.Remove(path)
+			}
+			logger.Log(entityLogger.Warning, fmt.Sprintf("Plank original save failed: %v", err))
+			return widgetplanks.Info{}, err
+		}
+	}
+
+	return info, nil
+}
+
+// SaveIconImage saves a cropped image from the editor as a reset icon while
+// preserving the pre-edit source for future re-cropping.
+func (a *App) SaveIconImage(dataURL, sourceName string) (widgeticons.Info, error) {
+	data, err := decodeImageDataURL(dataURL)
+	if err != nil {
+		logger.Log(entityLogger.Warning, fmt.Sprintf("Icon image save failed: %v", err))
+		return widgeticons.Info{}, err
+	}
+
+	sourceName = strings.TrimSpace(sourceName)
+	if sourceName == "" {
+		sourceName = "icon"
+	}
+
+	dir := widgeticons.Dir()
+	if err := ensureAssetOriginalFromCurrent(dir, sourceName, widgeticons.Read); err != nil {
+		logger.Log(entityLogger.Warning, fmt.Sprintf("Icon original backup failed: %v", err))
+	}
+
+	info, err := a.saveIconData(data, sourceName, "cropped icon", false)
+	if err != nil {
+		return widgeticons.Info{}, err
+	}
+	if err := copyAssetOriginal(dir, sourceName, info.Name); err != nil {
+		if path, pathErr := widgeticons.Path(info.Name); pathErr == nil {
+			_ = os.Remove(path)
+		}
+		logger.Log(entityLogger.Warning, fmt.Sprintf("Icon original copy failed: %v", err))
+		return widgeticons.Info{}, err
+	}
+	return info, nil
+}
+
+// SaveIconImageWithSource saves a newly cropped reset icon together with the
+// original imported image.
+func (a *App) SaveIconImageWithSource(dataURL, originalDataURL, sourceName string) (widgeticons.Info, error) {
+	data, err := decodeImageDataURL(dataURL)
+	if err != nil {
+		logger.Log(entityLogger.Warning, fmt.Sprintf("Icon image save failed: %v", err))
+		return widgeticons.Info{}, err
+	}
+
+	sourceName = strings.TrimSpace(sourceName)
+	if sourceName == "" {
+		sourceName = "icon"
+	}
+
+	originalData, err := decodeOptionalImageDataURL(originalDataURL)
+	if err != nil {
+		logger.Log(entityLogger.Warning, fmt.Sprintf("Icon original decode failed: %v", err))
+		return widgeticons.Info{}, err
+	}
+
+	info, err := a.saveIconData(data, sourceName, "cropped icon", false)
+	if err != nil {
+		return widgeticons.Info{}, err
+	}
+
+	if len(originalData) > 0 {
+		if err := writeAssetOriginal(widgeticons.Dir(), info.Name, originalData); err != nil {
+			if path, pathErr := widgeticons.Path(info.Name); pathErr == nil {
+				_ = os.Remove(path)
+			}
+			logger.Log(entityLogger.Warning, fmt.Sprintf("Icon original save failed: %v", err))
+			return widgeticons.Info{}, err
+		}
+	}
+
+	return info, nil
+}
+
+// GetLogoCropSource returns the original logo image when available, otherwise
+// the currently saved logo.
+func (a *App) GetLogoCropSource(name string) (string, error) {
+	return loadAssetCropSource(widgetlogos.Dir(), name, widgetlogos.Read)
+}
+
+// GetPlankCropSource returns the original plank image when available, otherwise
+// the currently saved plank.
+func (a *App) GetPlankCropSource(name string) (string, error) {
+	return loadAssetCropSource(widgetplanks.Dir(), name, widgetplanks.Read)
+}
+
+// GetIconCropSource returns the original reset icon when available, otherwise
+// the currently saved icon.
+func (a *App) GetIconCropSource(name string) (string, error) {
+	return loadAssetCropSource(widgeticons.Dir(), name, widgeticons.Read)
+}
+
+func decodeOptionalImageDataURL(dataURL string) ([]byte, error) {
+	dataURL = strings.TrimSpace(dataURL)
+	if dataURL == "" {
+		return nil, nil
+	}
+
+	if strings.HasPrefix(dataURL, "data:video/webm") {
+		const marker = "base64,"
+		index := strings.Index(dataURL, marker)
+		if index < 0 {
+			return nil, fmt.Errorf("invalid video data URL")
+		}
+		data, err := base64.StdEncoding.DecodeString(dataURL[index+len(marker):])
+		if err != nil {
+			return nil, fmt.Errorf("decode video data: %w", err)
+		}
+		if len(data) == 0 {
+			return nil, fmt.Errorf("decoded video is empty")
+		}
+		return data, nil
+	}
+
+	return decodeImageDataURL(dataURL)
 }
 
 func decodeImageDataURL(dataURL string) ([]byte, error) {
@@ -159,6 +384,9 @@ func mediaDataURL(data []byte, source string) (string, error) {
 		if brand == "avif" || brand == "avis" {
 			contentType = "image/avif"
 		}
+	}
+	if len(data) >= 4 && bytes.Equal(data[:4], []byte{0x1A, 0x45, 0xDF, 0xA3}) {
+		contentType = "video/webm"
 	}
 
 	if !strings.HasPrefix(contentType, "image/") && contentType != "video/webm" {

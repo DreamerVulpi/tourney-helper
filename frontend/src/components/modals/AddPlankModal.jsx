@@ -6,7 +6,7 @@ import { Field } from "../ui/Field.jsx";
 import {
   LoadImageDataURL,
   OpenImportImage,
-  SavePlankImage,
+  SavePlankImageWithSource,
 } from "../../../wailsjs/go/application/App.js";
 import ImageCropModal from "./ImageCropModal.jsx";
 
@@ -82,7 +82,11 @@ const AddPlankModal = ({
   };
 
   const handleCropApply = async (dataUrl) => {
-    const info = await SavePlankImage(dataUrl, crop?.sourceName || "plank");
+    const info = await SavePlankImageWithSource(
+      dataUrl,
+      crop?.dataUrl || "",
+      crop?.sourceName || "plank",
+    );
     await onAdded?.(info);
     setCrop(null);
     onClose?.();

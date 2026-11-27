@@ -136,6 +136,10 @@ func (a *App) DeleteLogo(name string) error {
 		return err
 	}
 
+	if err := removeAssetOriginal(widgetlogos.Dir(), name); err != nil {
+		logger.Log(entityLogger.Warning, fmt.Sprintf("Logo original delete failed: %v", err))
+	}
+
 	logger.Log(entityLogger.Success, "Logo deleted: "+name)
 	return nil
 }
@@ -187,6 +191,10 @@ func (a *App) RenameLogo(oldName, newName string) (widgetlogos.Info, error) {
 	if err := os.Rename(oldPath, newPath); err != nil {
 		logger.Log(entityLogger.Warning, fmt.Sprintf("Logo rename failed: %v", err))
 		return widgetlogos.Info{}, err
+	}
+
+	if err := moveAssetOriginal(dir, oldName, finalName); err != nil {
+		logger.Log(entityLogger.Warning, fmt.Sprintf("Logo original rename failed: %v", err))
 	}
 
 	data, err := os.ReadFile(newPath)

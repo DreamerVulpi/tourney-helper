@@ -136,6 +136,10 @@ func (a *App) DeletePlank(name string) error {
 		return err
 	}
 
+	if err := removeAssetOriginal(widgetplanks.Dir(), name); err != nil {
+		logger.Log(entityLogger.Warning, fmt.Sprintf("Plank original delete failed: %v", err))
+	}
+
 	logger.Log(entityLogger.Success, "Plank deleted: "+name)
 	return nil
 }
@@ -187,6 +191,10 @@ func (a *App) RenamePlank(oldName, newName string) (widgetplanks.Info, error) {
 	if err := os.Rename(oldPath, newPath); err != nil {
 		logger.Log(entityLogger.Warning, fmt.Sprintf("Plank rename failed: %v", err))
 		return widgetplanks.Info{}, err
+	}
+
+	if err := moveAssetOriginal(dir, oldName, finalName); err != nil {
+		logger.Log(entityLogger.Warning, fmt.Sprintf("Plank original rename failed: %v", err))
 	}
 
 	data, err := os.ReadFile(newPath)

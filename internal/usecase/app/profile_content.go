@@ -41,18 +41,14 @@ func collectSelectedWidgetContent(profileName string) ([]profileContentFile, err
 	seen := make(map[string]struct{})
 	var files []profileContentFile
 
-	add := func(subDir, name string) {
-		name = strings.TrimSpace(name)
-		if name == "" {
+	addRel := func(subDir, relName string) {
+		relName = filepath.Clean(filepath.FromSlash(strings.TrimSpace(relName)))
+		if relName == "" || relName == "." || filepath.IsAbs(relName) ||
+			relName == ".." || strings.HasPrefix(relName, ".."+string(os.PathSeparator)) {
 			return
 		}
 
-		name = filepath.Base(name)
-		if name == "." || name == string(os.PathSeparator) {
-			return
-		}
-
-		relPath := filepath.Join(subDir, name)
+		relPath := filepath.Join(subDir, relName)
 		absPath := filepath.Join(root, relPath)
 
 		info, err := os.Stat(absPath)
@@ -68,6 +64,30 @@ func collectSelectedWidgetContent(profileName string) ([]profileContentFile, err
 			absPath:     absPath,
 			archiveName: filepath.ToSlash(filepath.Join(widgetsContentDir, relPath)),
 		})
+	}
+
+	add := func(subDir, name string) {
+		name = strings.TrimSpace(name)
+		if name == "" {
+			return
+		}
+		addRel(subDir, filepath.Base(name))
+	}
+
+	addOriginal := func(subDir, name string) {
+		name = strings.TrimSpace(name)
+		if name == "" {
+			return
+		}
+		addRel(
+			subDir,
+			filepath.Join(assetOriginalsDirName, filepath.Base(name)+".orig"),
+		)
+	}
+
+	addAsset := func(subDir, name string) {
+		add(subDir, name)
+		addOriginal(subDir, name)
 	}
 
 	addTheme := func(subDir, theme string) {
@@ -90,11 +110,13 @@ func collectSelectedWidgetContent(profileName string) ([]profileContentFile, err
 	scoreboards = append(scoreboards, cfg.Scoreboard)
 	for _, scoreboard := range scoreboards {
 		addTheme("scoreboard/themes", scoreboard.Theme)
+		addAsset("scoreboard/planks", scoreboard.TitlePlateImage)
+		addAsset("scoreboard/planks", scoreboard.FormatPlateImage)
 
 		for _, side := range []config.Side{scoreboard.P1, scoreboard.P2} {
-			add("scoreboard/logos", side.LogoPath)
-			add("scoreboard/planks", side.PlateImage)
-			add("scoreboard/icons", side.ResetIcon)
+			addAsset("scoreboard/logos", side.LogoPath)
+			addAsset("scoreboard/planks", side.PlateImage)
+			addAsset("scoreboard/icons", side.ResetIcon)
 
 			if strings.TrimSpace(side.Flag) != "" {
 				add("scoreboard/flags", side.Flag+".png")

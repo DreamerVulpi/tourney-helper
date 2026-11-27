@@ -6,7 +6,7 @@ import React, {
 } from "react";
 import { createPortal } from "react-dom";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ChevronDown, Crown, Pencil, Trash2 } from "lucide-react";
+import { ChevronDown, Crop, Crown, Pencil, Trash2 } from "lucide-react";
 import * as LucideIcons from "lucide-react";
 
 import { HIDDEN_MENU_STYLE, useFloatingMenu } from "./useFloatingMenu.jsx";
@@ -123,6 +123,7 @@ export function ResetIconPicker({
   iconData = "",
   customIcons = [],
   onChange,
+  onEditCustom,
   onRenameCustom,
   onDeleteCustom,
   locale,
@@ -196,6 +197,11 @@ export function ResetIconPicker({
   const selectNone = () => {
     onChange?.({ icon: "", iconData: "" });
     setOpen(false);
+  };
+
+  const editCustom = (item) => {
+    setOpen(false);
+    onEditCustom?.(item);
   };
 
   const renameCustom = (item) => {
@@ -315,6 +321,20 @@ export function ResetIconPicker({
                           {item.label}
                         </span>
                       </button>
+
+                      <span
+                        role="button"
+                        tabIndex={0}
+                        title={locale.EditImageTitle}
+                        onMouseDown={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          editCustom(item);
+                        }}
+                        className="shrink-0 p-1 rounded hover:bg-white/10 cursor-pointer"
+                      >
+                        <Crop size={12} />
+                      </span>
 
                       <span
                         role="button"

@@ -60,7 +60,21 @@ import ConfirmModal from "../components/modals/ConfirmModal.jsx";
 import PromptModal from "../components/modals/PromptModal.jsx";
 import { ValidationModal } from "../components/ValidationModal.jsx";
 import { CopyButton } from "../components/ui/CopyButton.jsx";
-import { DeleteIcon, DeleteLogo, DeletePlank, RenameIcon, RenameLogo, RenamePlank, SaveLogoImage, SavePlankImage, OpenURL } from "../../wailsjs/go/application/App.js";
+import {
+  DeleteIcon,
+  DeleteLogo,
+  DeletePlank,
+  GetIconCropSource,
+  GetLogoCropSource,
+  GetPlankCropSource,
+  OpenURL,
+  RenameIcon,
+  RenameLogo,
+  RenamePlank,
+  SaveIconImage,
+  SaveLogoImage,
+  SavePlankImage,
+} from "../../wailsjs/go/application/App.js";
 import { EmptyState } from "../components/ui/EmptyState.jsx";
 import { getThemeClasses } from "../utils/themeClasses.jsx";
 import { useThemeClasses } from "../hooks/App/useThemeClasses";
@@ -106,6 +120,71 @@ const clampMainFontSize = (s) => {
   const n = parseInt(s, 10);
   if (!Number.isFinite(n)) return 24;
   return Math.max(10, Math.min(72, n));
+};
+
+const clampPoints = (value) => {
+  const n = parseInt(value, 10);
+  if (!Number.isFinite(n)) return 0;
+  return Math.max(0, Math.min(999, n));
+};
+
+const ScoreValueInput = ({ value, onChange, label }) => {
+  const cancelRef = useRef(false);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(String(value));
+
+  useEffect(() => {
+    if (!editing) setDraft(String(value));
+  }, [value, editing]);
+
+  const commit = () => {
+    if (cancelRef.current) {
+      cancelRef.current = false;
+      setDraft(String(value));
+      setEditing(false);
+      return;
+    }
+
+    const parsed = parseInt(draft, 10);
+    const next = Number.isFinite(parsed) ? clampPoints(parsed) : value;
+    setDraft(String(next));
+    setEditing(false);
+    if (next !== value) onChange(next);
+  };
+
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      maxLength={3}
+      spellCheck={false}
+      aria-label={label}
+      value={editing ? draft : String(value)}
+      onFocus={(event) => {
+        const input = event.currentTarget;
+        setEditing(true);
+        setDraft(String(value));
+        requestAnimationFrame(() => input.select());
+      }}
+      onChange={(event) => {
+        setDraft(event.target.value.replace(/[^\d]/g, "").slice(0, 3));
+      }}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          event.currentTarget.blur();
+        } else if (event.key === "Escape") {
+          event.preventDefault();
+          cancelRef.current = true;
+          setDraft(String(value));
+          setEditing(false);
+          event.currentTarget.blur();
+        }
+      }}
+      className="text-xl font-bold tabular-nums w-9 text-center translate-y-[11px] bg-transparent p-0 outline-none"
+    />
+  );
 };
 
 const clampResetIconScale = (s) => {
@@ -331,6 +410,7 @@ const WidgetScoreboardPlate = ({
   const [iconError, setIconError] = useState("");
   const [logoEdit, setLogoEdit] = useState({ open: false, name: null, dataUrl: "" });
   const [plankEdit, setPlankEdit] = useState({ open: false, name: null, dataUrl: "" });
+  const [iconEdit, setIconEdit] = useState({ open: false, name: null, dataUrl: "" });
   const [slotRename, setSlotRename] = useState({ open: false, index: null });
   const [slotReset, setSlotReset] = useState({ open: false, index: null });
   const [playerPicker, setPlayerPicker] = useState({ open: false, side: null });
@@ -675,7 +755,7 @@ const WidgetScoreboardPlate = ({
   const handleScoreChange = useCallback(
     (side, delta) => {
       const current = scoreboard?.[side]?.points ?? 0;
-      updateSide(side, { points: Math.max(0, current + delta) });
+      updateSide(side, { points: clampPoints(current + delta) });
     },
     [scoreboard, updateSide],
   );
@@ -908,6 +988,108 @@ const WidgetScoreboardPlate = ({
       setIconPending(false);
     }
   }, [scoreboard, updateConfig, reloadIcons]);
+
+  const openLogoEditor = useCallback(async (item) => {
+    if (!item?.value) return;
+    try {
+      const dataUrl = await GetLogoCropSource(item.value);
+      setLogoEdit({
+        open: true,
+        name: item.value,
+        dataUrl: dataUrl || item.dataUrl || "",
+      });
+    } catch (err) {
+      setLogoError(String(err?.message ?? err));
+      setLogoEdit({
+        open: true,
+        name: item.value,
+        dataUrl: item.dataUrl || "",
+      });
+    }
+  }, []);
+
+  const openPlankEditor = useCallback(async (item) => {
+    if (!item?.value) return;
+    try {
+      const dataUrl = await GetPlankCropSource(item.value);
+      setPlankEdit({
+        open: true,
+        name: item.value,
+        dataUrl: dataUrl || item.dataUrl || "",
+      });
+    } catch (err) {
+      setPlankError(String(err?.message ?? err));
+      setPlankEdit({
+        open: true,
+        name: item.value,
+        dataUrl: item.dataUrl || "",
+      });
+    }
+  }, []);
+
+  const openIconEditor = useCallback(async (item) => {
+    if (!item?.value) return;
+    try {
+      const dataUrl = await GetIconCropSource(item.value);
+      setIconEdit({
+        open: true,
+        name: item.value,
+        dataUrl: dataUrl || item.dataUrl || "",
+      });
+    } catch (err) {
+      setIconError(String(err?.message ?? err));
+      setIconEdit({
+        open: true,
+        name: item.value,
+        dataUrl: item.dataUrl || "",
+      });
+    }
+  }, []);
+
+  const handleEditIconApply = useCallback(async (dataUrl) => {
+    const oldName = iconEdit.name;
+    if (!oldName) return;
+
+    setIconPending(true);
+    try {
+      const info = await SaveIconImage(dataUrl, oldName);
+      const finalName = info.name;
+
+      const patch = {};
+      if (scoreboard?.P1?.resetIcon === oldName) {
+        patch.P1 = {
+          ...scoreboard.P1,
+          resetIcon: finalName,
+          resetIconData: "",
+        };
+      }
+      if (scoreboard?.P2?.resetIcon === oldName) {
+        patch.P2 = {
+          ...scoreboard.P2,
+          resetIcon: finalName,
+          resetIconData: "",
+        };
+      }
+      if (Object.keys(patch).length) {
+        patchScoreboard(updateConfig, patch);
+      }
+
+      if (finalName !== oldName) {
+        try {
+          await DeleteIcon(oldName);
+        } catch (err) {
+          console.warn("[icon edit] failed to delete old file:", err);
+        }
+      }
+
+      await reloadIcons();
+      setIconEdit({ open: false, name: null, dataUrl: "" });
+    } catch (err) {
+      setIconError(String(err?.message ?? err));
+    } finally {
+      setIconPending(false);
+    }
+  }, [iconEdit.name, scoreboard, updateConfig, reloadIcons]);
 
   const handleRenameSlot = useCallback(
     (newName) => {
@@ -1199,12 +1381,12 @@ const WidgetScoreboardPlate = ({
 
   // Блок со счетом
   const scoreBlock = (
-    <span
+    <ScoreValueInput
       key="pts"
-      className="text-xl font-bold tabular-nums w-6 text-center translate-y-[11px]"
-    >
-      {data.points}
-    </span>
+      label={side}
+      value={data.points ?? 0}
+      onChange={(points) => updateSide(side, { points })}
+    />
   );
 
   // Формируем строку в зависимости от стороны
@@ -1319,11 +1501,7 @@ const WidgetScoreboardPlate = ({
                             onMouseDown={(e) => e.stopPropagation()}
                             onClick={(e) => {
                               e.stopPropagation();
-                              setLogoEdit({
-                                open: true,
-                                name: item.value,
-                                dataUrl: item.dataUrl || "",
-                              });
+                              openLogoEditor(item);
                             }}
                             className="shrink-0 p-1 rounded hover:bg-white/10 cursor-pointer"
                           >
@@ -1493,11 +1671,7 @@ const WidgetScoreboardPlate = ({
                           onMouseDown={(e) => e.stopPropagation()}
                           onClick={(e) => {
                             e.stopPropagation();
-                            setPlankEdit({
-                              open: true,
-                              name: item.value,
-                              dataUrl: item.dataUrl || "",
-                            });
+                            openPlankEditor(item);
                           }}
                           className="shrink-0 p-1 rounded hover:bg-white/10 cursor-pointer"
                         >
@@ -1590,6 +1764,7 @@ const WidgetScoreboardPlate = ({
                         resetIconData: iconData,
                       })
                     }
+                    onEditCustom={openIconEditor}
                     onRenameCustom={(item) =>
                       setIconRename({ open: true, name: item.value })
                     }
@@ -2330,6 +2505,19 @@ const WidgetScoreboardPlate = ({
         title={locale.EditImageTitle}
         onClose={() => setPlankEdit({ open: false, name: null, dataUrl: "" })}
         onApply={handleEditPlankApply}
+        themeClasses={themeClasses}
+        locale={locale}
+      />
+
+      <ImageCropModal
+        isOpen={iconEdit.open}
+        imageSrc={iconEdit.dataUrl}
+        aspectRatio={1}
+        outputWidth={256}
+        outputHeight={256}
+        title={locale.EditImageTitle}
+        onClose={() => setIconEdit({ open: false, name: null, dataUrl: "" })}
+        onApply={handleEditIconApply}
         themeClasses={themeClasses}
         locale={locale}
       />
