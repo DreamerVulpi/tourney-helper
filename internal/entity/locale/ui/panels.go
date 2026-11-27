@@ -518,6 +518,7 @@ type WidgetElectronicQueuePanel struct {
 	SaveButton                     string
 	CancelButton                   string
 	ValidationParticipantsRequired string
+	ValidationParticipantRequired  string
 
 	DeleteEntryTitle   string
 	DeleteEntryMessage string

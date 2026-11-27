@@ -247,6 +247,18 @@ func (a *App) ReorderElectronicQueueEntries(mode string, ids []int) error {
 	return nil
 }
 
+func (a *App) MergeElectronicQueueDuelsEntries(sourceID, targetID int) error {
+	if a.Db == nil {
+		return fmt.Errorf("database is not initialized")
+	}
+	if err := a.Db.MergeElectronicQueueDuelsEntries(a.ctx, sourceID, targetID); err != nil {
+		logger.Log(entityLogger.Error, err.Error())
+		return err
+	}
+	logger.Log(entityLogger.Success, fmt.Sprintf("Electronic queue duels entries (source: %v, target: %v) were merged", sourceID, targetID))
+	return nil
+}
+
 func (a *App) SetElectronicQueueLobbyPlayerAFK(id int, afk bool) error {
 	if a.Db == nil {
 		return fmt.Errorf("database is not initialized")

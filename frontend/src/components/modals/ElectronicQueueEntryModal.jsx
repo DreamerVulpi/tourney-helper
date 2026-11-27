@@ -312,12 +312,28 @@ const ElectronicQueueEntryModal = ({
   };
 
   const handleSave = () => {
+    const hasParticipant = (tag, name) =>
+      Boolean(
+        String(tag ?? "").trim() || String(name ?? "").trim(),
+      );
+
     if (isTrial || isMatchmaking) {
       const participantFilled =
         String(form.participantName1 ?? "").trim() ||
         String(form.teamTag1 ?? "").trim();
       if (!participantFilled) {
         setError(locale.ValidationParticipantsRequired);
+        return;
+      }
+    } else if (isDuels) {
+      const participantFilled =
+        hasParticipant(form.teamTag1, form.participantName1) ||
+        hasParticipant(form.teamTag2, form.participantName2);
+      if (!participantFilled) {
+        setError(
+          locale.ValidationParticipantRequired ??
+            locale.ValidationParticipantsRequired,
+        );
         return;
       }
     } else {
@@ -352,6 +368,9 @@ const ElectronicQueueEntryModal = ({
     if (isDuels) {
       payload.tableId = "";
       payload.matchId = "";
+      if (!entry?.id) {
+        payload.status = "waiting";
+      }
     }
 
     onSave({

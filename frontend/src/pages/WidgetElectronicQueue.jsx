@@ -68,6 +68,7 @@ import {
   ExportElectronicQueueMatchmakingResults,
   ExportElectronicQueueResults,
   FinishElectronicQueueLobbyMatch,
+  MergeElectronicQueueDuelsEntries,
   GetElectronicQueueEntries,
   GetElectronicQueueLobbyData,
   GetElectronicQueueTrialDefinitions,
@@ -145,6 +146,36 @@ const getWinnerSide = (entry) => {
   if (first > second) return 1;
   if (second > first) return 2;
   return 0;
+};
+
+const countEntryParticipants = (entry) => {
+  const hasFirst = Boolean(
+    String(entry?.teamTag1 ?? "").trim() ||
+      String(entry?.participantName1 ?? "").trim(),
+  );
+  const hasSecond = Boolean(
+    String(entry?.teamTag2 ?? "").trim() ||
+      String(entry?.participantName2 ?? "").trim(),
+  );
+  return (hasFirst ? 1 : 0) + (hasSecond ? 1 : 0);
+};
+
+const resolveDuelDropZone = (event, target, source) => {
+  const rect = event.currentTarget?.getBoundingClientRect?.();
+  const ratio =
+    rect && rect.height > 0
+      ? (event.clientY - rect.top) / rect.height
+      : 0.5;
+  const inCenter = ratio >= 0.25 && ratio <= 0.75;
+  const sourceCount = countEntryParticipants(source);
+  const targetCount = countEntryParticipants(target);
+
+  if (inCenter) {
+    if (sourceCount === 1 && targetCount === 1) return "merge";
+    if (sourceCount === 1 && targetCount === 2) return "invalid";
+  }
+
+  return ratio < 0.5 ? "before" : "after";
 };
 
 const formatResult = (first, second, dqLabel = "DQ") => {
@@ -371,8 +402,16 @@ const LobbyCellsView = ({
   length,
   onToggle,
   readOnly = false,
+  draggable = false,
+  onDragStart,
+  onDragEnd,
 }) => (
-  <div className="flex items-center gap-1">
+  <div
+    className={`flex items-center gap-1 ${draggable ? "cursor-grab" : ""}`}
+    draggable={draggable || undefined}
+    onDragStart={draggable ? onDragStart : undefined}
+    onDragEnd={draggable ? onDragEnd : undefined}
+  >
     {Array.from({ length }, (_, index) => {
       const checked = Number(cells?.[index]) === 1;
       return (
@@ -690,6 +729,7 @@ const WidgetElectronicQueue = ({
   const [lobbyDragOverId, setLobbyDragOverId] = useState(null);
   const [duelDragId, setDuelDragId] = useState(null);
   const [duelDragOverId, setDuelDragOverId] = useState(null);
+  const [duelDropHint, setDuelDropHint] = useState(null);
   const [trialDefinitions, setTrialDefinitions] = useState([]);
   const [trialDefinitionsLoading, setTrialDefinitionsLoading] = useState(false);
   const [trialDefinitionModal, setTrialDefinitionModal] = useState({
@@ -1583,32 +1623,71 @@ const WidgetElectronicQueue = ({
     if (!entry?.id) return;
     setDuelDragId(entry.id);
     setDuelDragOverId(entry.id);
+    setDuelDropHint(null);
     if (event.dataTransfer) {
       event.dataTransfer.effectAllowed = "move";
       event.dataTransfer.setData("text/plain", String(entry.id));
     }
   }, []);
 
-  const handleDuelDragOver = useCallback((event, entry) => {
-    event.preventDefault();
-    if (event.dataTransfer) {
-      event.dataTransfer.dropEffect = "move";
-    }
-    if (entry?.id) setDuelDragOverId(entry.id);
-  }, []);
+  const handleDuelCellsDragStart = useCallback(
+    (event, entry) => {
+      event.stopPropagation();
+      handleDuelDragStart(event, entry);
+    },
+    [handleDuelDragStart],
+  );
+
+  const handleDuelDragOver = useCallback(
+    (event, entry) => {
+      event.preventDefault();
+      const source = entries.find((item) => item.id === duelDragId);
+      const zone = resolveDuelDropZone(event, entry, source);
+      if (event.dataTransfer) {
+        event.dataTransfer.dropEffect = zone === "invalid" ? "none" : "move";
+      }
+      if (entry?.id) {
+        setDuelDragOverId(entry.id);
+        setDuelDropHint({ id: entry.id, zone });
+      }
+    },
+    [duelDragId, entries],
+  );
 
   const handleDuelDragEnd = useCallback(() => {
     setDuelDragId(null);
     setDuelDragOverId(null);
+    setDuelDropHint(null);
   }, []);
 
   const handleDuelDrop = useCallback(
     async (event, target) => {
       event.preventDefault();
       const sourceId = duelDragId;
+      const source = entries.find((item) => item.id === sourceId);
+      const zone = resolveDuelDropZone(event, target, source);
       setDuelDragId(null);
       setDuelDragOverId(null);
-      if (!sourceId || !target?.id || sourceId === target.id) return;
+      setDuelDropHint(null);
+
+      if (!sourceId || !target?.id || sourceId === target.id || !source) {
+        return;
+      }
+
+      if (zone === "invalid") {
+        return;
+      }
+
+      if (zone === "merge") {
+        try {
+          await MergeElectronicQueueDuelsEntries(source.id, target.id);
+          await loadEntries();
+        } catch (err) {
+          showError(err?.message ?? err);
+          loadEntries();
+        }
+        return;
+      }
 
       const ordered = [...entries].sort(
         (a, b) =>
@@ -1616,11 +1695,14 @@ const WidgetElectronicQueue = ({
           Number(a.id) - Number(b.id),
       );
       const from = ordered.findIndex((entry) => entry.id === sourceId);
-      const to = ordered.findIndex((entry) => entry.id === target.id);
-      if (from < 0 || to < 0) return;
+      if (from < 0) return;
 
       const [moved] = ordered.splice(from, 1);
-      ordered.splice(to, 0, moved);
+      const targetIndex = ordered.findIndex((entry) => entry.id === target.id);
+      if (targetIndex < 0) return;
+
+      const insertIndex = zone === "after" ? targetIndex + 1 : targetIndex;
+      ordered.splice(insertIndex, 0, moved);
 
       try {
         await ReorderElectronicQueueEntries(
@@ -2335,6 +2417,11 @@ const WidgetElectronicQueue = ({
                   onToggle={(index) =>
                     handleDuelSlotToggle(entry, 1, index)
                   }
+                  draggable
+                  onDragStart={(event) =>
+                    handleDuelCellsDragStart(event, entry)
+                  }
+                  onDragEnd={handleDuelDragEnd}
                 />
                 <ParticipantLabel
                   tag={entry.teamTag1}
@@ -2360,6 +2447,11 @@ const WidgetElectronicQueue = ({
                   onToggle={(index) =>
                     handleDuelSlotToggle(entry, 2, index)
                   }
+                  draggable
+                  onDragStart={(event) =>
+                    handleDuelCellsDragStart(event, entry)
+                  }
+                  onDragEnd={handleDuelDragEnd}
                 />
               </div>
             );
@@ -3686,25 +3778,41 @@ const WidgetElectronicQueue = ({
                               handleDuelDragStart(event, entry),
                             onDragOver: (event) =>
                               handleDuelDragOver(event, entry),
-                            onDragLeave: () =>
+                            onDragLeave: () => {
                               setDuelDragOverId((prev) =>
                                 prev === entry.id ? null : prev,
-                              ),
+                              );
+                              setDuelDropHint((prev) =>
+                                prev?.id === entry.id ? null : prev,
+                              );
+                            },
                             onDrop: (event) =>
                               handleDuelDrop(event, entry),
                             onDragEnd: handleDuelDragEnd,
                           })
                         : undefined
                     }
-                    rowClassName={(entry) =>
-                      `${statusRowClass(entry)} ${
+                    rowClassName={(entry) => {
+                      const hint =
+                        duelDropHint?.id === entry.id
+                          ? duelDropHint.zone
+                          : "";
+                      return `${statusRowClass(entry)} ${
                         duelDragId === entry.id ? "opacity-40" : ""
                       } ${
-                        duelDragOverId === entry.id
-                          ? "bg-blue-500/10"
-                          : ""
-                      }`
-                    }
+                        hint === "before"
+                          ? "shadow-[inset_0_3px_0_0_#3b82f6]"
+                          : hint === "after"
+                            ? "shadow-[inset_0_-3px_0_0_#3b82f6]"
+                            : hint === "merge"
+                              ? "bg-green-500/15 ring-1 ring-inset ring-green-500/40"
+                              : hint === "invalid"
+                                ? "bg-red-500/10"
+                                : duelDragOverId === entry.id
+                                  ? "bg-blue-500/10"
+                                  : ""
+                      }`;
+                    }}
                     emptyPaddingClass={
                       mode === "offline" && filteredEntries.length === 0
                         ? "p-6"

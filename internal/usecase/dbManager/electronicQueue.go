@@ -491,6 +491,167 @@ func (db *Database) EditElectronicQueueEntry(ctx context.Context, mode string, e
 	return nil
 }
 
+type electronicQueueDuelsRow struct {
+	ID           int
+	Format       string
+	Participants string
+	Status       string
+	Results      string
+	Broadcast    int
+	Position     int
+}
+
+func getElectronicQueueDuelsRow(ctx context.Context, tx *sql.Tx, id int) (electronicQueueDuelsRow, error) {
+	var row electronicQueueDuelsRow
+	err := tx.QueryRowContext(ctx, `
+		SELECT id, format, participants, status, results, broadcast, position
+		FROM electronic_queue_duels
+		WHERE id = ?
+	`, id).Scan(
+		&row.ID,
+		&row.Format,
+		&row.Participants,
+		&row.Status,
+		&row.Results,
+		&row.Broadcast,
+		&row.Position,
+	)
+	if err != nil {
+		return electronicQueueDuelsRow{}, err
+	}
+	return row, nil
+}
+
+func singleParticipantSide(tag1, name1, tag2, name2 string) int {
+	hasFirst := strings.TrimSpace(tag1) != "" || strings.TrimSpace(name1) != ""
+	hasSecond := strings.TrimSpace(tag2) != "" || strings.TrimSpace(name2) != ""
+	switch {
+	case hasFirst && !hasSecond:
+		return 1
+	case hasSecond && !hasFirst:
+		return 2
+	default:
+		return 0
+	}
+}
+
+// MergeElectronicQueueDuelsEntries merges two single-participant duels into
+// the target match, deleting the source row and normalizing positions.
+func (db *Database) MergeElectronicQueueDuelsEntries(ctx context.Context, sourceID, targetID int) error {
+	if sourceID <= 0 || targetID <= 0 || sourceID == targetID {
+		return fmt.Errorf("db | invalid duels merge ids")
+	}
+
+	tx, err := db.Conn.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("db | failed to begin duels merge: %w", err)
+	}
+	defer tx.Rollback()
+
+	source, err := getElectronicQueueDuelsRow(ctx, tx, sourceID)
+	if err != nil {
+		return fmt.Errorf("db | failed to load source duels row: %w", err)
+	}
+	target, err := getElectronicQueueDuelsRow(ctx, tx, targetID)
+	if err != nil {
+		return fmt.Errorf("db | failed to load target duels row: %w", err)
+	}
+
+	sourceTag1, sourceName1, sourceTag2, sourceName2 := decodeParticipants(source.Participants)
+	targetTag1, targetName1, targetTag2, targetName2 := decodeParticipants(target.Participants)
+
+	sourceSide := singleParticipantSide(sourceTag1, sourceName1, sourceTag2, sourceName2)
+	targetSide := singleParticipantSide(targetTag1, targetName1, targetTag2, targetName2)
+	if sourceSide == 0 || targetSide == 0 {
+		return fmt.Errorf("db | both duels must contain exactly one participant")
+	}
+
+	sourceTag := sourceTag1
+	sourceName := sourceName1
+	if sourceSide == 2 {
+		sourceTag = sourceTag2
+		sourceName = sourceName2
+	}
+
+	if targetSide == 1 {
+		targetTag2 = sourceTag
+		targetName2 = sourceName
+	} else {
+		targetTag1 = sourceTag
+		targetName1 = sourceName
+	}
+
+	participants, err := encodeParticipants(targetTag1, targetName1, targetTag2, targetName2)
+	if err != nil {
+		return fmt.Errorf("db | failed to encode merged duels participants: %w", err)
+	}
+
+	res, err := tx.ExecContext(ctx, `
+		UPDATE electronic_queue_duels
+		SET participants = ?, updated_at = CURRENT_TIMESTAMP
+		WHERE id = ?
+	`, participants, targetID)
+	if err != nil {
+		return fmt.Errorf("db | failed to update merged duels target: %w", err)
+	}
+	affected, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("db | failed to check merged duels target update: %w", err)
+	}
+	if affected == 0 {
+		return fmt.Errorf("db | duels row %d not found", targetID)
+	}
+
+	res, err = tx.ExecContext(ctx, `DELETE FROM electronic_queue_duels WHERE id = ?`, sourceID)
+	if err != nil {
+		return fmt.Errorf("db | failed to delete merged duels source: %w", err)
+	}
+	affected, err = res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("db | failed to check merged duels source delete: %w", err)
+	}
+	if affected == 0 {
+		return fmt.Errorf("db | duels row %d not found", sourceID)
+	}
+
+	rows, err := tx.QueryContext(ctx, `
+		SELECT id FROM electronic_queue_duels
+		ORDER BY position ASC, id ASC
+	`)
+	if err != nil {
+		return fmt.Errorf("db | failed to list duels for position normalization: %w", err)
+	}
+	var ids []int
+	for rows.Next() {
+		var id int
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return fmt.Errorf("db | failed to scan duels position row: %w", err)
+		}
+		ids = append(ids, id)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return fmt.Errorf("db | failed to iterate duels position rows: %w", err)
+	}
+	rows.Close()
+
+	for index, id := range ids {
+		if _, err := tx.ExecContext(ctx, `
+			UPDATE electronic_queue_duels
+			SET position = ?, updated_at = CURRENT_TIMESTAMP
+			WHERE id = ?
+		`, index+1, id); err != nil {
+			return fmt.Errorf("db | failed to normalize duels position: %w", err)
+		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("db | failed to commit duels merge: %w", err)
+	}
+	return nil
+}
+
 // DeleteElectronicQueueEntry removes a queue row by ID.
 func (db *Database) DeleteElectronicQueueEntry(ctx context.Context, mode string, id int) error {
 	mode = normalizeElectronicQueueMode(mode)

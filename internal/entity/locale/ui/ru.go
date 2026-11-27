@@ -1084,6 +1084,7 @@ var Ru = Ui{
 		SaveButton:                     "Сохранить",
 		CancelButton:                   "Отмена",
 		ValidationParticipantsRequired: "Укажите имена участников 1 и 2 или теги команд",
+		ValidationParticipantRequired:  "Укажите хотя бы одного участника или тег команды",
 
 		DeleteEntryTitle:   "Удалить поле",
 		DeleteEntryMessage: "Удалить поле %v из электронной очереди? Это действие нельзя отменить.",

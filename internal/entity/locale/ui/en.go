@@ -886,6 +886,7 @@ Switch between slots to change the appearance and data without reconfiguring eve
 		SaveButton:                     "Save",
 		CancelButton:                   "Cancel",
 		ValidationParticipantsRequired: "Enter participant names 1 and 2 or team tags",
+		ValidationParticipantRequired:  "Enter at least one participant or team tag",
 
 		DeleteEntryTitle:   "Delete field",
 		DeleteEntryMessage: "Delete field %v from the electronic queue? This action cannot be undone.",
