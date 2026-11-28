@@ -651,6 +651,11 @@
             overflow: hidden;
         }
 
+        .scoreboard .format {
+            height: auto;
+            min-height: 26px;
+        }
+
         .scoreboard > .plates-backdrop {
             position: absolute;
             left: 0;
@@ -693,6 +698,11 @@
             justify-content: flex-start;
             padding: 0;
             overflow: visible;
+        }
+
+        .scoreboard.seamless-plates > .center .title,
+        .scoreboard.seamless-plates > .center .format {
+            flex-shrink: 0;
         }
 
         .scoreboard.seamless-plates.custom-plates > .center {
@@ -1549,6 +1559,20 @@
             const el = byId(id);
             if (el) el.style.fontSize = value;
         });
+
+        const scale = safe > 0 ? safe / 24 : 1;
+        [
+            ['title-match', 18],
+            ['format', 14],
+        ].forEach(([id, fallback]) => {
+            const el = byId(id);
+            if (!el) return;
+            el.style.fontSize = '';
+            const base = parseFloat(getComputedStyle(el).fontSize) || fallback;
+            el.style.fontSize = safe > 0
+                ? (Math.round(base * scale * 100) / 100) + 'px'
+                : '';
+        });
     }
 
     function fitNameFont(id) {
@@ -1709,6 +1733,7 @@
             currentTheme = theme;
 
             requestAnimationFrame(() => {
+                applyMainFontSize(lastMainFontSize);
                 fitAllNameFonts();
                 applyScale(lastScale);
                 updatePlateBackdropBounds();
@@ -1825,6 +1850,7 @@
                 ? [
                     state.titleMatch,
                     state.format,
+                    state.mainFontSize,
                     state.fontFamily,
                     state.fontWeight,
                     state.fontItalic,
