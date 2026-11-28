@@ -514,7 +514,7 @@ html.bracket-dragging * {
 
 /* Пока тащим — не даём контенту реагировать на hover/клики. */
 html.bracket-dragging .bracket-content,
-html.bracket-dragging .previous-bracket-plate,
+html.bracket-dragging .previous-bracket-plates,
 html.bracket-dragging .zoom-controls {
     pointer-events: none !important;
 }
@@ -523,12 +523,33 @@ html.bracket-dragging .zoom-controls {
  * Previous bracket plate (navigation back)
  * ================================================================ */
 
-.previous-bracket-plate {
+.previous-bracket-plates {
     position: fixed;
     top: 16px;
     left: 16px;
     z-index: 150;
     display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 360px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+}
+
+/* Показываем только при наведении на область виджета — как zoom-кнопки. */
+.bracket-wrapper:hover ~ .previous-bracket-plates,
+.previous-bracket-plates:hover {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.previous-bracket-plate {
+    display: flex;
+    flex: 0 0 auto;
     align-items: center;
     gap: 8px;
     max-width: 360px;
@@ -543,17 +564,8 @@ html.bracket-dragging .zoom-controls {
     font-weight: 700;
     text-align: left;
     cursor: pointer;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.18s ease, filter 0.15s ease;
+    transition: filter 0.15s ease;
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
-}
-
-/* Показываем только при наведении на область виджета — как zoom-кнопки. */
-.bracket-wrapper:hover ~ .previous-bracket-plate,
-.previous-bracket-plate:hover {
-    opacity: 1;
-    pointer-events: auto;
 }
 
 .previous-bracket-plate:hover {
@@ -630,9 +642,10 @@ html.preview-mode .player-search {
     transform: none;
 }
 
-/* В превью плашка «назад» смещается под поиск. */
-html.preview-mode .previous-bracket-plate {
+/* В превью плашки «назад» смещаются под поиск. */
+html.preview-mode .previous-bracket-plates {
     top: 64px;
+    max-height: calc(100vh - 80px);
 }
 
 .player-search__icon {
@@ -873,6 +886,13 @@ html.hide-rounds .path-card__head {
 /* ================================================================
  * Player path — next/previous bracket links
  * ================================================================ */
+
+.player-path__previous-list {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+}
 
 .player-path__link {
     display: inline-flex;

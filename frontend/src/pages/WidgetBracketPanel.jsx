@@ -625,8 +625,8 @@ const WidgetBracketPanel = ({
                           style={{ height: "2rem" }}
                           className={`relative flex cursor-pointer items-center rounded-xl border px-3 font-mono text-xs font-bold transition-colors ${
                             theme === "dark"
-                              ? "bg-amber-500/10 border-amber-500/30 text-amber-400 hover:bg-amber-500/15"
-                              : "bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100"
+                              ? "bg-[#1d293d] border-white/10 text-amber-400 hover:bg-[#2a3a55] hover:text-amber-300"
+                              : "bg-[#c1c4c7] border-slate-300 text-amber-700 hover:bg-[#d1d4d7] hover:text-amber-800"
                           }`}
                         >
                           <div className="flex w-full min-w-0 items-center gap-2">

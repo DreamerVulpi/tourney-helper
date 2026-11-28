@@ -15,6 +15,7 @@ type ProgressionTarget struct {
 	PhaseGroupID      int64  `json:"phaseGroupId"`
 	PhaseName         string `json:"phaseName"`
 	DisplayIdentifier string `json:"displayIdentifier"`
+	GroupCount        int    `json:"groupCount"`
 	Label             string `json:"label"`
 }
 
@@ -24,7 +25,8 @@ type Slot struct {
 	GameNickname string
 	Score        int
 
-	Source *EntrantSource
+	Source          *EntrantSource
+	PreviousBracket *ProgressionTarget
 }
 
 type Set struct {
@@ -41,17 +43,19 @@ type Set struct {
 }
 
 type Bracket struct {
-	Id    int64
-	Label string
-	Sets  []Set
+	Id               int64
+	Label            string
+	Sets             []Set
+	PreviousBrackets []ProgressionTarget
 }
 
 type PlayerView struct {
-	Slot     int    `json:"slot"`
-	Id       string `json:"id"`
-	Prefix   string `json:"prefix"`
-	Nickname string `json:"nickname"`
-	Score    string `json:"score"`
+	Slot            int                `json:"slot"`
+	Id              string             `json:"id"`
+	Prefix          string             `json:"prefix"`
+	Nickname        string             `json:"nickname"`
+	Score           string             `json:"score"`
+	PreviousBracket *ProgressionTarget `json:"previousBracket"`
 }
 
 type SetView struct {
@@ -79,12 +83,13 @@ type ConnectionView struct {
 }
 
 type BracketView struct {
-	Id          int64            `json:"id"`
-	Label       string           `json:"label"`
-	Sets        []SetView        `json:"sets"`
-	Connections []ConnectionView `json:"connections"`
-	SystemCSS   template.CSS     `json:"systemCSS"`
-	ThemeCSS    template.CSS     `json:"themeCSS"`
+	Id               int64               `json:"id"`
+	Label            string              `json:"label"`
+	PreviousBrackets []ProgressionTarget `json:"previousBrackets"`
+	Sets             []SetView           `json:"sets"`
+	Connections      []ConnectionView    `json:"connections"`
+	SystemCSS        template.CSS        `json:"systemCSS"`
+	ThemeCSS         template.CSS        `json:"themeCSS"`
 
 	HasError         bool   `json:"hasError"`
 	ErrorTitle       string `json:"errorTitle"`

@@ -168,7 +168,7 @@
             winnerId: "{{ .WinnerId | js }}",
             players: [
                 {{ range .Players }}
-                { slot: {{ .Slot }}, id: "{{ .Id | js }}", prefix: "{{ .Prefix | js }}", nickname: "{{ .Nickname | js }}", score: {{ .Score }} },
+                { slot: {{ .Slot }}, id: "{{ .Id | js }}", prefix: "{{ .Prefix | js }}", nickname: "{{ .Nickname | js }}", score: {{ .Score }}, previousBracket: {{ if .PreviousBracket }}{ id: "{{ .PreviousBracket.PhaseGroupID }}", phaseGroupId: {{ .PreviousBracket.PhaseGroupID }}, label: "{{ .PreviousBracket.Label | js }}", phaseName: "{{ .PreviousBracket.PhaseName | js }}", displayIdentifier: "{{ .PreviousBracket.DisplayIdentifier | js }}" }{{ else }}null{{ end }} },
                 {{ end }}
             ],
             nextBrackets: [
@@ -188,6 +188,12 @@
 
     const BRACKET_ID = {{ .Id }};
     const BRACKET_LABEL = "{{ .Label | js }}";
+
+    let previousBrackets = [
+        {{ range .PreviousBrackets }}
+        { id: "{{ .PhaseGroupID }}", phaseGroupId: {{ .PhaseGroupID }}, label: "{{ .Label | js }}", phaseName: "{{ .PhaseName | js }}", displayIdentifier: "{{ .DisplayIdentifier | js }}" },
+        {{ end }}
+    ];
 
     function normalizeWidgetLang(lang) {
         return String(lang || '').toUpperCase().startsWith('RU') ? 'RU' : 'EN';
@@ -258,6 +264,24 @@
             return value.replace(/^Round /, 'Раунд ');
         }
 
+        const poolRoundMatch = value.match(/^Round (\d+) Pools(.*)$/);
+        if (poolRoundMatch) {
+            return 'Пул, раунд ' + poolRoundMatch[1] + poolRoundMatch[2];
+        }
+
+        const phaseMatch = value.match(/^(Bracket|Pools?|Top \d+)(.*)$/);
+        if (phaseMatch) {
+            let base = phaseMatch[1];
+            if (base === 'Bracket') {
+                base = 'Сетка';
+            } else if (base === 'Pools' || base === 'Pool') {
+                base = 'Пул';
+            } else {
+                base = base.replace(/^Top /, 'Топ-');
+            }
+            return base + phaseMatch[2];
+        }
+
         switch (value) {
             case 'Winners Quarter-Final':
             case 'Winners Quarterfinal':
@@ -301,6 +325,8 @@
             clear.setAttribute('aria-label', PLAYER_SEARCH_LABELS.clearTitle);
         }
 
+        renderPreviousBracketPlates();
+
         return true;
     }
 
@@ -330,30 +356,71 @@
         window.location.assign(`/${parts.join('/')}${query ? `?${query}` : ''}`);
     }
 
-    function setupPreviousBracketPlate() {
+    function getPreviousBracketLinks() {
         const params = new URLSearchParams(window.location.search);
         const fromId = params.get('from');
-        if (!fromId) return;
 
-        const fromName = params.get('fromName') || `Phase group ${fromId}`;
+        // Явный переход по цепочке имеет приоритет.
+        if (fromId) {
+            return [{
+                id: fromId,
+                name: params.get('fromName') || `Phase group ${fromId}`,
+            }];
+        }
 
-        const plate = document.createElement('button');
-        plate.type = 'button';
-        plate.className = 'previous-bracket-plate';
-        plate.title = fromName;
+        // Иначе показываем все origins, вычисленные из seed.progressionSource.
+        return (previousBrackets || [])
+            .map(item => {
+                const id = item.phaseGroupId ?? item.id ?? '';
+                if (!id) return null;
 
-        const arrow = document.createElement('span');
-        arrow.className = 'previous-bracket-plate__arrow';
-        arrow.textContent = '←';
+                return {
+                    id: String(id),
+                    name: item.label ||
+                        item.phaseName ||
+                        item.displayIdentifier ||
+                        `Phase group ${id}`,
+                };
+            })
+            .filter(Boolean);
+    }
 
-        const name = document.createElement('span');
-        name.className = 'previous-bracket-plate__name';
-        name.textContent = fromName;
+    function renderPreviousBracketPlates() {
+        const existing = document.getElementById('previous-bracket-plates');
+        if (existing) existing.remove();
 
-        plate.append(arrow, name);
-        plate.addEventListener('click', () => navigateToBracket(fromId, null, null));
+        const links = getPreviousBracketLinks();
+        if (!links.length) return;
 
-        document.body.appendChild(plate);
+        const container = document.createElement('div');
+        container.className = 'previous-bracket-plates';
+        container.id = 'previous-bracket-plates';
+
+        links.forEach(link => {
+            const plate = document.createElement('button');
+            plate.type = 'button';
+            plate.className = 'previous-bracket-plate';
+            plate.title = localizeRoundText(link.name);
+
+            const arrow = document.createElement('span');
+            arrow.className = 'previous-bracket-plate__arrow';
+            arrow.textContent = '←';
+
+            const name = document.createElement('span');
+            name.className = 'previous-bracket-plate__name';
+            name.textContent = localizeRoundText(link.name);
+
+            plate.append(arrow, name);
+            plate.addEventListener('click', () => navigateToBracket(link.id, null, null));
+
+            container.appendChild(plate);
+        });
+
+        document.body.appendChild(container);
+    }
+
+    function setupPreviousBracketPlate() {
+        renderPreviousBracketPlates();
     }
 
     // ============================================================
@@ -690,15 +757,43 @@
         ) || null;
     }
 
-    function getPlayerPreviousBracket() {
-        const params = new URLSearchParams(window.location.search);
-        const id = params.get('from');
-        if (!id) return null;
+    function getPlayerFirstSet(playerData) {
+        const order = ['winners', 'losers', 'final'];
 
-        return {
-            id,
-            name: params.get('fromName') || `Phase group ${id}`,
-        };
+        for (const section of order) {
+            const sets = sortPathSets(
+                section,
+                playerData.sets.filter(setData => setData.section === section),
+            );
+            if (sets.length) return sets[0];
+        }
+
+        return null;
+    }
+
+    function getPlayerPreviousBracket(playerData) {
+        const firstSet = getPlayerFirstSet(playerData);
+        if (firstSet) {
+            const player = (firstSet.players || []).find(candidate =>
+                String(candidate.id) === String(playerData.id),
+            );
+            if (player && player.previousBracket) {
+                return player.previousBracket;
+            }
+        }
+
+        // Резерв: явный переход по цепочке.
+        const params = new URLSearchParams(window.location.search);
+        const fromId = params.get('from');
+        if (fromId) {
+            return {
+                id: fromId,
+                phaseGroupId: fromId,
+                label: params.get('fromName') || `Phase group ${fromId}`,
+            };
+        }
+
+        return null;
     }
 
     function createPathLinkButton(direction, label, onClick) {
@@ -792,7 +887,7 @@
             return;
         }
 
-        const previousBracket = getPlayerPreviousBracket();
+        const previousBracket = getPlayerPreviousBracket(playerData);
         const nextTarget = getPlayerNextBracketTarget(playerData);
 
         const addTrackItem = (track, element, arrowText = '→') => {
@@ -817,14 +912,29 @@
             const track = document.createElement('div');
             track.className = 'player-path__track';
 
-            // Переход с предыдущей сетки — перед самым первым боем игрока.
+            // Конкретный источник игрока — перед самым первым боем.
             if (groupIndex === 0 && previousBracket) {
-                addTrackItem(track, createPathLinkButton(
+                const previousList = document.createElement('div');
+                previousList.className = 'player-path__previous-list';
+
+                const previousName =
+                    previousBracket.label ||
+                    previousBracket.phaseName ||
+                    previousBracket.displayIdentifier ||
+                    ('Phase group ' + previousBracket.phaseGroupId);
+
+                previousList.appendChild(createPathLinkButton(
                     'previous',
                     PLAYER_SEARCH_LABELS.previousBracket + ': ' +
-                        localizeRoundText(previousBracket.name),
-                    () => navigateToBracket(previousBracket.id, null, null),
+                        localizeRoundText(previousName),
+                    () => navigateToBracket(
+                        previousBracket.phaseGroupId || previousBracket.id,
+                        null,
+                        null,
+                    ),
                 ));
+
+                track.appendChild(previousList);
             }
 
             const hasPreviousLink =
@@ -1852,7 +1962,7 @@
 
     async function refreshBracketData() {
         const pathParts = window.location.pathname.split('/').filter(Boolean);
-        const bracketId = currentBracketId || pathParts[pathParts.length - 1];
+        const bracketId = pathParts[pathParts.length - 1];
         const theme = currentThemeName || new URLSearchParams(window.location.search).get('theme') || '';
 
         if (!bracketId) {
@@ -1900,8 +2010,12 @@
             connections.length = 0;
             connections.push(...data.connections);
         }
+        if (Array.isArray(data.previousBrackets)) {
+            previousBrackets = data.previousBrackets.slice();
+        }
 
         rebuildLayout();
+        renderPreviousBracketPlates();
     }
 
     // ============================================================
@@ -1937,10 +2051,6 @@
     }
 
     let currentThemeName = new URLSearchParams(location.search).get('theme') || '';
-    let currentBracketId = (() => {
-        const pathParts = location.pathname.split('/').filter(Boolean);
-        return pathParts[pathParts.length - 1] || '';
-    })();
     let themeRequestId = 0;
 
     async function applyThemeName(name) {
@@ -1967,11 +2077,9 @@
 
     function applyFlagsAndRedraw(flags) {
         const prevMode = getBracketMode();
-        const bracketChanged =
-            flags &&
-            flags.bracketId &&
-            flags.bracketId !== currentBracketId;
-        if (bracketChanged) currentBracketId = flags.bracketId;
+
+        // Сетка определяется только URL: флаги не переключают уже
+        // открытую сетку.
         if (flags && flags.theme) applyThemeName(flags.theme);
         const langChanged = flags && flags.lang
             ? applyWidgetLanguage(flags.lang)
@@ -1982,12 +2090,6 @@
         // Смена режима/языка требует полной пересборки разметки.
         if (langChanged || prevMode !== getBracketMode()) {
             rebuildLayout();
-            if (bracketChanged) refreshBracketData();
-            return;
-        }
-
-        if (bracketChanged) {
-            refreshBracketData();
             return;
         }
 
