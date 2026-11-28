@@ -883,6 +883,7 @@ Switch between slots to change the appearance and data without reconfiguring eve
 		Result1Label:                   "Result 1",
 		Result2Label:                   "Result 2",
 		ResultPlaceholder:              "Score or result",
+		SwapSidesTitle:                 "Swap sides",
 		SaveButton:                     "Save",
 		CancelButton:                   "Cancel",
 		ValidationParticipantsRequired: "Enter participant names 1 and 2 or team tags",

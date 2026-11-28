@@ -194,6 +194,61 @@ const writeSwap = async (source, points1, points2, format) => {
   });
 };
 
+const scoreboardMatchesTarget = (scoreboard, target) =>
+  formatMatches(scoreboard?.format, target.format) &&
+  sideMatches(scoreboard?.P1, target.P1) &&
+  sideMatches(scoreboard?.P2, target.P2);
+
+const sideIdentityMatches = (side, target) =>
+  String(side?.teamTag ?? "") === target.teamTag &&
+  String(side?.name ?? "") === target.name;
+
+const isQueueSideSwap = (target, previous) =>
+  sideIdentityMatches(target.P1, previous.P2) &&
+  sideIdentityMatches(target.P2, previous.P1) &&
+  !(
+    sideIdentityMatches(target.P1, previous.P1) &&
+    sideIdentityMatches(target.P2, previous.P2)
+  );
+
+const applyQueueSwapToScoreboard = (scoreboard, target) => {
+  const patch = swapScoreboardSides(scoreboard);
+  if (!patch) return null;
+
+  return {
+    P1: {
+      ...patch.P1,
+      teamTag: target.P1.teamTag,
+      name: target.P1.name,
+      points: target.P1.points,
+    },
+    P2: {
+      ...patch.P2,
+      teamTag: target.P2.teamTag,
+      name: target.P2.name,
+      points: target.P2.points,
+    },
+  };
+};
+
+const swapScoreboardSides = (scoreboard) => {
+  const p1 = scoreboard?.P1 ?? {};
+  const p2 = scoreboard?.P2 ?? {};
+  const mirrorScoreOffset = (side) => ({
+    ...side,
+    scoreOffsetX: -(Number(side?.scoreOffsetX) || 0),
+  });
+  const nextP1 = mirrorScoreOffset(p2);
+  const nextP2 = mirrorScoreOffset(p1);
+
+  if (scoreboard?.plateMode === "custom") {
+    nextP1.plateImage = p1?.plateImage ?? "";
+    nextP2.plateImage = p2?.plateImage ?? "";
+  }
+
+  return { P1: nextP1, P2: nextP2 };
+};
+
 const writePoints = async (
   source,
   points1,
@@ -273,6 +328,30 @@ export function useScoreboardQueueSync({
         const previous = lastQueueRef.current;
         const swapSeq = Number(scoreboard?.swapSidesSeq) || 0;
         const swapDelta = swapSeq - lastSwapSeqRef.current;
+
+        if (initializedRef.current && previous) {
+          const queueChanged =
+            !formatMatches(target.format, previous.format) ||
+            !sideMatches(target.P1, previous.P1) ||
+            !sideMatches(target.P2, previous.P2);
+
+          if (queueChanged) {
+            lastSwapSeqRef.current = swapSeq;
+            lastQueueRef.current = target;
+
+            if (!scoreboardMatchesTarget(scoreboard, target)) {
+              if (isQueueSideSwap(target, previous)) {
+                const patch = applyQueueSwapToScoreboard(scoreboard, target);
+                if (patch) {
+                  updateConfig("widgets", { scoreboard: patch });
+                }
+              } else {
+                updateConfig("widgets", { scoreboard: target });
+              }
+            }
+            return;
+          }
+        }
 
         if (swapDelta > 0) {
           if (swapDelta % 2 === 1) {

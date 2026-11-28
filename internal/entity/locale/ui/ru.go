@@ -1088,6 +1088,7 @@ var Ru = Ui{
 		Result1Label:                   "Рез-ты 1",
 		Result2Label:                   "Рез-ты 2",
 		ResultPlaceholder:              "Счёт или результат",
+		SwapSidesTitle:                 "Сменить стороны",
 		SaveButton:                     "Сохранить",
 		CancelButton:                   "Отмена",
 		ValidationParticipantsRequired: "Укажите имена участников 1 и 2 или теги команд",

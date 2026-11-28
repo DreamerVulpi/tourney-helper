@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Check, Clock, FileText, Key, Minus, Monitor, Plus, Save, User, UserSearch, Users, X } from "lucide-react";
+import { ArrowLeftRight, Check, Clock, FileText, Key, Minus, Monitor, Plus, Save, User, UserSearch, Users, X } from "lucide-react";
 
 import { Modal } from "./Modal.jsx";
 import ElectronicQueueParticipantPickerModal from "./ElectronicQueueParticipantPickerModal.jsx";
@@ -173,6 +173,7 @@ const ElectronicQueueEntryModal = ({
   const isTrial = mode === "trial";
   const isMatchmaking = mode === "matchmaking";
   const isOnline = mode === "online";
+  const isOffline = mode === "offline";
   const isDuels = mode === "lobby";
   const trialSlotCount = Math.min(
     5,
@@ -315,14 +316,27 @@ const ElectronicQueueEntryModal = ({
     setMeridiem(period);
   };
 
-  const duelsResultsDisabled =
-    isDuels &&
+  const incompleteMatchResultsDisabled =
+    (isDuels || isOnline || isOffline) &&
     !(
       (String(form.teamTag1 ?? "").trim() ||
         String(form.participantName1 ?? "").trim()) &&
       (String(form.teamTag2 ?? "").trim() ||
         String(form.participantName2 ?? "").trim())
     );
+
+  const handleSwapSides = () => {
+    setForm((prev) => ({
+      ...prev,
+      teamTag1: prev.teamTag2,
+      participantName1: prev.participantName2,
+      result1: prev.result2,
+      teamTag2: prev.teamTag1,
+      participantName2: prev.participantName1,
+      result2: prev.result1,
+    }));
+    if (error) setError(null);
+  };
 
   const handleSave = () => {
     const hasParticipant = (tag, name) =>
@@ -338,7 +352,7 @@ const ElectronicQueueEntryModal = ({
         setError(locale.ValidationParticipantsRequired);
         return;
       }
-    } else if (isDuels) {
+    } else if (isDuels || isOnline || isOffline) {
       const participantFilled =
         hasParticipant(form.teamTag1, form.participantName1) ||
         hasParticipant(form.teamTag2, form.participantName2);
@@ -381,9 +395,9 @@ const ElectronicQueueEntryModal = ({
     if (isDuels) {
       payload.tableId = "";
       payload.matchId = "";
-      if (!entry?.id) {
-        payload.status = "waiting";
-      }
+    }
+    if ((isDuels || isOnline || isOffline) && !entry?.id) {
+      payload.status = "waiting";
     }
 
     onSave({
@@ -838,7 +852,7 @@ const ElectronicQueueEntryModal = ({
               onChange={(value) => update({ result1: value })}
               dqLabel={locale.DQ}
               themeClasses={themeClasses}
-              disabled={duelsResultsDisabled}
+              disabled={incompleteMatchResultsDisabled}
             />
           </div>
             </div>
@@ -855,6 +869,20 @@ const ElectronicQueueEntryModal = ({
             />
           </div>
 
+          {isEdit && !isTrial && !isMatchmaking && (
+            <div className="flex shrink-0 items-center self-stretch pt-6">
+              <button
+                type="button"
+                onClick={handleSwapSides}
+                title={locale.SwapSidesTitle}
+                aria-label={locale.SwapSidesTitle}
+                className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-colors ${themeClasses.field}`}
+              >
+                <ArrowLeftRight size={16} className="text-blue-500" />
+              </button>
+            </div>
+          )}
+
           <div className="flex-1 min-w-0 space-y-2">
             <div className="flex items-end gap-2">
               <div className="w-24 flex-shrink-0">
@@ -864,7 +892,7 @@ const ElectronicQueueEntryModal = ({
                   onChange={(value) => update({ result2: value })}
                   dqLabel={locale.DQ}
                   themeClasses={themeClasses}
-                  disabled={duelsResultsDisabled}
+                  disabled={incompleteMatchResultsDisabled}
                 />
               </div>
               <div className="flex-1 min-w-0">

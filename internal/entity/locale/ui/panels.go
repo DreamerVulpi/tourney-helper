@@ -515,6 +515,7 @@ type WidgetElectronicQueuePanel struct {
 	Result1Label                   string
 	Result2Label                   string
 	ResultPlaceholder              string
+	SwapSidesTitle                 string
 	SaveButton                     string
 	CancelButton                   string
 	ValidationParticipantsRequired string
