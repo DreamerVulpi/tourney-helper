@@ -54,7 +54,6 @@ import { comboFromEvent, normalizeHotkey, resolveHotkeys } from "../utils/hotkey
 import { useAppStore } from "../store/useAppStore";
 import { getLaunchButtonStyle, getThemeClasses } from "../utils/themeClasses";
 import { FORMAT_OPTIONS } from "../utils/formatMatches.js";
-import { debounce } from "../utils/debounce.jsx";
 import {
   AddElectronicQueueEntry,
   AddElectronicQueueLobbyPlayer,
@@ -273,6 +272,13 @@ const getLobbyTargetWins = (format) => {
   return 2;
 };
 
+const clampDuelScore = (value, max) => {
+  const limit = Math.max(0, Math.round(Number(max) || 0));
+  const numeric = Number(String(value ?? "").trim().replace(",", "."));
+  if (!Number.isFinite(numeric)) return 0;
+  return Math.max(0, Math.min(limit, Math.round(numeric)));
+};
+
 const nonNegativeNumber = (value, fallback) => {
   const parsed = Number(value);
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
@@ -284,18 +290,32 @@ const clampTableScale = (value) => {
   return Math.max(50, Math.min(250, Math.round(parsed)));
 };
 
+const MAX_PARTICIPANT_TAG_LENGTH = 10;
+const MAX_PARTICIPANT_NAME_WITH_TAG_LENGTH = 13;
+const MAX_PARTICIPANT_NAME_NO_TAG_LENGTH = 20;
+
+const truncateWithEllipsis = (value, maxLength) => {
+  const text = String(value ?? "").trim();
+  if (text.length <= maxLength) return text;
+  return `${text.slice(0, Math.max(0, maxLength - 3))}...`;
+};
+
 const truncateText = (value, maxLength) => {
   const text = String(value ?? "").trim();
   if (text.length <= maxLength) return text;
   return `${text.slice(0, maxLength)}...`;
 };
 
-const truncateTeamTag = (value) => String(value ?? "").trim();
+const truncateTeamTag = (value) =>
+  truncateWithEllipsis(value, MAX_PARTICIPANT_TAG_LENGTH);
 
-const truncateParticipantName = (value) => {
-  const text = String(value ?? "").trim();
-  return text.length > 10 ? `${text.slice(0, 10)}...` : text;
-};
+const truncateParticipantName = (value, hasTag = false) =>
+  truncateWithEllipsis(
+    value,
+    hasTag
+      ? MAX_PARTICIPANT_NAME_WITH_TAG_LENGTH
+      : MAX_PARTICIPANT_NAME_NO_TAG_LENGTH,
+  );
 
 const TrialFlagsView = ({ flags, onToggle, length = 5 }) => (
   <div className="flex shrink-0 items-center gap-1">
@@ -337,10 +357,12 @@ const ParticipantLabel = ({
   truncateName = true,
   wrap = false,
 }) => {
-  const teamTag = truncateTeamTag(tag);
+  const fullTeamTag = String(tag ?? "").trim();
+  const fullParticipantName = String(name ?? "").trim();
+  const teamTag = truncateTeamTag(fullTeamTag);
   const participantName = truncateName
-    ? truncateParticipantName(name)
-    : String(name ?? "").trim();
+    ? truncateParticipantName(fullParticipantName, Boolean(fullTeamTag))
+    : fullParticipantName;
   if (!teamTag && !participantName) return null;
 
   const tagClass = highlighted
@@ -360,7 +382,8 @@ const ParticipantLabel = ({
 
   const tagEl = teamTag ? (
     <span
-      className={`inline-flex items-center whitespace-nowrap px-1.5 py-0.5 rounded border text-[9px] font-black uppercase italic tracking-wider ${tagClass}`}
+      title={fullTeamTag}
+      className={`inline-flex max-w-full items-center truncate whitespace-nowrap px-1.5 py-0.5 rounded border text-[9px] font-black uppercase italic tracking-wider ${tagClass}`}
     >
       {teamTag}
     </span>
@@ -368,8 +391,11 @@ const ParticipantLabel = ({
 
   const nameEl = participantName ? (
     <span
+      title={fullParticipantName}
       className={`${
-        wrap ? "whitespace-normal break-words" : "whitespace-nowrap"
+        wrap
+          ? "whitespace-normal break-words"
+          : "min-w-0 truncate whitespace-nowrap"
       } text-[11px] font-black uppercase italic tracking-tight ${nameClass}`}
     >
       {participantName}
@@ -432,6 +458,158 @@ const LobbyCellsView = ({
     })}
   </div>
 );
+
+const DuelScoreStepper = ({
+  value,
+  max,
+  disabled = false,
+  onChange,
+  title,
+  theme,
+}) => {
+  const numeric = clampDuelScore(value, max);
+  const [draft, setDraft] = useState(String(numeric));
+  const [editing, setEditing] = useState(false);
+  const activeValue = editing ? clampDuelScore(draft, max) : numeric;
+
+  useEffect(() => {
+    if (!editing) setDraft(String(numeric));
+  }, [numeric, editing]);
+
+  const commit = () => {
+    onChange?.(clampDuelScore(draft, max));
+    setEditing(false);
+  };
+
+  const applyDelta = (delta) => {
+    const base = editing ? clampDuelScore(draft, max) : numeric;
+    const next = clampDuelScore(base + delta, max);
+    setDraft(String(next));
+    onChange?.(next);
+  };
+
+  const stopDrag = (event) => {
+    event.stopPropagation();
+  };
+
+  const buttonClass = `flex h-6 w-6 shrink-0 items-center justify-center rounded border transition-colors disabled:cursor-not-allowed disabled:opacity-20 ${
+    theme === "dark"
+      ? "border-slate-500/30 bg-slate-500/10 text-slate-400 hover:bg-slate-500/20"
+      : "border-slate-300 bg-slate-100 text-slate-600 hover:bg-slate-200"
+  }`;
+
+  return (
+    <div
+      className="flex shrink-0 items-center gap-0.5"
+      title={title}
+      draggable={false}
+      onDragStart={stopDrag}
+      onDragStartCapture={stopDrag}
+    >
+      <button
+        type="button"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => applyDelta(-1)}
+        disabled={disabled || activeValue <= 0}
+        className={buttonClass}
+        aria-label="-"
+      >
+        <Minus size={11} />
+      </button>
+      <input
+        type="text"
+        inputMode="numeric"
+        value={editing ? draft : String(numeric)}
+        disabled={disabled}
+        draggable={false}
+        onFocus={(event) => {
+          setEditing(true);
+          setDraft(String(numeric));
+          event.target.select();
+        }}
+        onChange={(event) => {
+          const digits = event.target.value.replace(/[^0-9]/g, "");
+          setDraft(digits);
+        }}
+        onBlur={commit}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.currentTarget.blur();
+          }
+        }}
+        onDragStart={stopDrag}
+        className={`h-6 w-8 min-w-0 rounded border text-center text-[11px] font-black italic tabular-nums outline-none focus:border-blue-500/50 disabled:cursor-not-allowed disabled:opacity-40 ${
+          theme === "dark"
+            ? "border-slate-500/30 bg-slate-500/5 text-slate-200"
+            : "border-slate-300 bg-white text-slate-800"
+        }`}
+      />
+      <button
+        type="button"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => applyDelta(1)}
+        disabled={disabled || activeValue >= Math.max(0, Math.round(Number(max) || 0))}
+        className={buttonClass}
+        aria-label="+"
+      >
+        <Plus size={11} />
+      </button>
+    </div>
+  );
+};
+
+const DQ_SCORE_PATTERN = /^(dq|тп)$/i;
+
+const QueueScoreControl = ({
+  value,
+  max,
+  disabled = false,
+  onChange,
+  theme,
+  dqLabel,
+}) => {
+  const text = String(value ?? "").trim();
+
+  if (DQ_SCORE_PATTERN.test(text)) {
+    return (
+      <span
+        title={text}
+        className={`inline-flex h-6 shrink-0 items-center justify-center rounded border px-2 text-[10px] font-black uppercase italic ${
+          theme === "dark"
+            ? "border-red-500/40 bg-red-500/15 text-red-400"
+            : "border-red-300 bg-red-50 text-red-600"
+        }`}
+      >
+        {dqLabel}
+      </span>
+    );
+  }
+
+  if (parseScore(value) === null) {
+    return (
+      <span
+        title={text}
+        className={`inline-flex h-6 max-w-[4rem] shrink-0 items-center justify-center truncate rounded border px-2 text-[10px] font-black italic ${
+          theme === "dark"
+            ? "border-slate-500/30 bg-slate-500/10 text-slate-400"
+            : "border-slate-300 bg-slate-100 text-slate-600"
+        }`}
+      >
+        {truncateText(text || "—", 8)}
+      </span>
+    );
+  }
+
+  return (
+    <DuelScoreStepper
+      value={value}
+      max={max}
+      disabled={disabled}
+      onChange={onChange}
+      theme={theme}
+    />
+  );
+};
 
 const LobbyBoutEditor = ({
   current,
@@ -740,6 +918,10 @@ const WidgetElectronicQueue = ({
   const [linkIndex, setLinkIndex] = useState(0);
   const lobbyCurrentRef = useRef(emptyLobbyCurrent);
   const lobbyFillHeldRef = useRef(false);
+  const duelEntriesRef = useRef([]);
+  const duelSaveChainsRef = useRef(new Map());
+  const pendingDuelWritesRef = useRef(0);
+  const duelReloadPendingRef = useRef(false);
 
   const themeOptions = useGetListElectronicQueueThemes();
 
@@ -752,6 +934,9 @@ const WidgetElectronicQueue = ({
     setLoading(true);
     try {
       const items = await GetElectronicQueueEntries(mode);
+      if (mode === "lobby" && pendingDuelWritesRef.current > 0) {
+        return;
+      }
       setEntries(Array.isArray(items) ? items : []);
     } catch (err) {
       showError(err?.message ?? err);
@@ -765,12 +950,54 @@ const WidgetElectronicQueue = ({
   }, [loadEntries]);
 
   useEffect(() => {
+    duelEntriesRef.current = entries;
+  }, [entries]);
+
+  useEffect(() => {
     if (mode !== "lobby") return;
     const timer = setInterval(() => {
+      if (pendingDuelWritesRef.current > 0) return;
       loadEntries();
     }, 2000);
     return () => clearInterval(timer);
   }, [mode, loadEntries]);
+
+  const persistDuelEntry = useCallback(
+    (entry) => {
+      if (!entry?.id) return;
+
+      pendingDuelWritesRef.current += 1;
+      const previous =
+        duelSaveChainsRef.current.get(entry.id) || Promise.resolve();
+      const task = previous.catch(() => {}).then(async () => {
+        try {
+          await EditElectronicQueueEntry(mode, entry);
+        } catch (err) {
+          duelReloadPendingRef.current = true;
+          showError(err?.message ?? err);
+        }
+      });
+
+      duelSaveChainsRef.current.set(entry.id, task);
+      task.finally(() => {
+        pendingDuelWritesRef.current = Math.max(
+          0,
+          pendingDuelWritesRef.current - 1,
+        );
+        if (duelSaveChainsRef.current.get(entry.id) === task) {
+          duelSaveChainsRef.current.delete(entry.id);
+        }
+        if (
+          pendingDuelWritesRef.current === 0 &&
+          duelReloadPendingRef.current
+        ) {
+          duelReloadPendingRef.current = false;
+          loadEntries();
+        }
+      });
+    },
+    [loadEntries, mode, showError],
+  );
 
   const loadLobbyData = useCallback(async () => {
     setLobbyLoading(true);
@@ -1995,68 +2222,63 @@ const WidgetElectronicQueue = ({
     [mode, showError],
   );
 
-  const debouncedFormatSave = useMemo(
-    () =>
-      debounce(async (entry) => {
-        try {
-          await EditElectronicQueueEntry(mode, entry);
-        } catch (err) {
-          showError(err?.message ?? err);
-          loadEntries();
-        }
-      }, 500),
-    [mode, showError, loadEntries],
-  );
-
   const handleFormatChange = useCallback(
     (entry, format) => {
       if (!entry?.id) return;
 
-      const updated = { ...entry, format };
-      setEntries((prev) =>
-        prev.map((item) => (item.id === entry.id ? updated : item)),
-      );
-      debouncedFormatSave(updated);
+      const base =
+        duelEntriesRef.current.find((item) => item.id === entry.id) ?? entry;
+      if (String(base.format ?? "") === String(format ?? "")) return;
+
+      const oldTarget = getLobbyTargetWins(base.format);
+      const newTarget = getLobbyTargetWins(format);
+      const reset = newTarget < oldTarget;
+      const updated = {
+        ...base,
+        format,
+        ...(reset
+          ? { result1: "0", result2: "0", status: "waiting" }
+          : {}),
+      };
+      const next = (duelEntriesRef.current.length
+        ? duelEntriesRef.current
+        : entries
+      ).map((item) => (item.id === updated.id ? updated : item));
+      duelEntriesRef.current = next;
+      setEntries(next);
+      persistDuelEntry(updated);
     },
-    [debouncedFormatSave],
+    [entries, persistDuelEntry],
   );
 
-  const debouncedDuelResultSave = useMemo(
-    () =>
-      debounce(async (entry) => {
-        try {
-          await EditElectronicQueueEntry(mode, entry);
-        } catch (err) {
-          showError(err?.message ?? err);
-          loadEntries();
-        }
-      }, 400),
-    [mode, showError, loadEntries],
-  );
-
-  const handleDuelSlotToggle = useCallback(
-    (entry, side, index) => {
+  const handleDuelScoreChange = useCallback(
+    (entry, side, nextValue) => {
       if (!entry?.id) return;
 
-      const target = getLobbyTargetWins(entry.format);
+      const base =
+        duelEntriesRef.current.find((item) => item.id === entry.id) ?? entry;
+      if (countEntryParticipants(base) !== 2) return;
+
+      const target = getLobbyTargetWins(base.format);
       const key = side === 2 ? "result2" : "result1";
-      const current = Math.max(
-        0,
-        Math.min(target, Math.round(parseScore(entry[key]) ?? 0)),
-      );
-      const next = current === index + 1 ? index : index + 1;
+      const current = clampDuelScore(base[key], target);
+      const clamped = clampDuelScore(nextValue, target);
+      if (current === clamped) return;
+
       const updated = {
-        ...entry,
-        [key]: String(next),
+        ...base,
+        [key]: String(clamped),
         status: "in_progress",
       };
-
-      setEntries((prev) =>
-        prev.map((item) => (item.id === entry.id ? updated : item)),
-      );
-      debouncedDuelResultSave(updated);
+      const next = (duelEntriesRef.current.length
+        ? duelEntriesRef.current
+        : entries
+      ).map((item) => (item.id === updated.id ? updated : item));
+      duelEntriesRef.current = next;
+      setEntries(next);
+      persistDuelEntry(updated);
     },
-    [debouncedDuelResultSave],
+    [entries, persistDuelEntry],
   );
 
   const handleSummarizeTrial = useCallback(async () => {
@@ -2135,15 +2357,17 @@ const WidgetElectronicQueue = ({
         String(entry.format || "—").trim().length,
       );
 
+      const firstTag = truncateTeamTag(entry.teamTag1);
+      const secondTag = truncateTeamTag(entry.teamTag2);
       const firstParticipant = [
-        truncateTeamTag(entry.teamTag1),
-        truncateParticipantName(entry.participantName1),
+        firstTag,
+        truncateParticipantName(entry.participantName1, Boolean(firstTag)),
       ]
         .filter(Boolean)
         .join(" ");
       const secondParticipant = [
-        truncateTeamTag(entry.teamTag2),
-        truncateParticipantName(entry.participantName2),
+        secondTag,
+        truncateParticipantName(entry.participantName2, Boolean(secondTag)),
       ]
         .filter(Boolean)
         .join(" ");
@@ -2169,25 +2393,19 @@ const WidgetElectronicQueue = ({
     });
 
     if (mode === "lobby") {
-      const maxSlotCount = entries.reduce(
-        (max, entry) => Math.max(max, getLobbyTargetWins(entry.format)),
-        0,
-      );
-      weights.format = 9;
-      weights.results = 7;
+      weights.format = 10;
       weights.participants = Math.max(
-        weights.participants,
-        22 + maxSlotCount * 4,
+        weights.participants + 12,
+        36,
       );
       weights.status = 12;
       weights.options = 9;
     } else if (mode === "online") {
-      weights.participants = Math.max(weights.participants + 8, 28);
-      weights.results = 11;
+      weights.participants = Math.max(weights.participants + 14, 34);
       weights.status = 24;
       weights.options = 9;
     } else if (mode === "offline") {
-      weights.results = 11;
+      weights.participants = Math.max(weights.participants + 14, 34);
       weights.status = 20;
       weights.options = 9;
     } else {
@@ -2270,7 +2488,7 @@ const WidgetElectronicQueue = ({
     const allColumns = [
       {
         key: "queueIndex",
-        size: 1.0,
+        size: mode === "lobby" ? 1.25 : 1.0,
         header: locale.QueueIndexLabel,
         thClassName: "text-center",
         tdClassName: "text-center font-mono font-black tabular-nums",
@@ -2380,28 +2598,10 @@ const WidgetElectronicQueue = ({
 
           if (mode === "lobby") {
             const targetWins = getLobbyTargetWins(entry.format);
-            const wins1 = Math.max(
-              0,
-              Math.min(
-                targetWins,
-                Math.round(parseScore(entry.result1) ?? 0),
-              ),
-            );
-            const wins2 = Math.max(
-              0,
-              Math.min(
-                targetWins,
-                Math.round(parseScore(entry.result2) ?? 0),
-              ),
-            );
-            const cells1 = Array.from(
-              { length: targetWins },
-              (_, index) => (index < wins1 ? 1 : 0),
-            );
-            const cells2 = Array.from(
-              { length: targetWins },
-              (_, index) => (index < wins2 ? 1 : 0),
-            );
+            const wins1 = clampDuelScore(entry.result1, targetWins);
+            const wins2 = clampDuelScore(entry.result2, targetWins);
+            const resultsDisabled =
+              countEntryParticipants(entry) !== 2;
 
             return (
               <div className="flex min-w-0 flex-nowrap items-center justify-center gap-1.5 whitespace-nowrap text-[11px] font-bold leading-snug">
@@ -2411,17 +2611,12 @@ const WidgetElectronicQueue = ({
                 >
                   <GripVertical size={13} />
                 </span>
-                <LobbyCellsView
-                  cells={cells1}
-                  length={targetWins}
-                  onToggle={(index) =>
-                    handleDuelSlotToggle(entry, 1, index)
-                  }
-                  draggable
-                  onDragStart={(event) =>
-                    handleDuelCellsDragStart(event, entry)
-                  }
-                  onDragEnd={handleDuelDragEnd}
+                <DuelScoreStepper
+                  value={wins1}
+                  max={targetWins}
+                  disabled={resultsDisabled}
+                  onChange={(value) => handleDuelScoreChange(entry, 1, value)}
+                  theme={theme}
                 />
                 <ParticipantLabel
                   tag={entry.teamTag1}
@@ -2441,17 +2636,57 @@ const WidgetElectronicQueue = ({
                   highlighted={winner === 2}
                   theme={theme}
                 />
-                <LobbyCellsView
-                  cells={cells2}
-                  length={targetWins}
-                  onToggle={(index) =>
-                    handleDuelSlotToggle(entry, 2, index)
-                  }
-                  draggable
-                  onDragStart={(event) =>
-                    handleDuelCellsDragStart(event, entry)
-                  }
-                  onDragEnd={handleDuelDragEnd}
+                <DuelScoreStepper
+                  value={wins2}
+                  max={targetWins}
+                  disabled={resultsDisabled}
+                  onChange={(value) => handleDuelScoreChange(entry, 2, value)}
+                  theme={theme}
+                />
+              </div>
+            );
+          }
+
+          if (mode === "online" || mode === "offline") {
+            const targetWins = getLobbyTargetWins(entry.format);
+            const resultsDisabled =
+              countEntryParticipants(entry) !== 2;
+
+            return (
+              <div className="flex min-w-0 flex-nowrap items-center justify-center gap-1.5 whitespace-nowrap text-[11px] font-bold leading-snug">
+                <QueueScoreControl
+                  value={entry.result1}
+                  max={targetWins}
+                  disabled={resultsDisabled}
+                  onChange={(value) => handleDuelScoreChange(entry, 1, value)}
+                  theme={theme}
+                  dqLabel={locale.DQ}
+                />
+                <ParticipantLabel
+                  tag={entry.teamTag1}
+                  name={entry.participantName1}
+                  highlighted={winner === 1}
+                  theme={theme}
+                />
+                {first && second && (
+                  <span className="text-[9px] font-black uppercase italic tracking-widest opacity-50">
+                    VS
+                  </span>
+                )}
+                <ParticipantLabel
+                  tag={entry.teamTag2}
+                  name={entry.participantName2}
+                  tagOnRight
+                  highlighted={winner === 2}
+                  theme={theme}
+                />
+                <QueueScoreControl
+                  value={entry.result2}
+                  max={targetWins}
+                  disabled={resultsDisabled}
+                  onChange={(value) => handleDuelScoreChange(entry, 2, value)}
+                  theme={theme}
+                  dqLabel={locale.DQ}
                 />
               </div>
             );
@@ -2600,13 +2835,10 @@ const WidgetElectronicQueue = ({
         visibleKeys.add("tableId");
         visibleKeys.add("matchId");
         visibleKeys.add("startAt");
-        visibleKeys.add("results");
       } else if (mode === "online") {
         visibleKeys.add("matchId");
-        visibleKeys.add("results");
       } else if (mode === "lobby") {
         visibleKeys.add("queueIndex");
-        visibleKeys.add("results");
       }
     }
 
@@ -2624,7 +2856,6 @@ const WidgetElectronicQueue = ({
         "queueIndex",
         "format",
         "participants",
-        "results",
         "status",
         "options",
       ];
@@ -2642,7 +2873,7 @@ const WidgetElectronicQueue = ({
     statusOptions,
     handleStatusChange,
     handleFormatChange,
-    handleDuelSlotToggle,
+    handleDuelScoreChange,
     handleTrialFlagToggle,
     handleBroadcastToggle,
     handleAlert,

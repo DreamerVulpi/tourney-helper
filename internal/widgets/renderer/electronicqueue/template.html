@@ -381,25 +381,56 @@
             text-align: center;
         }
 
-        .eq-duel-slots {
+        .eq-online-participants {
             display: inline-flex;
             align-items: center;
-            gap: 3px;
+            gap: 6px;
+            flex-wrap: wrap;
+            justify-content: center;
+            min-width: 0;
+        }
+
+        .eq-online-participants-cell {
+            text-align: center;
+        }
+
+        .eq-duel-score {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 1.7em;
+            height: 20px;
+            padding: 0 6px;
+            border-radius: 6px;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            background: rgba(148, 163, 184, 0.12);
+            color: var(--eq-text, #f8fafc);
+            font-family: var(--eq-font-mono, monospace);
+            font-size: 12px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
             flex-shrink: 0;
         }
 
-        .eq-duel-slot {
-            width: 16px;
-            height: 16px;
-            border-radius: 4px;
-            border: 1px solid rgba(148, 163, 184, 0.35);
-            background: rgba(148, 163, 184, 0.12);
+        .eq-duel-score--filled {
+            border-color: rgba(34, 197, 94, 0.5);
+            background: rgba(34, 197, 94, 0.22);
+            color: #4ade80;
+            box-shadow: 0 0 6px rgba(34, 197, 94, 0.2);
         }
 
-        .eq-duel-slot--filled {
-            border-color: rgba(34, 197, 94, 0.5);
-            background: rgba(34, 197, 94, 0.35);
-            box-shadow: 0 0 6px rgba(34, 197, 94, 0.25);
+        .eq-duel-score--dq {
+            border-color: rgba(239, 68, 68, 0.5);
+            background: rgba(239, 68, 68, 0.18);
+            color: #f87171;
+            box-shadow: 0 0 6px rgba(239, 68, 68, 0.18);
+        }
+
+        .eq-duel-score--raw {
+            max-width: 4.5em;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .eq-lobby-current-table,
@@ -861,7 +892,7 @@
         toggleColumn('tableId', normalized === 'offline');
         toggleColumn('matchId', normalized !== 'lobby' && normalized !== 'trial' && !isMatchmaking);
         toggleColumn('startAt', normalized === 'offline');
-        toggleColumn('results', normalized !== 'trial');
+        toggleColumn('results', normalized !== 'trial' && normalized !== 'lobby' && normalized !== 'online' && normalized !== 'offline');
         toggleColumn('status', normalized !== 'trial');
         toggleColumn('format', normalized !== 'trial');
         toggleColumn('trial', normalized === 'trial');
@@ -1177,19 +1208,42 @@
         return Math.max(0, Math.min(target, Math.round(parsed)));
     }
 
-    function makeDuelSlots(value, target) {
+    function makeDuelScore(value, target) {
         const wrap = document.createElement('span');
-        wrap.className = 'eq-duel-slots';
-        const filled = duelFilledSlots(value, target);
+        wrap.className = 'eq-duel-score';
+        const score = duelFilledSlots(value, target);
+        if (score > 0) wrap.classList.add('eq-duel-score--filled');
+        wrap.textContent = String(score);
+        return wrap;
+    }
 
-        for (let index = 0; index < target; index += 1) {
-            const slot = document.createElement('span');
-            slot.className =
-                'eq-duel-slot' +
-                (index < filled ? ' eq-duel-slot--filled' : '');
-            wrap.appendChild(slot);
+    function truncateWithEllipsis(value, maxLength) {
+        const text = safeText(value).trim();
+        if (text.length <= maxLength) return text;
+        return text.slice(0, Math.max(0, maxLength - 3)) + '...';
+    }
+
+    function makeOnlineScore(value, target) {
+        const wrap = document.createElement('span');
+        wrap.className = 'eq-duel-score';
+        const text = safeText(value).trim();
+
+        if (/^(dq|тп)$/i.test(text)) {
+            wrap.classList.add('eq-duel-score--dq');
+            wrap.textContent = texts.dq;
+            return wrap;
         }
 
+        const parsed = parseScore(value);
+        if (parsed === null) {
+            wrap.classList.add('eq-duel-score--raw');
+            wrap.textContent = truncateText(text || texts.empty, 8);
+            return wrap;
+        }
+
+        const score = Math.max(0, Math.min(target, Math.round(parsed)));
+        if (score > 0) wrap.classList.add('eq-duel-score--filled');
+        wrap.textContent = String(score);
         return wrap;
     }
 
@@ -1213,10 +1267,22 @@
     }
 
     function makeParticipant(tag, name, tagOnRight, highlighted, fullName) {
-        const teamTag = teamTagText(tag);
-        const participantName = fullName
-            ? safeText(name).trim()
+        const mode = normalizeMode(state.mode);
+        const useTableCellLimits = mode === 'online' || mode === 'offline';
+        const fullTeamTag = teamTagText(tag);
+        const fullParticipantName = safeText(name).trim();
+        const teamTag = useTableCellLimits
+            ? truncateWithEllipsis(fullTeamTag, 10)
+            : fullTeamTag;
+        let participantName = fullName
+            ? fullParticipantName
             : participantNameText(name);
+        if (useTableCellLimits && !fullName) {
+            participantName = truncateWithEllipsis(
+                fullParticipantName,
+                fullTeamTag ? 13 : 20,
+            );
+        }
         if (!teamTag && !participantName) return null;
 
         const wrap = document.createElement('span');
@@ -1279,7 +1345,7 @@
             const wrap = document.createElement('span');
             wrap.className = 'eq-duel-participants';
 
-            wrap.appendChild(makeDuelSlots(item.result1, target));
+            wrap.appendChild(makeDuelScore(item.result1, target));
             if (first) wrap.appendChild(first);
             if (first && second) {
                 const vs = document.createElement('span');
@@ -1288,7 +1354,7 @@
                 wrap.appendChild(vs);
             }
             if (second) wrap.appendChild(second);
-            wrap.appendChild(makeDuelSlots(item.result2, target));
+            wrap.appendChild(makeDuelScore(item.result2, target));
 
             td.appendChild(wrap);
             return td;
@@ -1303,6 +1369,27 @@
                 false,
             );
             if (participant) td.appendChild(participant);
+            return td;
+        }
+
+        if (normalizeMode(state.mode) === 'online' || normalizeMode(state.mode) === 'offline') {
+            td.classList.add('eq-online-participants-cell');
+            const target = duelTargetWins(item.format);
+            const wrap = document.createElement('span');
+            wrap.className = 'eq-online-participants';
+
+            wrap.appendChild(makeOnlineScore(item.result1, target));
+            if (first) wrap.appendChild(first);
+            if (first && second) {
+                const vs = document.createElement('span');
+                vs.className = 'eq-vs';
+                vs.textContent = 'VS';
+                wrap.appendChild(vs);
+            }
+            if (second) wrap.appendChild(second);
+            wrap.appendChild(makeOnlineScore(item.result2, target));
+
+            td.appendChild(wrap);
             return td;
         }
 
@@ -1435,7 +1522,7 @@
             const wrap = document.createElement('span');
             wrap.className = 'eq-duel-participants';
 
-            wrap.appendChild(makeDuelSlots(item.result1, target));
+            wrap.appendChild(makeDuelScore(item.result1, target));
             if (first) wrap.appendChild(first);
             if (first && second) {
                 const vs = document.createElement('span');
@@ -1444,7 +1531,28 @@
                 wrap.appendChild(vs);
             }
             if (second) wrap.appendChild(second);
-            wrap.appendChild(makeDuelSlots(item.result2, target));
+            wrap.appendChild(makeDuelScore(item.result2, target));
+
+            td.appendChild(wrap);
+            return td;
+        }
+
+        if (normalizeMode(state.mode) === 'online' || normalizeMode(state.mode) === 'offline') {
+            td.classList.add('eq-online-participants-cell');
+            const target = duelTargetWins(item.format);
+            const wrap = document.createElement('span');
+            wrap.className = 'eq-online-participants';
+
+            wrap.appendChild(makeOnlineScore(item.result1, target));
+            if (first) wrap.appendChild(first);
+            if (first && second) {
+                const vs = document.createElement('span');
+                vs.className = 'eq-vs';
+                vs.textContent = 'VS';
+                wrap.appendChild(vs);
+            }
+            if (second) wrap.appendChild(second);
+            wrap.appendChild(makeOnlineScore(item.result2, target));
 
             td.appendChild(wrap);
             return td;
@@ -1566,7 +1674,9 @@
                 key: 'participants',
                 label: texts.headers.participants,
             });
-            columns.push({ key: 'results', label: texts.headers.results });
+            if (mode !== 'lobby' && mode !== 'online' && mode !== 'offline') {
+                columns.push({ key: 'results', label: texts.headers.results });
+            }
             columns.push({ key: 'status', label: texts.headers.status });
         }
 
