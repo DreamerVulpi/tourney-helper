@@ -53,7 +53,10 @@ import { useHotkeyAction } from "../hooks/App/useHotkeys.jsx";
 import { comboFromEvent, normalizeHotkey, resolveHotkeys } from "../utils/hotkeys.js";
 import { useAppStore } from "../store/useAppStore";
 import { getLaunchButtonStyle, getThemeClasses } from "../utils/themeClasses";
-import { FORMAT_OPTIONS } from "../utils/formatMatches.js";
+import {
+  FORMAT_OPTIONS,
+  filterFormatOptions,
+} from "../utils/formatMatches.js";
 import {
   AddElectronicQueueEntry,
   AddElectronicQueueLobbyPlayer,
@@ -809,6 +812,7 @@ const WidgetElectronicQueue = ({
     (s) => s.setStatusWidgetElectronicQueue,
   );
   const widgets = useAppStore((s) => s.widgets);
+  const settings = useAppStore((s) => s.settings);
   const storedHotkeys = useAppStore(
     (s) => s.settings?.Hotkeys ?? s.settings?.hotkeys,
   );
@@ -818,6 +822,12 @@ const WidgetElectronicQueue = ({
   const activeTab = useAppStore((s) => s.activeTab);
   const isHotkeyPageActive = activeTab === "widgetElectronicQueue";
   const themeClasses = useThemeClasses(getThemeClasses);
+  const matchFormatMode =
+    settings?.MatchFormatMode ?? settings?.matchFormatMode ?? "all";
+  const formatSelectOptions = useMemo(
+    () => filterFormatOptions(FORMAT_SELECT_OPTIONS, matchFormatMode),
+    [matchFormatMode],
+  );
 
   const electronicQueue = widgets?.electronicQueue ?? {};
   const themeElectronicQueue = electronicQueue.theme || "default";
@@ -2532,7 +2542,7 @@ const WidgetElectronicQueue = ({
             variant="combobox"
             value={entry.format || ""}
             onChange={(value) => handleFormatChange(entry, value)}
-            items={FORMAT_SELECT_OPTIONS}
+            items={formatSelectOptions}
             themeClasses={themeClasses}
             height="1.9rem"
           />
@@ -2903,7 +2913,7 @@ const WidgetElectronicQueue = ({
             variant="combobox"
             value={current.format || ""}
             onChange={handleLobbyCurrentFormatChange}
-            items={FORMAT_SELECT_OPTIONS}
+            items={formatSelectOptions}
             themeClasses={themeClasses}
             height="1.9rem"
           />
@@ -4194,6 +4204,7 @@ const WidgetElectronicQueue = ({
         themeClasses={themeClasses}
         mode={mode}
         trialDefinitions={trialDefinitions}
+        formatOptions={formatSelectOptions}
         onImportParticipants={handleImportParticipants}
       />
 

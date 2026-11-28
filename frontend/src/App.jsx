@@ -376,6 +376,7 @@ const App = () => {
                   <WidgetScoreboardPanel
                     locale={locale.WidgetScoreboardPanel}
                     pickerLocale={locale.WidgetElectronicQueuePanel}
+                    isActive={activeTab === "widgetScoreboard"}
                     updateConfig={updateConfig}
                     selectWidgetSlot={selectWidgetSlot}
                     renameWidgetSlot={renameWidgetSlot}

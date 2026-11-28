@@ -167,6 +167,7 @@ const ElectronicQueueEntryModal = ({
   themeClasses,
   mode,
   trialDefinitions = [],
+  formatOptions = FORMAT_SELECT_OPTIONS,
   onImportParticipants,
 }) => {
   const isEdit = !!entry?.id;
@@ -799,7 +800,7 @@ const ElectronicQueueEntryModal = ({
               }
               value={form.format}
               onChange={(value) => update({ format: value })}
-              items={FORMAT_SELECT_OPTIONS}
+              items={formatOptions}
               placeholder={locale.MatchFormatPlaceholder}
               themeClasses={themeClasses}
             />

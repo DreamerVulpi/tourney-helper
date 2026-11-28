@@ -228,6 +228,7 @@ const patchScoreboard = (updateConfig, patch) =>
 const WidgetScoreboardPlate = ({
   locale,
   pickerLocale,
+  isActive = true,
   updateConfig,
   selectWidgetSlot,
   renameWidgetSlot,
@@ -1159,7 +1160,8 @@ const WidgetScoreboardPlate = ({
 
   // ---------- postMessage полного состояния в iframe ----------
   useEffect(() => {
-    if (!isWidgetScoreboardRunning) return;
+    if (!isWidgetScoreboardRunning || !isActive) return;
+    if (previewContainerSize.width <= 0) return;
     const iframe = iframeRef_WidgetScoreboard?.current;
     if (!iframe) return;
 
@@ -1181,9 +1183,37 @@ const WidgetScoreboardPlate = ({
     };
   }, [
     isWidgetScoreboardRunning,
+    isActive,
+    previewContainerSize.width,
     iframeRef_WidgetScoreboard,
     scoreboardState,
     iframeState,
+  ]);
+
+  useEffect(() => {
+    if (!isWidgetScoreboardRunning || !isActive) return;
+    if (previewContainerSize.width <= 0) return;
+    const iframe = iframeRef_WidgetScoreboard?.current;
+    if (!iframe) return;
+
+    const refresh = () => {
+      iframe.contentWindow?.postMessage(
+        { type: "scoreboard:refresh-layout" },
+        "*",
+      );
+    };
+    const raf = requestAnimationFrame(refresh);
+    iframe.addEventListener("load", refresh);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      iframe.removeEventListener("load", refresh);
+    };
+  }, [
+    isWidgetScoreboardRunning,
+    isActive,
+    previewContainerSize.width,
+    iframeRef_WidgetScoreboard,
   ]);
 
   const isStartDisabled = isProcessing || isWidgetScoreboardRunning;

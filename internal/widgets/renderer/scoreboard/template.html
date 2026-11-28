@@ -656,6 +656,22 @@
             min-height: 26px;
         }
 
+        .scoreboard .side.custom-plate .logo {
+            width: calc(var(--sb-logo-size, 42px) * var(--sb-custom-logo-scale, 1));
+            height: calc(var(--sb-logo-size, 42px) * var(--sb-custom-logo-scale, 1));
+            flex: 0 0 calc(var(--sb-logo-size, 42px) * var(--sb-custom-logo-scale, 1));
+        }
+
+        .scoreboard .side.custom-plate .side-content {
+            padding-left: calc(24px * var(--sb-custom-logo-scale, 1));
+            padding-right: 0;
+        }
+
+        .scoreboard .side.custom-plate.side-right .side-content {
+            padding-left: 0;
+            padding-right: calc(24px * var(--sb-custom-logo-scale, 1));
+        }
+
         .scoreboard > .plates-backdrop {
             position: absolute;
             left: 0;
@@ -689,8 +705,8 @@
             top: auto;
             transform: none;
             align-self: flex-start;
-            flex: 0 0 auto;
-            width: auto;
+            flex: 0 0 var(--sb-center-gap, 480px);
+            width: var(--sb-center-gap, 480px);
             max-width: none;
             height: var(--sb-plate-height, 64px);
             min-height: var(--sb-plate-height, 64px);
@@ -1325,6 +1341,16 @@
             sideEl.classList.toggle('custom-plate', customPlate);
             sideEl.classList.toggle('reset-overflow', resetOverflow);
 
+            if (customPlate && side.plateImage && showLogo) {
+                const width = sideEl.offsetWidth || 460;
+                sideEl.style.setProperty(
+                    '--sb-custom-logo-scale',
+                    String(Math.max(1, width / 460)),
+                );
+            } else {
+                sideEl.style.removeProperty('--sb-custom-logo-scale');
+            }
+
             if (customPlate && side.plateImage) {
                 const url = resolvePlankUrl(side.plateImage);
                 sideEl.style.backgroundImage = `url(${url})`;
@@ -1884,6 +1910,13 @@
     window.addEventListener('message', (event) => {
         const data = event.data;
         if (!data) return;
+
+        if (data.type === 'scoreboard:refresh-layout') {
+            fitAllNameFonts();
+            applyScale(lastScale);
+            updatePlateBackdropBounds();
+            return;
+        }
 
         if (data.type !== 'scoreboard:state-changed') return;
         applyState(data.state);
