@@ -683,6 +683,7 @@
             left: auto;
             top: auto;
             transform: none;
+            align-self: flex-start;
             flex: 0 0 auto;
             width: auto;
             max-width: var(--sb-center-gap, 480px);
@@ -692,6 +693,22 @@
             justify-content: flex-start;
             padding: 0;
             overflow: visible;
+        }
+
+        .scoreboard.seamless-plates.custom-plates > .center {
+            align-items: stretch;
+        }
+
+        .scoreboard.seamless-plates.custom-plates > .center .title,
+        .scoreboard.seamless-plates.custom-plates > .center .format {
+            align-self: stretch;
+            width: auto;
+            max-width: 100%;
+        }
+
+        .scoreboard.seamless-plates.custom-plates > .center .title {
+            margin-left: 0;
+            margin-right: 0;
         }
     </style>
 </head>
@@ -1804,6 +1821,16 @@
             state.theme,
             state.plateMode,
             state.seamlessPlates === true,
+            ...(state.seamlessPlates === true
+                ? [
+                    state.titleMatch,
+                    state.format,
+                    state.fontFamily,
+                    state.fontWeight,
+                    state.fontItalic,
+                    state.fontUppercase,
+                ]
+                : []),
             state.P1?.plateImage,
             state.P2?.plateImage,
             state.previewResolution,

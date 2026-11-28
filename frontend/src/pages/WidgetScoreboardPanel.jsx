@@ -499,7 +499,7 @@ const WidgetScoreboardPlate = ({
 
   useEffect(() => {
     resetPreviewTransform();
-  }, [previewResolution.value, resetPreviewTransform]);
+  }, [previewResolution.value, seamlessPlates, resetPreviewTransform]);
 
   useEffect(() => {
     setScaleLimit(2);
