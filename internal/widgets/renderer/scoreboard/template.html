@@ -691,7 +691,7 @@
             align-self: flex-start;
             flex: 0 0 auto;
             width: auto;
-            max-width: var(--sb-center-gap, 480px);
+            max-width: none;
             height: var(--sb-plate-height, 64px);
             min-height: var(--sb-plate-height, 64px);
             max-height: var(--sb-plate-height, 64px);
@@ -705,20 +705,13 @@
             flex-shrink: 0;
         }
 
-        .scoreboard.seamless-plates.custom-plates > .center {
-            align-items: stretch;
-        }
-
-        .scoreboard.seamless-plates.custom-plates > .center .title,
-        .scoreboard.seamless-plates.custom-plates > .center .format {
-            align-self: stretch;
-            width: auto;
+        .scoreboard.seamless-plates > .center .title {
+            width: var(--sb-center-gap, 480px);
             max-width: 100%;
         }
 
-        .scoreboard.seamless-plates.custom-plates > .center .title {
-            margin-left: 0;
-            margin-right: 0;
+        .scoreboard.seamless-plates > .center.seamless-title-hidden .title {
+            display: none;
         }
     </style>
 </head>
@@ -1677,7 +1670,7 @@
 
     function applyGap(gap) {
         const parsed = Number(gap);
-        const safe = Number.isFinite(parsed) && parsed > 0 ? parsed : 480;
+        const safe = Number.isFinite(parsed) && parsed >= 0 ? parsed : 480;
 
         document.documentElement.style.setProperty(
             '--sb-side-gap',

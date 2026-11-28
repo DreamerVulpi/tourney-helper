@@ -535,9 +535,15 @@ const SettingsPanel = ({
   };
 
   const handleSeamlessPlatesChange = (value) => {
-    updateConfig("widgets", {
-      scoreboard: { seamlessPlates: Boolean(value) },
-    });
+    const next = Boolean(value);
+    const patch = { seamlessPlates: next };
+    if (!next) {
+      const currentGap = Number(scoreboard?.sideGap);
+      if (Number.isFinite(currentGap) && currentGap < 100) {
+        patch.sideGap = 100;
+      }
+    }
+    updateConfig("widgets", { scoreboard: patch });
   };
 
   const handlePlateBackdropEnabledChange = (value) => {

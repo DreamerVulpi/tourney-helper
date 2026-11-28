@@ -8,10 +8,10 @@ const clampScale = (value) => {
   return Math.max(0.5, Math.min(2, numeric));
 };
 
-const clampGap = (value) => {
+const clampGap = (value, seamless = false) => {
   const numeric = parseFloat(value);
   if (!Number.isFinite(numeric)) return 480;
-  return Math.max(100, Math.min(900, numeric));
+  return Math.max(seamless ? 60 : 100, Math.min(900, numeric));
 };
 
 const clampSideWidth = (value) => {
@@ -37,7 +37,7 @@ export function buildScoreboardWidgetState(scoreboard, settings) {
     hideLogos: board.hideLogos ?? false,
     hideFlags: board.hideFlags ?? false,
     scale: clampScale(board.scale ?? 1),
-    sideGap: clampGap(board.sideGap ?? 480),
+    sideGap: clampGap(board.sideGap ?? 480, board.seamlessPlates === true),
     sideWidth: clampSideWidth(board.sideWidth ?? 460),
     plateMode: board.plateMode === "custom" ? "custom" : "builtin",
     format: board.format ?? "FT2",

@@ -4066,10 +4066,12 @@ const WidgetElectronicQueue = ({
                   electronicQueue: { muted: !muted },
                 })
               }
+              title={muted ? locale.SoundOff : locale.SoundOn}
+              aria-label={muted ? locale.SoundOff : locale.SoundOn}
               className={`flex h-8 items-center gap-2 whitespace-nowrap rounded-lg border px-3 text-[10px] font-black uppercase italic transition-colors ${themeClasses.field}`}
             >
-              {muted ? <Volume2 size={14} /> : <VolumeX size={14} />}
-              {muted ? locale.UnmuteSound : locale.MuteSound}
+              {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+              {muted ? locale.SoundOff : locale.SoundOn}
             </button>
             <button
               type="button"

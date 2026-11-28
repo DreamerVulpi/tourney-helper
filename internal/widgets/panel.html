@@ -901,8 +901,8 @@
       fill: currentColor;
       stroke: currentColor;
     }
-    .sound-btn[data-muted="false"] .icon-volume-on { display: none; }
-    .sound-btn[data-muted="true"] .icon-volume-x { display: none; }
+    .sound-btn[data-muted="true"] .icon-volume-on { display: none; }
+    .sound-btn[data-muted="false"] .icon-volume-x { display: none; }
     .pause-btn[data-paused="false"] .icon-play { display: none; }
     .pause-btn[data-paused="true"] .icon-pause { display: none; }
     .pause-btn[data-paused="false"] {
@@ -1032,7 +1032,7 @@
             </div>
           </div>
           <div class="queue-actions">
-            <button type="button" class="icon-btn queue-action sound-btn" id="eq-sound" data-muted="false" title="{{.Labels.MuteSound}}" aria-label="{{.Labels.MuteSound}}">
+            <button type="button" class="icon-btn queue-action sound-btn" id="eq-sound" data-muted="false" title="{{.Labels.SoundOn}}" aria-label="{{.Labels.SoundOn}}">
               <svg class="icon-volume-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H4a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h2l5 4V5Z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>
               <svg class="icon-volume-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H4a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h2l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
             </button>
@@ -1491,7 +1491,7 @@
         const scaleKey = (mode) => mode === 'offline' ? 'offlineScale' : (mode === 'lobby' || mode === 'matchmaking') ? 'lobbyScale' : 'onlineScale';
         const renderSound = (muted) => {
           soundEl.dataset.muted = muted ? 'true' : 'false';
-          const label = muted ? '{{.Labels.UnmuteSound}}' : '{{.Labels.MuteSound}}';
+          const label = muted ? '{{.Labels.SoundOff}}' : '{{.Labels.SoundOn}}';
           soundEl.title = label;
           soundEl.setAttribute('aria-label', label);
         };

@@ -473,6 +473,7 @@ Switch between slots to change the appearance and data without reconfiguring eve
 		FormatPlaceholder:       "FT",
 		ScaleTab:                "Scaling",
 		GapTab:                  "Spacing",
+		CenterPlateWidthTab:     "Center plate width",
 		PlateWidthTab:           "Plate Width",
 		ScoreTab:                "Text",
 		ResetTab:                "Reset",
@@ -756,6 +757,8 @@ Switch between slots to change the appearance and data without reconfiguring eve
 		ModeSettingsTitle:               "Widget settings",
 		MuteSound:                       "Mute sound",
 		UnmuteSound:                     "Unmute sound",
+		SoundOn:                         "Sound on",
+		SoundOff:                        "Sound off",
 		AFKLabel:                        "AFK",
 		TrialPointValueHint: HelpQA{
 			Question: "Points per completion",
@@ -980,7 +983,7 @@ Switch between slots to change the appearance and data without reconfiguring eve
 		SeamlessPlatesLabel:       "Seamless plate layout",
 		SeamlessPlatesHint: HelpQA{
 			Question: "Seamless plate layout",
-			Answer:   "Places side plates and the center section directly next to each other without horizontal gaps.",
+			Answer:   "Places side plates and the center section directly next to each other without horizontal gaps. The widget respects the image alpha channel, so transparent edges will prevent the plates from touching seamlessly — keep this in mind when creating your own plates.",
 		},
 		RemoveImageLabel:     "Remove image",
 		FontWeightLabel:      "Weight",

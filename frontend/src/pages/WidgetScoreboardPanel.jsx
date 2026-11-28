@@ -106,6 +106,12 @@ const clampGap = (s) => {
   return Math.max(100, Math.min(900, n));
 };
 
+const clampCenterGap = (s) => {
+  const n = parseFloat(s);
+  if (!Number.isFinite(n)) return 480;
+  return Math.max(60, Math.min(900, n));
+};
+
 const clampSideWidth = (s) => {
   const n = parseFloat(s);
   if (!Number.isFinite(n)) return 460;
@@ -377,7 +383,9 @@ const WidgetScoreboardPlate = ({
     [systemFonts, locale.FontDefaultLabel],
   );
   const readyScale = clampScale(scale);
-  const readyGap = clampGap(sideGap);
+  const clampGapForMode = (value) =>
+    seamlessPlates ? clampCenterGap(value) : clampGap(value);
+  const readyGap = clampGapForMode(sideGap);
   const readySideWidth = clampSideWidth(sideWidth);
   const [iframeLoaded, setIframeLoaded] = useState(false);
   const [activeRangeTab, setActiveRangeTab] = useState("scale");
@@ -626,8 +634,11 @@ const WidgetScoreboardPlate = ({
     [updateConfig],
   );
   const handleSideGapChange = useCallback(
-    (value) => patchScoreboard(updateConfig, { sideGap: clampGap(value) }),
-    [updateConfig],
+    (value) =>
+      patchScoreboard(updateConfig, {
+        sideGap: seamlessPlates ? clampCenterGap(value) : clampGap(value),
+      }),
+    [updateConfig, seamlessPlates],
   );
   const handleSideWidthChange = useCallback(
     (value) => patchScoreboard(updateConfig, { sideWidth: clampSideWidth(value) }),
@@ -1268,11 +1279,11 @@ const WidgetScoreboardPlate = ({
   });
 
   useHotkeyAction("gapUp", () => {
-    handleSideGapChange(clampGap(readyGap + 10));
+    handleSideGapChange(clampGapForMode(readyGap + 10));
   });
 
   useHotkeyAction("gapDown", () => {
-    handleSideGapChange(clampGap(readyGap - 10));
+    handleSideGapChange(clampGapForMode(readyGap - 10));
   });
 
   useHotkeyAction("widthUp", () => {
@@ -1916,8 +1927,8 @@ const WidgetScoreboardPlate = ({
     },
     {
       id: "gap",
-      label: locale.GapTab,
-      min: 100,
+      label: seamlessPlates ? locale.CenterPlateWidthTab : locale.GapTab,
+      min: seamlessPlates ? 60 : 100,
       max: 900,
       step: 10,
       value: readyGap,
@@ -2046,7 +2057,9 @@ const WidgetScoreboardPlate = ({
                   className="absolute inset-0 z-[5] touch-none cursor-grab active:cursor-grabbing"
                 />
 
-                <div className="absolute bottom-4 left-3 right-[22rem] z-10 flex flex-row items-center gap-2 translate-y-[8px]">
+                <div className={`absolute bottom-4 left-3 z-10 flex flex-row items-center gap-2 translate-y-[8px] ${
+                  seamlessPlates ? "right-[28rem]" : "right-[22rem]"
+                }`}>
                   <div className="w-72 shrink-0">
                     <Field
                       variant="copy"
@@ -2110,7 +2123,9 @@ const WidgetScoreboardPlate = ({
                   )}
                 </div>
 
-                <div className="absolute bottom-4 right-4 z-10 w-80 translate-y-[8px]">
+                <div className={`absolute bottom-4 right-4 z-10 translate-y-[8px] ${
+                  seamlessPlates ? "w-[26rem]" : "w-80"
+                }`}>
                   <TabbedRange
                     tabs={rangeTabs}
                     activeTab={activeRangeTab}

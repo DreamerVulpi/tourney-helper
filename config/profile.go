@@ -116,7 +116,38 @@ func applyWidgetsDefaults(cfg *WidgetsCfg, meta *toml.MetaData) {
 	if cfg.ElectronicQueue.LobbyRoundCells > 5 {
 		cfg.ElectronicQueue.LobbyRoundCells = 5
 	}
+
 	cfg.EnsureSlots()
+
+	normalizeScoreboardGap := func(board *WidgetScoreboard) {
+		if board.SideGap < 0 {
+			if board.SeamlessPlates {
+				board.SideGap = 60
+			} else {
+				board.SideGap = 480
+			}
+		}
+		if board.SeamlessPlates {
+			if board.SideGap < 60 {
+				board.SideGap = 60
+			} else if board.SideGap > 900 {
+				board.SideGap = 900
+			}
+			return
+		}
+		if board.SideGap == 0 {
+			board.SideGap = 480
+		} else if board.SideGap < 100 {
+			board.SideGap = 100
+		} else if board.SideGap > 900 {
+			board.SideGap = 900
+		}
+	}
+
+	normalizeScoreboardGap(&cfg.Scoreboard)
+	for i := range cfg.ScoreboardSlots {
+		normalizeScoreboardGap(&cfg.ScoreboardSlots[i])
+	}
 }
 
 // ============================================================

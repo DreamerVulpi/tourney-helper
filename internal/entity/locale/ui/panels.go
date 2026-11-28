@@ -186,17 +186,18 @@ type WidgetScoreboardPanel struct {
 	SearchLabel string
 	NoClients   string
 
-	ListOfThemes      string
-	ThemeHint         HelpQA
-	Format            string
-	FormatHint        HelpQA
-	FormatPlaceholder string
-	ScaleTab          string
-	GapTab            string
-	PlateWidthTab     string
-	ScoreTab          string
-	ResetTab          string
-	SlotLabel         string
+	ListOfThemes        string
+	ThemeHint           HelpQA
+	Format              string
+	FormatHint          HelpQA
+	FormatPlaceholder   string
+	ScaleTab            string
+	GapTab              string
+	CenterPlateWidthTab string
+	PlateWidthTab       string
+	ScoreTab            string
+	ResetTab            string
+	SlotLabel           string
 
 	PreviewModeLabel          string
 	WidgetSizeLabel           string
@@ -436,6 +437,8 @@ type WidgetElectronicQueuePanel struct {
 	ModeSettingsTitle               string
 	MuteSound                       string
 	UnmuteSound                     string
+	SoundOn                         string
+	SoundOff                        string
 	AFKLabel                        string
 	TrialPointValueHint             HelpQA
 	TrialFailPenaltyHint            HelpQA

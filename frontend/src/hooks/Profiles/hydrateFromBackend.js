@@ -43,6 +43,13 @@ const normalizeBracket = (b) => ({
   autoRefresh:     b?.autoRefresh     ?? false,
 });
 
+const normalizeSideGap = (value, seamless) => {
+  const numeric = Number(value);
+  if (!Number.isFinite(numeric)) return 480;
+  const min = seamless ? 60 : 100;
+  return Math.max(min, Math.min(900, numeric));
+};
+
 const normalizeScoreboard = (s) => ({
   theme:           s?.theme === "Default" ? "default" : (s?.theme || "default"),
   titleMatch:      s?.titleMatch      ?? "CUSTOM NAME",
@@ -57,7 +64,7 @@ const normalizeScoreboard = (s) => ({
   hideLogos:       s?.hideLogos       ?? false,
   hideFlags:       s?.hideFlags       ?? false,
   scale:           typeof s?.scale === "number" && s.scale > 0 ? s.scale : 1.0,
-  sideGap:         typeof s?.sideGap === "number" && s.sideGap > 0 ? s.sideGap : 480,
+  sideGap:         normalizeSideGap(s?.sideGap, s?.seamlessPlates === true),
   sideWidth:       typeof s?.sideWidth === "number" && s.sideWidth > 0 ? s.sideWidth : 460,
   plateMode:       s?.plateMode       || "builtin",
   format:          s?.format          ?? "FT2",

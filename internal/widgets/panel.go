@@ -59,6 +59,8 @@ type panelLabels struct {
 	Resume             string
 	MuteSound          string
 	UnmuteSound        string
+	SoundOn            string
+	SoundOff           string
 	SoundNotifications string
 	Online             string
 	Offline            string
@@ -527,7 +529,7 @@ func panelLabelsFor(lang string) panelLabels {
 	labels := panelLabels{
 		Back: "← Хаб", Loading: "Загрузка...", Saved: "Сохранено", SaveError: "Ошибка сохранения",
 		QueueTitle: "Настройки очереди", ScoreTitle: "Настройки счета", BracketTitle: "Настройки сетки",
-		Mode: "Режим", Theme: "Тема", Scale: "Масштаб", Pause: "Пауза", Resume: "Продолжить", MuteSound: "Отключить звук", UnmuteSound: "Включить звук", SoundNotifications: "Звук уведомления",
+		Mode: "Режим", Theme: "Тема", Scale: "Масштаб", Pause: "Пауза", Resume: "Продолжить", MuteSound: "Отключить звук", UnmuteSound: "Включить звук", SoundOn: "Звук включен", SoundOff: "Звук отключен", SoundNotifications: "Звук уведомления",
 		Online: "Онлайн", Offline: "Оффлайн", Duels: "Дуэли", Lobby: "Лобби", Trial: "Испытание",
 		TitleMatch: "Название матча", Participant1: "Участник 1", Participant2: "Участник 2",
 		Tag: "Тег", Name: "Имя", Format: "Формат", HideLogos: "Скрыть логотипы", HideFlags: "Скрыть флаги",
@@ -548,7 +550,7 @@ func panelLabelsFor(lang string) panelLabels {
 		labels = panelLabels{
 			Back: "← Hub", Loading: "Loading...", Saved: "Saved", SaveError: "Save error",
 			QueueTitle: "Queue settings", ScoreTitle: "Scoreboard settings", BracketTitle: "Bracket settings",
-			Mode: "Mode", Theme: "Theme", Scale: "Scale", Pause: "Pause", Resume: "Resume", MuteSound: "Mute sound", UnmuteSound: "Unmute sound", SoundNotifications: "Sound notifications",
+			Mode: "Mode", Theme: "Theme", Scale: "Scale", Pause: "Pause", Resume: "Resume", MuteSound: "Mute sound", UnmuteSound: "Unmute sound", SoundOn: "Sound on", SoundOff: "Sound off", SoundNotifications: "Sound notifications",
 			Online: "Online", Offline: "Offline", Duels: "Duels", Lobby: "Lobby", Trial: "Trial",
 			TitleMatch: "Match title", Participant1: "Participant 1", Participant2: "Participant 2",
 			Tag: "Tag", Name: "Name", Format: "Format", HideLogos: "Hide logos", HideFlags: "Hide flags",
