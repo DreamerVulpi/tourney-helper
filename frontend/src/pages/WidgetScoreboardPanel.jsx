@@ -88,9 +88,11 @@ import {
 import { DEFAULT_SCOREBOARD_SIDE as DEFAULT_SIDE, defaultScoreboardSide as defaultSideFor } from "../utils/widgetDefaults.js";
 import { PREVIEW_RESOLUTIONS, normalizePreviewResolution } from "../utils/widgetPreview.js";
 import { DEFAULT_FORMAT_OFFSET, normalizeFormatOffset } from "../utils/formatOffset.js";
+import { buildScoreboardWidgetState } from "../utils/scoreboardWidgetState.js";
 import { TabbedSection } from "../components/ui/tabbedSection.jsx";
 
 const SCALE_STEP = 0.05;
+const PREVIEW_CACHE_BUST = Date.now().toString(36);
 
 const clampScale = (s) => {
   const n = parseFloat(s);
@@ -609,45 +611,10 @@ const WidgetScoreboardPlate = ({
     widgets,
   );
 
-  const scoreboardState = useMemo(() => ({
-    theme: themeScoreboard,
-    titleMatch,
-    fontFamily,
-    fontWeight,
-    fontItalic,
-    fontUppercase,
-    mainFontSize,
-    hideLogos,
-    hideFlags,
-    scale: readyScale,
-    sideGap: readyGap,
-    sideWidth: readySideWidth,
-    plateMode,
-    format,
-    hidden,
-    showAnimation,
-    hideAnimation,
-    scoreAnimation,
-    showAnimationDuration,
-    hideAnimationDuration,
-    scoreAnimationDuration,
-    elementShadow,
-    textShadow,
-    textStroke,
-    textStrokeColor,
-    textStrokeWidth,
-    titleOffsetY,
-    sideOffsetY,
-    previewResolution: previewResolution.value,
-    formatOffset,
-    titlePlateImage: scoreboard?.titlePlateImage ?? "",
-    formatPlateImage: scoreboard?.formatPlateImage ?? "",
-    plateBackdropImage,
-    plateBackdropEnabled,
-    seamlessPlates,
-    P1: p1,
-    P2: p2,
-  }), [themeScoreboard, titleMatch, fontFamily, fontWeight, fontItalic, fontUppercase, mainFontSize, hideLogos, hideFlags, readyScale, readyGap, readySideWidth, plateMode, format, previewResolution.value, formatOffset, hidden, showAnimation, hideAnimation, scoreAnimation, showAnimationDuration, hideAnimationDuration, scoreAnimationDuration, elementShadow, textShadow, textStroke, textStrokeColor, textStrokeWidth, titleOffsetY, sideOffsetY, plateBackdropImage, plateBackdropEnabled, seamlessPlates, p1, p2, scoreboard?.titlePlateImage, scoreboard?.formatPlateImage]);
+  const scoreboardState = useMemo(
+    () => buildScoreboardWidgetState(scoreboard, settings),
+    [scoreboard, settings],
+  );
 
   // ---------- Обработчики конфига ----------
   const handleThemeChange = useCallback(
@@ -1168,6 +1135,7 @@ const WidgetScoreboardPlate = ({
     const params = new URLSearchParams();
     params.set("preview", "1");
     if (canvasParam) params.set("canvas", canvasParam);
+    params.set("v", PREVIEW_CACHE_BUST);
     return `${widgetBaseUrl}?${params.toString()}`;
   }, [widgetBaseUrl, canvasParam]);
 

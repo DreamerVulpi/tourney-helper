@@ -87,6 +87,7 @@ func (h *ScoreboardHandler) RegisterRoutes(r *gin.RouterGroup) {
 }
 
 func (h *ScoreboardHandler) GetScoreboard(c *gin.Context) {
+	setNoStore(c)
 	if h.scoreboardService == nil {
 		c.String(http.StatusInternalServerError, "scoreboard service is not initialized")
 		return
