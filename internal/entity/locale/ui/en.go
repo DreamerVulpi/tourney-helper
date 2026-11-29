@@ -1061,6 +1061,7 @@ Switch between slots to change the appearance and data without reconfiguring eve
 		PanelPasswordCopy:               "Copy PIN",
 		PanelPasswordDisableHint:        "Protection can be disabled in app settings → Widget settings panel security.",
 		UpdatesTitle:                    "Updates",
+		CurrentVersionLabel:             "Current version",
 		CheckUpdatesOnStartUpLabel:      "Check for updates on startup",
 		IgnoredVersionLabel:             "Ignored version",
 		IgnoredVersionEmpty:             "Not set",

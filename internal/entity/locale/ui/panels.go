@@ -633,6 +633,7 @@ type SettingsPanel struct {
 	PanelPasswordDisableHint     string
 
 	UpdatesTitle               string
+	CurrentVersionLabel        string
 	CheckUpdatesOnStartUpLabel string
 	IgnoredVersionLabel        string
 	IgnoredVersionEmpty        string

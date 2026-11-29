@@ -77,6 +77,7 @@ export function buildScoreboardWidgetState(scoreboard, settings) {
     formatOffset: normalizeFormatOffset(
       board.formatOffset ?? DEFAULT_FORMAT_OFFSET,
     ),
+    syncWithQueue: board.syncWithQueue === true,
     titlePlateImage: board.titlePlateImage ?? "",
     formatPlateImage: board.formatPlateImage ?? "",
     plateBackdropImage: board.plateBackdropImage ?? "",

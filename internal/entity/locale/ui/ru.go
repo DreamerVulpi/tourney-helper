@@ -507,6 +507,7 @@ var Ru = Ui{
 		PanelPasswordCopy:               "Копировать PIN",
 		PanelPasswordDisableHint:        "Защиту можно отключить в настройках приложения → Безопасность панелей настроек виджетов.",
 		UpdatesTitle:                    "Обновления",
+		CurrentVersionLabel:             "Текущая версия",
 		CheckUpdatesOnStartUpLabel:      "Проверять обновления при запуске",
 		IgnoredVersionLabel:             "Игнорируемая версия",
 		IgnoredVersionEmpty:             "Не задана",

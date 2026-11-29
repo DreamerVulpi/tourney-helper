@@ -73,6 +73,7 @@ type panelLabels struct {
 	Tag                string
 	Name               string
 	Format             string
+	QueueSync          string
 	HideLogos          string
 	HideFlags          string
 	Transparent        string
@@ -532,7 +533,7 @@ func panelLabelsFor(lang string) panelLabels {
 		Mode: "Режим", Theme: "Тема", Scale: "Масштаб", Pause: "Пауза", Resume: "Продолжить", MuteSound: "Отключить звук", UnmuteSound: "Включить звук", SoundOn: "Звук включен", SoundOff: "Звук отключен", SoundNotifications: "Звук уведомления",
 		Online: "Онлайн", Offline: "Оффлайн", Duels: "Дуэли", Lobby: "Лобби", Trial: "Испытание",
 		TitleMatch: "Название матча", Participant1: "Участник 1", Participant2: "Участник 2",
-		Tag: "Тег", Name: "Имя", Format: "Формат", HideLogos: "Скрыть логотипы", HideFlags: "Скрыть флаги",
+		Tag: "Тег", Name: "Имя", Format: "Формат", QueueSync: "Синхронизация с очередью", HideLogos: "Скрыть логотипы", HideFlags: "Скрыть флаги",
 		Transparent: "Прозрачный фон", HideRounds: "Скрыть раунды", BracketMode: "Отображение сетки",
 		All: "Все", Winners: "Winners", Losers: "Losers", AutoRefresh: "Автообновление",
 		Slot: "Слот", Logo: "Логотип", Flag: "Флаг", ResetIcon: "Ресет",
@@ -553,7 +554,7 @@ func panelLabelsFor(lang string) panelLabels {
 			Mode: "Mode", Theme: "Theme", Scale: "Scale", Pause: "Pause", Resume: "Resume", MuteSound: "Mute sound", UnmuteSound: "Unmute sound", SoundOn: "Sound on", SoundOff: "Sound off", SoundNotifications: "Sound notifications",
 			Online: "Online", Offline: "Offline", Duels: "Duels", Lobby: "Lobby", Trial: "Trial",
 			TitleMatch: "Match title", Participant1: "Participant 1", Participant2: "Participant 2",
-			Tag: "Tag", Name: "Name", Format: "Format", HideLogos: "Hide logos", HideFlags: "Hide flags",
+			Tag: "Tag", Name: "Name", Format: "Format", QueueSync: "Queue synchronization", HideLogos: "Hide logos", HideFlags: "Hide flags",
 			Transparent: "Transparent background", HideRounds: "Hide rounds", BracketMode: "Bracket display mode",
 			All: "All", Winners: "Winners", Losers: "Losers", AutoRefresh: "Auto refresh",
 			Slot: "Slot", Logo: "Logo", Flag: "Flag", ResetIcon: "Reset icon",

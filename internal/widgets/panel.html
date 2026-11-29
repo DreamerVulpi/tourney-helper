@@ -275,6 +275,15 @@
     .score-side { gap: 8px; padding: 12px; }
     .score-side h2 { text-align: center; }
     .score-center .field > label { text-align: center; }
+    .score-center .toggle-row {
+      min-height: 34px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      gap: 6px;
+    }
+    .score-center .score-center-sync {
+      margin-top: 4px;
+    }
     .score-side input { min-height: 42px; font-size: 12px; }
     .side-main {
       display: grid;
@@ -1144,10 +1153,14 @@
                 <input id="sb-format" type="hidden" value="">
               </div>
             </div>
-            <div class="field score-center-theme">
-              <label for="theme-select">{{.Labels.Theme}}</label>
-              <select id="theme-select"></select>
-            </div>
+            <label class="toggle-row score-center-sync">
+              <span class="toggle-label">{{.Labels.QueueSync}}</span>
+              <span class="toggle-switch">
+                <input id="sb-sync-queue" type="checkbox">
+                <span class="toggle-track"></span>
+                <span class="toggle-knob"></span>
+              </span>
+            </label>
             <div class="score-actions center-actions">
               <button type="button" class="icon-btn" id="sb-switch-sides" title="{{.Labels.SwitchSides}}" aria-label="{{.Labels.SwitchSides}}">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
@@ -1456,24 +1469,6 @@
           input.value = String(value ?? '');
         }
       };
-      const setSelectAny = (select, value) => {
-        if (!select || document.activeElement === select) return;
-        const raw = String(value ?? '');
-        if (select.id === 'theme-select') {
-          const matched = Array.from(select.options).find((option) => option.value.toLowerCase() === raw.toLowerCase());
-          if (matched) {
-            select.value = matched.value;
-            return;
-          }
-        }
-        if (raw && !Array.from(select.options).some((option) => option.value === raw)) {
-          const option = document.createElement('option');
-          option.value = raw;
-          option.textContent = select.id === 'theme-select' ? formatThemeLabel(raw) : raw;
-          select.appendChild(option);
-        }
-        select.value = raw;
-      };
       if (WIDGET === 'q') {
         let state = null;
         const themeEl = document.getElementById('theme-select');
@@ -1569,7 +1564,7 @@
         let assetsLoadedAt = 0;
         const titleEl = document.getElementById('sb-title');
         const formatEl = document.getElementById('sb-format');
-        const themeEl = document.getElementById('theme-select');
+        const syncQueueEl = document.getElementById('sb-sync-queue');
         const scaleEl = document.getElementById('scale');
         const scaleValue = document.getElementById('scale-value');
         const visibilityBtn = document.getElementById('sb-toggle-visibility');
@@ -1973,7 +1968,8 @@
           ...state,
           titleMatch: titleEl.value,
           format: formatEl.value,
-          theme: themeEl.value,
+          theme: state?.theme || 'default',
+          syncWithQueue: Boolean(syncQueueEl?.checked),
           scale: sliders.scale.set(sliderDrafts.scale),
           sideGap: sliders.gap.set(sliderDrafts.gap),
           sideWidth: sliders.width.set(sliderDrafts.width),
@@ -2300,7 +2296,7 @@
           setSide(p1, next.P1);
           setSide(p2, next.P2);
           renderVisibility(Boolean(next.hidden));
-          setSelectAny(themeEl, next.theme || 'default');
+          if (syncQueueEl) syncQueueEl.checked = Boolean(next.syncWithQueue);
           latestScaleState = next;
           ensureScaleProbe(next);
           sendScaleProbeState(next);
@@ -2336,7 +2332,7 @@
         };
         [titleEl, p1.tag, p1.name, p2.tag, p2.name].forEach((el) => el && el.addEventListener('input', () => scheduleSave(save)));
         [p1.points, p2.points].forEach((el) => el && el.addEventListener('input', () => scheduleSave(save)));
-        themeEl.addEventListener('change', save);
+        syncQueueEl?.addEventListener('change', save);
         assetPickers.forEach((picker) => { picker.onChange = save; });
         formatPicker.onChange = save;
         document.getElementById('sb-switch-sides')?.addEventListener('click', switchSides);
@@ -2368,7 +2364,6 @@
             const next = await getJSON('/widgets/scoreboard/state');
             applyState(next);
             await loadFormats();
-            await loadThemes('/widgets/scoreboard/themes', themeEl, next.theme || 'default');
             await loadAssets();
             setStatus('');
           } catch (err) {

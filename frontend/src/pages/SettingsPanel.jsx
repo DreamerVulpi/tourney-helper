@@ -48,6 +48,7 @@ import {
 import {
   OpenLogsFolder,
   ExportCurrentLog,
+  GetVersion,
   GetPanelSecurityStatuses,
   SetPanelPasswordEnabled,
   RegeneratePanelPassword,
@@ -313,6 +314,7 @@ const SettingsPanel = ({
   const [query, setQuery] = useState("");
   const [busyAction, setBusyAction] = useState(null);
   const [logs, setLogs] = useState([]);
+  const [version, setVersion] = useState("");
   const [plateImageModal, setPlateImageModal] = useState({
     open: false,
     target: null,
@@ -453,6 +455,14 @@ const SettingsPanel = ({
   const hotkeys = resolveHotkeys(storedHotkeys);
 
   const loadLogs = useCallback(createLoadLogs(setLogs), []);
+
+  useEffect(() => {
+    GetVersion()
+      .then(setVersion)
+      .catch((err) => {
+        console.error("[settings] version load failed:", err);
+      });
+  }, []);
 
   useEffect(() => {
     if (!hideLogsWindow) return;
@@ -1660,24 +1670,13 @@ const SettingsPanel = ({
       items: [
         {
           id: "updatesControls",
-          keywords: `check updates startup version ignored skip reset ${locale.CheckUpdatesOnStartUpLabel} ${locale.IgnoredVersionLabel} ${ignoredVersion}`,
+          keywords: `check updates startup version ignored skip reset ${locale.CurrentVersionLabel} ${locale.CheckUpdatesOnStartUpLabel} ${locale.IgnoredVersionLabel} ${ignoredVersion}`,
           node: (
-            <div className="flex flex-nowrap items-end gap-2">
-              <div className="min-w-0 flex-1">
-                <ToggleSwitch
-                  className="h-11"
-                  label={locale.CheckUpdatesOnStartUpLabel}
-                  icon={RefreshCw}
-                  checked={checkUpdatesOnStartUp}
-                  onChange={handleCheckUpdatesChange}
-                  color="blue"
-                  themeClasses={themeClasses}
-                />
-              </div>
-              <div className="shrink-0">
+            <div className="space-y-3">
+              <div className="w-full max-w-[10.5rem]">
                 <Field
-                  label={locale.IgnoredVersionLabel}
-                  value={ignoredVersion || locale.IgnoredVersionEmpty}
+                  label={locale.CurrentVersionLabel}
+                  value={version || "—"}
                   icon={Tag}
                   readOnly
                   width="10.5rem"
@@ -1686,13 +1685,39 @@ const SettingsPanel = ({
                   themeClasses={themeClasses}
                 />
               </div>
-              <HotkeyIconButton
-                icon={RotateCcw}
-                title={locale.ResetIgnoredVersion}
-                onClick={handleResetIgnoredVersion}
-                disabled={!ignoredVersion}
-                className="border-amber-500/20 bg-amber-600/10 text-amber-500 hover:bg-amber-600 hover:text-white"
-              />
+
+              <div className="flex flex-nowrap items-end gap-2">
+                <div className="min-w-0 flex-1">
+                  <ToggleSwitch
+                    className="h-11"
+                    label={locale.CheckUpdatesOnStartUpLabel}
+                    icon={RefreshCw}
+                    checked={checkUpdatesOnStartUp}
+                    onChange={handleCheckUpdatesChange}
+                    color="blue"
+                    themeClasses={themeClasses}
+                  />
+                </div>
+                <div className="shrink-0">
+                  <Field
+                    label={locale.IgnoredVersionLabel}
+                    value={ignoredVersion || locale.IgnoredVersionEmpty}
+                    icon={Tag}
+                    readOnly
+                    width="10.5rem"
+                    height="2.75rem"
+                    inputClassName="pl-11"
+                    themeClasses={themeClasses}
+                  />
+                </div>
+                <HotkeyIconButton
+                  icon={RotateCcw}
+                  title={locale.ResetIgnoredVersion}
+                  onClick={handleResetIgnoredVersion}
+                  disabled={!ignoredVersion}
+                  className="border-amber-500/20 bg-amber-600/10 text-amber-500 hover:bg-amber-600 hover:text-white"
+                />
+              </div>
             </div>
           ),
         },
