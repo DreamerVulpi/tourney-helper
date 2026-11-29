@@ -1271,13 +1271,6 @@
               <option value="losers">{{.Labels.Losers}}</option>
             </select>
           </div>
-          <div class="field">
-            <label for="scale">{{.Labels.Scale}}</label>
-            <div class="range-row">
-              <input id="scale" type="range" min="50" max="200" step="5">
-              <span id="scale-value" class="range-value">100%</span>
-            </div>
-          </div>
         </div>
         <div class="bracket-col">
           <label class="toggle-row">
@@ -2389,8 +2382,6 @@
       if (WIDGET === 'b') {
         let flags = null;
         const themeEl = document.getElementById('theme-select');
-        const scaleEl = document.getElementById('scale');
-        const scaleValue = document.getElementById('scale-value');
         const transparentEl = document.getElementById('bk-transparent');
         const hideRoundsEl = document.getElementById('bk-hide-rounds');
         const autoRefreshEl = document.getElementById('bk-auto-refresh');
@@ -2398,7 +2389,6 @@
         const collect = () => ({
           ...flags,
           theme: themeEl.value,
-          scale: Number(scaleEl.value) / 100,
           transparent: transparentEl.checked,
           hideRounds: hideRoundsEl.checked,
           autoRefresh: autoRefreshEl.checked,
@@ -2425,11 +2415,6 @@
             const next = await getJSON('/widgets/bracket/flags');
             flags = next;
             if (isEditing()) return;
-            const scale = Number(next.scale) > 0 ? Number(next.scale) : 1;
-            if (document.activeElement !== scaleEl) {
-              scaleEl.value = String(Math.round(scale * 100));
-              scaleValue.textContent = Math.round(scale * 100) + '%';
-            }
             transparentEl.checked = Boolean(next.transparent);
             hideRoundsEl.checked = Boolean(next.hideRounds);
             autoRefreshEl.checked = Boolean(next.autoRefresh);
@@ -2440,16 +2425,9 @@
           }
         };
         [themeEl, transparentEl, hideRoundsEl, autoRefreshEl, modeEl].forEach((el) => el && el.addEventListener('change', save));
-        scaleEl.addEventListener('input', () => {
-          scaleValue.textContent = Math.round(Number(scaleEl.value)) + '%';
-          scheduleSave(save);
-        });
         (async () => {
           try {
             flags = await getJSON('/widgets/bracket/flags');
-            const scale = Number(flags.scale) > 0 ? Number(flags.scale) : 1;
-            scaleEl.value = String(Math.round(scale * 100));
-            scaleValue.textContent = Math.round(scale * 100) + '%';
             transparentEl.checked = Boolean(flags.transparent);
             hideRoundsEl.checked = Boolean(flags.hideRounds);
             autoRefreshEl.checked = Boolean(flags.autoRefresh);

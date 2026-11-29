@@ -66,7 +66,6 @@ const buildBracketURL = (
     clearBackground,
     hideStages,
     bracketMode,
-    scale,
     autoRefresh,
     preview = false,
     cacheBust = false,
@@ -82,7 +81,6 @@ const buildBracketURL = (
   params.set("transparent", clearBackground ? "1" : "0");
   params.set("hideRounds", hideStages ? "1" : "0");
   params.set("bracketMode", bracketMode || "all");
-  params.set("scale", String(clampScale(scale)));
   params.set("autoRefresh", autoRefresh ? "1" : "0");
 
   if (cacheBust) params.set("_ts", String(Date.now()));
@@ -144,6 +142,7 @@ const WidgetBracketPanel = ({
   const themeOptions = useGetListThemes();
 
   const [iframeLoaded, setIframeLoaded] = useState(false);
+  const [bracketScale, setBracketScale] = useState(1.0);
   const [playerPathActive, setPlayerPathActive] = useState(false);
   const [slotRename, setSlotRename] = useState({ open: false, index: null });
   const [slotReset, setSlotReset] = useState({ open: false, index: null });
@@ -151,7 +150,6 @@ const WidgetBracketPanel = ({
   const clearBackground = bracket?.clearBackground ?? false;
   const hideStages      = bracket?.hideStages      ?? false;
   const bracketMode     = bracket?.bracketMode     ?? "all";
-  const scale           = bracket?.scale           ?? 1.0;
   const autoRefresh     = bracket?.autoRefresh     ?? false;
 
   const settings = useAppStore((s) => s.settings);
@@ -195,7 +193,7 @@ const WidgetBracketPanel = ({
     setSlotReset({ open: false, index: null });
   }, [slotReset.index, resetWidgetSlot, locale.SlotLabel]);
 
-  const readyScale = clampScale(scale);
+  const readyScale = clampScale(bracketScale);
 
   const debouncedParseGridId = useMemo(
   () => debounce(async (rawUrl) => {
@@ -303,10 +301,16 @@ const WidgetBracketPanel = ({
 
   const handleScaleChange = useCallback((value) => {
     const num = clampScale(value);
-    updateConfig("widgets", {
-      bracket: { scale: num },
-    });
-  }, [updateConfig]);
+    setBracketScale(num);
+
+    const iframe = iframeRef_WidgetBracket?.current;
+    if (iframe?.contentWindow) {
+      iframe.contentWindow.postMessage(
+        { type: "bracket:scale-changed", scale: num },
+        "*",
+      );
+    }
+  }, [iframeRef_WidgetBracket]);
 
   const handleAutoRefreshChange = useCallback((value) => {
     updateConfig("widgets", {
@@ -348,7 +352,6 @@ const WidgetBracketPanel = ({
           clearBackground,
           hideStages,
           bracketMode,
-          scale,
           autoRefresh,
           preview: true,
           cacheBust: true,
@@ -379,7 +382,6 @@ const WidgetBracketPanel = ({
                       transparent: clearBackground,
                       hideRounds: hideStages,
                       bracketMode: bracketMode,
-                      scale: readyScale,
                       autoRefresh: autoRefresh,
                       lang: widgetLang,
                   },
@@ -395,7 +397,6 @@ const WidgetBracketPanel = ({
       clearBackground,
       hideStages,
       bracketMode,
-      readyScale,
       autoRefresh,
       widgetLang,
       isWidgetBracketRunning,
@@ -404,9 +405,8 @@ const WidgetBracketPanel = ({
   ]);
 
   // ---------- Синхронизация зума из виджета ----------
-  // Внутри iframe есть кнопки зума и Ctrl+колесо. Когда пользователь
-  // меняет масштаб там, виджет сообщает об этом хосту, чтобы значение
-  // сохранилось в конфиге и не сбрасывалось при следующем изменении флагов.
+  // Внутри iframe есть кнопки зума и Ctrl+колесо. Виджет сообщает
+  // актуальный масштаб, чтобы ползунок панели показывал текущее значение.
   useEffect(() => {
       if (!isWidgetBracketRunning) return;
 
@@ -414,17 +414,12 @@ const WidgetBracketPanel = ({
           const data = event.data;
           if (!data || data.type !== "bracket:zoom-changed") return;
 
-          const next = clampScale(data.scale);
-          if (Math.abs(next - readyScale) < 0.001) return;
-
-          updateConfig("widgets", {
-              bracket: { scale: next },
-          });
+          setBracketScale(clampScale(data.scale));
       };
 
       window.addEventListener("message", handleMessage);
       return () => window.removeEventListener("message", handleMessage);
-  }, [isWidgetBracketRunning, readyScale, updateConfig]);
+  }, [isWidgetBracketRunning]);
 
   // ---------- Блокировка режима отображения в режиме пути игрока ----------
   useEffect(() => {

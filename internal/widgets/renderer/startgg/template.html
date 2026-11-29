@@ -285,18 +285,18 @@
         switch (value) {
             case 'Winners Quarter-Final':
             case 'Winners Quarterfinal':
-                return 'Виннеры — четвертьфинал';
+                return 'Виннеры — 1/4 финал';
             case 'Winners Semi-Final':
             case 'Winners Semifinal':
-                return 'Виннеры — полуфинал';
+                return 'Виннеры — полу-финал';
             case 'Winners Final':
                 return 'Финал виннеров';
             case 'Losers Quarter-Final':
             case 'Losers Quarterfinal':
-                return 'Лузеры — четвертьфинал';
+                return 'Лузеры — 1/4 финал';
             case 'Losers Semi-Final':
             case 'Losers Semifinal':
-                return 'Лузеры — полуфинал';
+                return 'Лузеры — полу-финал';
             case 'Losers Final':
                 return 'Финал лузеров';
             case 'Grand Final':
@@ -337,6 +337,8 @@
     function navigateToBracket(targetId, fromId, fromName) {
         if (!targetId) return;
 
+        saveBracketScale(getCurrentBracketId(), currentScale);
+
         const parts = window.location.pathname.split('/').filter(Boolean);
         if (!parts.length) return;
 
@@ -346,6 +348,7 @@
         params.delete('_ts');
         params.delete('from');
         params.delete('fromName');
+        params.delete('scale');
 
         if (fromId) {
             params.set('from', String(fromId));
@@ -1753,6 +1756,43 @@
         if (label) label.textContent = `${Math.round(currentScale * 100)}%`;
     }
 
+    function getCurrentBracketId() {
+        const pathParts = window.location.pathname.split('/').filter(Boolean);
+        return pathParts[pathParts.length - 1] || '';
+    }
+
+    function readBracketScales() {
+        try {
+            const stored = localStorage.getItem('bracket:scales');
+            if (!stored) return {};
+
+            const parsed = JSON.parse(stored);
+            return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+                ? parsed
+                : {};
+        } catch (e) {
+            return {};
+        }
+    }
+
+    function getSavedBracketScale(bracketId) {
+        if (!bracketId) return null;
+
+        const value = Number(readBracketScales()[bracketId]);
+        return Number.isFinite(value) && value > 0 ? clampScale(value) : null;
+    }
+
+    function saveBracketScale(bracketId, scale) {
+        if (!bracketId) return;
+
+        const scales = readBracketScales();
+        scales[bracketId] = clampScale(scale);
+
+        try {
+            localStorage.setItem('bracket:scales', JSON.stringify(scales));
+        } catch (e) {}
+    }
+
     function applyScale(scale) {
         const viewport = document.getElementById('bracket-viewport');
 
@@ -1766,14 +1806,19 @@
         updateZoomLabel();
     }
 
-    function setZoom(scale) {
+    function applyUserScale(scale) {
         applyScale(scale);
+        saveBracketScale(getCurrentBracketId(), currentScale);
         notifyZoom(currentScale);
         // SVG связей живёт внутри масштабируемого контента,
         // поэтому перерисовка не обязательна, но гарантирует
         // точное выравнивание после любых изменений layout.
         layoutViewport(true);
         requestAnimationFrame(renderConnections);
+    }
+
+    function setZoom(scale) {
+        applyUserScale(scale);
     }
 
     function notifyZoom(scale) {
@@ -1784,6 +1829,11 @@
             );
         }
     }
+
+    window.addEventListener('message', (event) => {
+        if (!event.data || event.data.type !== 'bracket:scale-changed') return;
+        applyUserScale(event.data.scale);
+    });
 
     function bindZoomControls() {
         const controls = document.getElementById('zoom-controls');
@@ -2028,7 +2078,6 @@
         root.classList.toggle('hide-rounds',    !!flags.hideRounds);
 
         applyBracketMode(flags.bracketMode || 'all');
-        applyScale(flags.scale);
 
         if (flags.autoRefresh) {
             startAutoRefresh();
@@ -2103,6 +2152,26 @@
         });
     }
 
+    function applyInitialBracketScale() {
+        const bracketId = getCurrentBracketId();
+        const savedScale = getSavedBracketScale(bracketId);
+        const urlScale = new URLSearchParams(location.search).get('scale');
+
+        let scale = 1.0;
+        if (savedScale !== null) {
+            scale = savedScale;
+        } else if (urlScale !== null) {
+            const parsed = parseFloat(urlScale);
+            if (Number.isFinite(parsed) && parsed > 0) {
+                scale = clampScale(parsed);
+                saveBracketScale(bracketId, scale);
+            }
+        }
+
+        applyScale(scale);
+        notifyZoom(currentScale);
+    }
+
     (function applyInitialFlags() {
         const params = new URLSearchParams(location.search);
 
@@ -2129,20 +2198,20 @@
                 transparent: boolParam('transparent'),
                 hideRounds:  boolParam('hideRounds'),
                 bracketMode,
-                scale:       params.get('scale') ? parseFloat(params.get('scale')) : 1.0,
                 autoRefresh: boolParam('autoRefresh'),
             });
-            return;
+        } else {
+            try {
+                const stored = localStorage.getItem('bracket:flags');
+                if (stored) {
+                    const flags = JSON.parse(stored);
+                    if (!flags.bracketMode) flags.bracketMode = 'all';
+                    applyFlags(flags);
+                }
+            } catch (e) {}
         }
 
-        try {
-            const stored = localStorage.getItem('bracket:flags');
-            if (stored) {
-                const flags = JSON.parse(stored);
-                if (!flags.bracketMode) flags.bracketMode = 'all';
-                applyFlags(flags);
-            }
-        } catch (e) {}
+        applyInitialBracketScale();
     })();
 
     try {
@@ -2188,19 +2257,15 @@
     }
 
     // Флаги из бэкенда считаются валидными только если они инициализированы.
-    // Нулевые значения (bracketMode == "", scale == 0) означают, что
-    // программа ещё не передала состояние — такие данные игнорируем,
-    // чтобы не перетереть корректные флаги из URL/программы.
+    // Нулевые значения bracketMode означают, что программа ещё не передала
+    // состояние — такие данные игнорируем, чтобы не перетереть корректные
+    // флаги из URL/программы.
     function flagsAreUsable(flags) {
         if (!flags || typeof flags !== 'object') return false;
 
         if (flags.bracketMode !== 'all' &&
             flags.bracketMode !== 'winners' &&
             flags.bracketMode !== 'losers') {
-            return false;
-        }
-
-        if (typeof flags.scale !== 'number' || !(flags.scale > 0)) {
             return false;
         }
 
@@ -2250,6 +2315,7 @@
         notifyPlayerSearchActive(false);
         setupConnectionsResizeObserver();
         refreshBracketData();
+        notifyZoom(currentScale);
     });
 </script>
 
