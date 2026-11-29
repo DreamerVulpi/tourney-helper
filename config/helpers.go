@@ -200,8 +200,8 @@ func NewDefaultWidgets() WidgetsCfg {
 	}
 
 	fontUppercase := true
-	elementShadow := true
-	textShadow := true
+	elementShadow := false
+	textShadow := false
 	plateBackdropEnabled := true
 	scoreboard := WidgetScoreboard{
 		Theme:                "default",
