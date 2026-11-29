@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { debounce } from "../../utils/debounce";
 import { normalizePreviewResolution } from "../../utils/widgetPreview.js";
+import { normalizeFlagCode } from "../../utils/flagCodes.js";
 
 import {
   SaveToolsCfg,

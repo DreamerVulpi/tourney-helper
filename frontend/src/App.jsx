@@ -67,6 +67,28 @@ const App = () => {
     debouncedSaveTools,
   });
 
+  useEffect(() => {
+    const flushPendingSaves = () => {
+      debouncedSaveSettings.flush?.();
+      debouncedSaveWidgets.flush?.();
+      debouncedSaveAuthorizations.flush?.();
+      debouncedSaveTools.flush?.();
+    };
+
+    window.addEventListener("beforeunload", flushPendingSaves);
+    window.addEventListener("pagehide", flushPendingSaves);
+    return () => {
+      flushPendingSaves();
+      window.removeEventListener("beforeunload", flushPendingSaves);
+      window.removeEventListener("pagehide", flushPendingSaves);
+    };
+  }, [
+    debouncedSaveSettings,
+    debouncedSaveWidgets,
+    debouncedSaveAuthorizations,
+    debouncedSaveTools,
+  ]);
+
   useAuthEvents();
   useBracketFlagsSync();
   useHotkeysEngine();
