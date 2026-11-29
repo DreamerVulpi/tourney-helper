@@ -54,7 +54,7 @@ func (a *App) LaunchWidgetScoreboard(cfgWidgets config.WidgetsCfg) error {
 	a.WidgetServer.SetScoreboardService(scoreboardService)
 
 	scoreboardState := cfgWidgets.Scoreboard
-	if scoreboardState.FormatOffset <= 0 {
+	if scoreboardState.FormatOffset < 0 {
 		scoreboardState.FormatOffset = config.DefaultFormatOffset
 	}
 	a.WidgetServer.SetScoreboardState(scoreboardState)

@@ -50,7 +50,7 @@ export const createDefaultScoreboardSlot = () => ({
   textStrokeWidth: 1,
   titleOffsetY: 0,
   sideOffsetY: 0,
-  formatOffset: 95,
+  formatOffset: 0,
   titlePlateImage: "",
   formatPlateImage: "",
   plateBackdropImage: "",

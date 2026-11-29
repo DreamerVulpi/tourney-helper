@@ -88,6 +88,7 @@ import {
 import { DEFAULT_SCOREBOARD_SIDE as DEFAULT_SIDE, defaultScoreboardSide as defaultSideFor } from "../utils/widgetDefaults.js";
 import { PREVIEW_RESOLUTIONS, normalizePreviewResolution } from "../utils/widgetPreview.js";
 import { DEFAULT_FORMAT_OFFSET, normalizeFormatOffset } from "../utils/formatOffset.js";
+import { normalizeFlagCode } from "../utils/flagCodes.js";
 import { buildScoreboardWidgetState } from "../utils/scoreboardWidgetState.js";
 import { TabbedSection } from "../components/ui/tabbedSection.jsx";
 
@@ -1336,7 +1337,9 @@ const WidgetScoreboardPlate = ({
 
   const renderSideControls = (side, activeTab, setActiveTab) => {
   const data = scoreboard?.[side] ?? defaultSideFor(side);
-  const selectedFlag = flagOptions.find((f) => f.value === data.flag);
+  const selectedFlag = flagOptions.find(
+    (f) => f.value === normalizeFlagCode(data.flag),
+  );
   const selectedLogo = logoOptions.find((l) => l.value === data.logoPath);
   const logoPreview =
     selectedLogo?.dataUrl ||
@@ -1656,8 +1659,10 @@ const WidgetScoreboardPlate = ({
                         />
                       </>
                     }
-                    value={data.flag ? [data.flag] : []}
-                    onChange={(values) => updateSide(side, { flag: values?.[0] ?? "" })}
+                    value={data.flag ? [normalizeFlagCode(data.flag)] : []}
+                    onChange={(values) =>
+                      updateSide(side, { flag: values?.[0] ?? "" })
+                    }
                     items={flagOptions}
                     locale={locale}
                     themeClasses={themeClasses}
@@ -1864,7 +1869,7 @@ const WidgetScoreboardPlate = ({
                     <ScoreOffsetPad
                       x={data.scoreOffsetX ?? 0}
                       y={data.scoreOffsetY ?? 0}
-                      max={50}
+                      max={100}
                       themeClasses={themeClasses}
                       resetLabel={locale.ScoreOffsetReset}
                       onChange={(x, y) =>
@@ -2459,7 +2464,7 @@ const WidgetScoreboardPlate = ({
         }}
         themeClasses={themeClasses}
         locale={locale}
-        recommendedWidth={Math.round(readySideWidth)}
+        recommendedWidth={460}
         recommendedHeight={64}
       />
 
@@ -2548,8 +2553,8 @@ const WidgetScoreboardPlate = ({
       <ImageCropModal
         isOpen={plankEdit.open}
         imageSrc={plankEdit.dataUrl}
-        aspectRatio={readySideWidth / 64}
-        outputWidth={Math.round(readySideWidth)}
+        aspectRatio={460 / 64}
+        outputWidth={460}
         outputHeight={64}
         title={locale.EditImageTitle}
         onClose={() => setPlankEdit({ open: false, name: null, dataUrl: "" })}

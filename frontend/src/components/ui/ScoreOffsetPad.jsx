@@ -58,7 +58,7 @@ const OffsetInput = ({ axis, value, max, onChange }) => {
           event.currentTarget.blur();
         }
       }}
-      className="w-[1.125rem] min-w-0 bg-transparent p-0 text-center outline-none"
+      className="w-5 min-w-0 bg-transparent p-0 text-center outline-none"
     />
   );
 };
@@ -84,11 +84,8 @@ export function ScoreOffsetPad({
     let dx = event.clientX - (rect.left + rect.width / 2);
     let dy = event.clientY - (rect.top + rect.height / 2);
 
-    const distance = Math.hypot(dx, dy);
-    if (distance > half) {
-      dx = (dx / distance) * half;
-      dy = (dy / distance) * half;
-    }
+    dx = Math.max(-half, Math.min(half, dx));
+    dy = Math.max(-half, Math.min(half, dy));
 
     const nextX = Math.round((dx / half) * max);
     const nextY = Math.round((-dy / half) * max);
@@ -143,7 +140,7 @@ export function ScoreOffsetPad({
   const top = `${50 - (y / max) * 42}%`;
 
   return (
-    <div className="flex flex-col items-center gap-2 w-[5rem]">
+    <div className="flex flex-col items-center gap-2 w-[5.5rem]">
       <div
         ref={padRef}
         tabIndex={0}

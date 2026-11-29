@@ -225,7 +225,7 @@ func (a *App) LoadProfile() error {
 	}
 
 	migratedWidgetImages := false
-	if widgetsCfg.Scoreboard.FormatOffset <= 0 {
+	if widgetsCfg.Scoreboard.FormatOffset < 0 {
 		offset := config.DefaultFormatOffset
 		if settingsCfg.FormatOffset != nil && *settingsCfg.FormatOffset > 0 {
 			offset = *settingsCfg.FormatOffset

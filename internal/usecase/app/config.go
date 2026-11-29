@@ -175,7 +175,7 @@ func (a *App) SaveWidgetsCfg(cfg config.WidgetsCfg) error {
 
 	if scoreboardRunning && a.WidgetServer != nil {
 		state := cfg.Scoreboard
-		if state.FormatOffset <= 0 {
+		if state.FormatOffset < 0 {
 			state.FormatOffset = config.DefaultFormatOffset
 		}
 		a.WidgetServer.SetScoreboardState(state)

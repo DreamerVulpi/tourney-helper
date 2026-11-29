@@ -1,5 +1,5 @@
-export const DEFAULT_FORMAT_OFFSET = 95;
-export const MIN_FORMAT_OFFSET = 1;
+export const DEFAULT_FORMAT_OFFSET = 0;
+export const MIN_FORMAT_OFFSET = 0;
 export const MAX_FORMAT_OFFSET = 500;
 export const FORMAT_OFFSET_STEP = 5;
 

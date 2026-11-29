@@ -69,7 +69,7 @@ func NewEmptyAuthorizations() AuthorizationsCfg {
 	}
 }
 
-const DefaultFormatOffset = 95
+const DefaultFormatOffset = 0
 
 func (s *SettingsApplicationCfg) EnsureFormatOffset() {
 	if s.FormatOffset == nil {
@@ -223,7 +223,7 @@ func NewDefaultWidgets() WidgetsCfg {
 		Format:               "FT2",
 		PreviewMode:          "auto",
 		PreviewResolution:    "1920x1080",
-		FormatOffset:         95,
+		FormatOffset:         0,
 		SyncWithQueue:        false,
 		P1: Side{
 			TeamTag:        "",

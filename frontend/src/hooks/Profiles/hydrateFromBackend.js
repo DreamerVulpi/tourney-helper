@@ -13,6 +13,7 @@ import { pruneSelections } from "../../utils/integrations.js";
 import { normalizePreviewResolution } from "../../utils/widgetPreview.js";
 import { DEFAULT_FORMAT_OFFSET, normalizeFormatOffset } from "../../utils/formatOffset.js";
 import { resolveHotkeys } from "../../utils/hotkeys.js";
+import { normalizeFlagCode } from "../../utils/flagCodes.js";
 
 const normalizeSide = (side, fallbackName) => ({
   teamTag:    side?.teamTag    ?? "",
@@ -21,7 +22,7 @@ const normalizeSide = (side, fallbackName) => ({
   resetIconData: side?.resetIconData ?? "",
   resetIconScale: typeof side?.resetIconScale === "number" && side.resetIconScale > 0 ? side.resetIconScale : 1,
   logoPath:   side?.logoPath   ?? "",
-  flag:       side?.flag       ?? "",
+  flag:       normalizeFlagCode(side?.flag ?? ""),
   plateImage:   side?.plateImage   ?? "",
   points:       side?.points       ?? 0,
   scoreOffsetX: side?.scoreOffsetX ?? 0,
@@ -97,10 +98,7 @@ const normalizeScoreboard = (s) => ({
   sideOffsetY: Number.isFinite(Number(s?.sideOffsetY))
     ? Number(s.sideOffsetY)
     : 0,
-  formatOffset:
-    typeof s?.formatOffset === "number" && s.formatOffset > 0
-      ? s.formatOffset
-      : 95,
+  formatOffset: normalizeFormatOffset(s?.formatOffset ?? DEFAULT_FORMAT_OFFSET),
   syncWithQueue:   Boolean(s?.syncWithQueue),
   previewMode:     s?.previewMode === "fixed" ? "fixed" : "auto",
   previewResolution: normalizePreviewResolution(s?.previewResolution),

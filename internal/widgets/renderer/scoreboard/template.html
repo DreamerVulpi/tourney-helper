@@ -487,7 +487,7 @@
         /* When both the event title and format are present, keep the title
            in place and move the format plate by the configured offset. */
         .center:not(.title-empty):not(.format-empty) .format {
-            margin-top: var(--sb-format-offset, 95px);
+            margin-top: var(--sb-format-offset, 0px);
         }
 
         .hidden {
@@ -538,6 +538,10 @@
         .scoreboard.custom-plates .format {
             color: #ffffff;
             text-shadow: 0 1px 2px rgba(128, 128, 128, 0.8);
+        }
+
+        .side.custom-plate .team-tag {
+            color: #9ca3af;
         }
 
         /* No theme glows/shadows on custom plates. */
@@ -1057,8 +1061,19 @@
         zw: "ZWE",
     };
 
+    const FLAG_CODES_BY_3 = Object.fromEntries(
+        Object.entries(FLAG_CODES).map(([code2, code3]) => [code3, code2]),
+    );
+
+    function normalizeFlagCode(code) {
+        const key = String(code || '').trim().replace(/\.png$/i, '');
+        const lower = key.toLowerCase();
+        if (FLAG_CODES[lower]) return lower;
+        return FLAG_CODES_BY_3[key.toUpperCase()] || lower;
+    }
+
     function flagCountryCode(code) {
-        const key = String(code || '').trim().toLowerCase().replace(/\.png$/, '');
+        const key = normalizeFlagCode(code);
         return FLAG_CODES[key] || key.toUpperCase();
     }
 
@@ -1243,14 +1258,15 @@
             }
         }
 
+        const flagCode = normalizeFlagCode(side.flag);
         const showLogo = !hideLogos && side.showLogo !== false && !!side.logoPath;
-        const flagEnabled = !hideFlags && side.showFlag !== false && !!side.flag;
+        const flagEnabled = !hideFlags && side.showFlag !== false && !!flagCode;
         // Logo has priority over flag when both are enabled.
         const showFlag = flagEnabled && !showLogo;
 
         const teamEl = byId(prefix + '-team-tag');
         if (teamEl) {
-            const tagText = teamTag || (flagEnabled ? flagCountryCode(side.flag) : "");
+            const tagText = teamTag || (flagEnabled ? flagCountryCode(flagCode) : "");
             teamEl.textContent = tagText;
             // Show the separate team tag only when both name and tag are set.
             teamEl.classList.toggle('hidden', !tagText || !rawName);
@@ -1326,7 +1342,7 @@
         if (flagEl) flagEl.classList.toggle('hidden', !showFlag);
         if (flagImg) {
             if (showFlag) {
-                flagImg.src = withAssetVersion(FLAG_BASE + encodeURIComponent(side.flag) + '.png');
+                flagImg.src = withAssetVersion(FLAG_BASE + encodeURIComponent(flagCode) + '.png');
             } else {
                 flagImg.removeAttribute('src');
             }
@@ -1556,7 +1572,7 @@
         const parsed = Number(offset);
         const safe = Number.isFinite(parsed)
             ? Math.max(0, Math.round(parsed))
-            : 95;
+            : 0;
         document.documentElement.style.setProperty(
             '--sb-format-offset',
             safe + 'px',
