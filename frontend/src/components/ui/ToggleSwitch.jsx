@@ -1,4 +1,5 @@
 import React from "react";
+import { Lock } from "lucide-react";
 
 function ToggleSwitchBase({
   label,
@@ -15,7 +16,11 @@ function ToggleSwitchBase({
   color = "blue",
   solid = false,
   compact = false,
+  dense = false,
+  bare = false,
+  disabled = false,
 
+  className = "",
   themeClasses,
 }) {
   const colors = {
@@ -60,24 +65,39 @@ function ToggleSwitchBase({
   // Вариант с N секциями — label сверху, сегменты на всю ширину
   // ============================================================
   if (hasOptions) {
+    const containerSpacing = dense
+      ? "p-1 gap-1"
+      : compact
+        ? "p-2 gap-2"
+        : "p-3 gap-2";
+
+    const containerClass = bare
+      ? "gap-1"
+      : `${containerSpacing} rounded-xl border ${
+          solid
+            ? (themeClasses.solidField || 'bg-slate-800 border-white/10 text-white')
+            : `${themeClasses.field} ${style.container}`
+        }`;
+
     return (
       <div
         className={`
           w-full
           flex
           flex-col
-          ${compact ? "p-2" : "p-3"}
-          rounded-xl
-          border
-          gap-2
-          ${solid
-            ? (themeClasses.solidField || 'bg-slate-800 border-white/10 text-white')
-            : `${themeClasses.field} ${style.container}`
-          }
+          select-none
+          ${containerClass}
+          ${disabled ? "opacity-60" : ""}
+          ${className}
         `}
       >
         {label && (
-          <span className="text-[10px] font-black uppercase italic leading-none text-center">
+          <span
+            className={`flex items-center justify-center gap-1 font-black uppercase italic leading-none text-center ${
+              dense ? "text-[9px]" : "text-[10px]"
+            }`}
+          >
+            {disabled && <Lock size={10} className="shrink-0 text-amber-500" />}
             {label}
           </span>
         )}
@@ -92,6 +112,7 @@ function ToggleSwitchBase({
                 key={opt.value}
                 type="button"
                 onClick={() => onChange(opt.value)}
+                disabled={disabled}
                 title={opt.label}
                 className={`
                   flex-1
@@ -99,8 +120,7 @@ function ToggleSwitchBase({
                   items-center
                   justify-center
                   gap-1
-                  px-2.5
-                  py-1
+                  ${dense ? "px-2 py-0.5" : "px-2.5 py-1"}
                   rounded-md
                   text-[10px]
                   font-black
@@ -134,8 +154,11 @@ function ToggleSwitchBase({
         rounded-xl
         border
         gap-3
+        select-none
         ${themeClasses.field}
         ${style.container}
+        ${disabled ? "opacity-60" : ""}
+        ${className}
       `}
     >
       <div className="flex items-center gap-3 shrink-0 min-w-0">
@@ -147,7 +170,8 @@ function ToggleSwitchBase({
         )}
 
         {label && (
-          <span className="text-[10px] font-black uppercase italic leading-none truncate">
+          <span className="flex items-center gap-1 text-[10px] font-black uppercase italic leading-none truncate translate-y-[1px]">
+            {disabled && <Lock size={10} className="shrink-0 text-amber-500" />}
             {label}
           </span>
         )}
@@ -156,6 +180,7 @@ function ToggleSwitchBase({
       <button
         type="button"
         onClick={() => onChange(!checked)}
+        disabled={disabled}
         className={`
           relative
           w-10
@@ -163,6 +188,7 @@ function ToggleSwitchBase({
           rounded-full
           shrink-0
           transition-colors
+          ${disabled ? "cursor-not-allowed" : ""}
           ${checked ? style.active : style.inactive}
         `}
       >

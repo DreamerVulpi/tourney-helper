@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 
@@ -22,11 +23,21 @@ type BracketFlags struct {
 	BracketMode string  `json:"bracketMode"`
 	Scale       float64 `json:"scale"`
 	AutoRefresh bool    `json:"autoRefresh"`
+
+	// Текущая сетка/тема/язык для короткой ссылки /b. Обновляются,
+	// когда программа меняет настройки уже запущенного виджета.
+	BracketID string `json:"bracketId,omitempty"`
+	Theme     string `json:"theme,omitempty"`
+	Lang      string `json:"lang,omitempty"`
 }
 
 type Handler struct {
 	bracketService *service.BracketService
 	flags          BracketFlags
+	currentID      string
+	currentTheme   string
+	currentLang    string
+	active         bool
 	flagsMu        sync.RWMutex
 }
 
@@ -35,7 +46,22 @@ func NewHandler() *Handler {
 }
 
 func (h *Handler) SetBracketService(bracketService *service.BracketService) {
+	h.flagsMu.Lock()
 	h.bracketService = bracketService
+	h.active = bracketService != nil
+	h.flagsMu.Unlock()
+}
+
+func (h *Handler) SetActive(active bool) {
+	h.flagsMu.Lock()
+	h.active = active
+	h.flagsMu.Unlock()
+}
+
+func (h *Handler) SetBracketLanguage(lang string) {
+	h.flagsMu.Lock()
+	h.currentLang = strings.TrimSpace(lang)
+	h.flagsMu.Unlock()
 }
 
 // SetBracketState инициализирует флаги виджета значениями из конфигурации
@@ -52,6 +78,11 @@ func (h *Handler) SetBracketState(state config.WidgetBracket) {
 	normalizeBracketFlags(&f)
 
 	h.flagsMu.Lock()
+	h.currentID = strings.TrimSpace(state.BracketId)
+	h.currentTheme = strings.TrimSpace(state.Theme)
+	f.BracketID = h.currentID
+	f.Theme = h.currentTheme
+	f.Lang = h.currentLang
 	h.flags = f
 	h.flagsMu.Unlock()
 }
@@ -59,6 +90,8 @@ func (h *Handler) SetBracketState(state config.WidgetBracket) {
 func (h *Handler) RegisterRoutes(r *gin.RouterGroup) {
 	r.GET("/bracket/flags", h.GetBracketFlags)
 	r.POST("/bracket/flags", h.SetBracketFlags)
+	r.GET("/bracket/themes", h.ListThemes)
+	r.GET("/bracket/theme/:name", h.GetTheme)
 	r.GET("/bracket/:id/data", h.GetBracketData)
 	r.GET("/bracket/:id", h.GetBracket)
 }
@@ -95,6 +128,58 @@ func (h *Handler) GetBracketData(c *gin.Context) {
 func (h *Handler) GetBracket(c *gin.Context) {
 	id := c.Param("id")
 	theme := c.Query("theme")
+
+	h.flagsMu.RLock()
+	if theme == "" && id == h.currentID {
+		theme = h.currentTheme
+	}
+	h.flagsMu.RUnlock()
+
+	h.renderBracket(c, id, theme)
+}
+
+// GetCurrentBracket resolves the short /b link to the current bracket ID.
+func (h *Handler) GetCurrentBracket(c *gin.Context) {
+	h.flagsMu.RLock()
+	id := h.currentID
+	theme := h.currentTheme
+	lang := h.currentLang
+	h.flagsMu.RUnlock()
+
+	if id == "" {
+		c.String(http.StatusNotFound, "bracket widget is not running")
+		return
+	}
+
+	h.flagsMu.RLock()
+	active := h.active
+	h.flagsMu.RUnlock()
+	if !active {
+		c.String(http.StatusNotFound, "bracket widget is not running")
+		return
+	}
+
+	if queryTheme := c.Query("theme"); queryTheme != "" {
+		theme = queryTheme
+	}
+
+	target := "/b/" + url.PathEscape(id)
+
+	params := url.Values{}
+	if theme != "" {
+		params.Set("theme", theme)
+	}
+	if lang != "" {
+		params.Set("lang", lang)
+	}
+	if encoded := params.Encode(); encoded != "" {
+		target += "?" + encoded
+	}
+
+	c.Redirect(http.StatusFound, target)
+}
+
+func (h *Handler) renderBracket(c *gin.Context, id, theme string) {
 	messages := bracketErrorMessages(c.Query("lang"))
 
 	c.Header("Cache-Control", "no-store")
@@ -125,6 +210,12 @@ func (h *Handler) GetBracket(c *gin.Context) {
 	}
 
 	c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(html))
+}
+
+func (h *Handler) Available() bool {
+	h.flagsMu.RLock()
+	defer h.flagsMu.RUnlock()
+	return h.active && h.bracketService != nil && h.currentID != ""
 }
 
 func bracketErrorMessages(lang string) entity.BracketErrorMessages {
@@ -180,6 +271,15 @@ func (h *Handler) SetBracketFlags(c *gin.Context) {
 
 	h.flagsMu.Lock()
 	h.flags = f
+	if id := strings.TrimSpace(f.BracketID); id != "" {
+		h.currentID = id
+	}
+	if theme := strings.TrimSpace(f.Theme); theme != "" {
+		h.currentTheme = theme
+	}
+	if lang := strings.TrimSpace(f.Lang); lang != "" {
+		h.currentLang = lang
+	}
 	h.flagsMu.Unlock()
 
 	c.JSON(http.StatusOK, f)
@@ -204,4 +304,20 @@ func (h *Handler) ListThemes(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"themes": themes})
+}
+
+func (h *Handler) GetTheme(c *gin.Context) {
+	if h.bracketService == nil {
+		c.Status(http.StatusNotFound)
+		return
+	}
+
+	css, err := h.bracketService.GetThemeCSS(c.Param("name"))
+	if err != nil {
+		c.Status(http.StatusNotFound)
+		return
+	}
+
+	c.Header("Cache-Control", "no-store")
+	c.Data(http.StatusOK, "text/css; charset=utf-8", []byte(css))
 }

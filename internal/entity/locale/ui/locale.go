@@ -313,11 +313,26 @@ type Platform struct {
 }
 
 type MultiSelectClient struct {
-	SearchLabel         string
-	NoClients           string
-	ChooseClient        string
-	DeliveryMethodLabel string
-	TourneyLabel        string
+	SearchLabel               string
+	NoClients                 string
+	ChooseClient              string
+	DeliveryMethodLabel       string
+	TourneyLabel              string
+	DeliveryMethodHint        HelpQA
+	TourneyHint               HelpQA
+	UsedInLabel               string
+	PageNotifications         string
+	PageDatabase              string
+	PageWidgetBracket         string
+	PageWidgetScoreboard      string
+	PageWidgetElectronicQueue string
+	PageIntegrations          string
+	PageProfiles              string
+	PageSettings              string
+	WidgetHubHint             string
+	WidgetHubHintInfo         HelpQA
+	QueueSyncLabel            string
+	QueueSyncHint             HelpQA
 }
 
 type AuthorizeStatePlatform struct {
@@ -403,6 +418,16 @@ type HelpPageWidgetScoreboard struct {
 	Slots      HelpQA
 }
 
+type HelpPageWidgetElectronicQueue struct {
+	HowIsWorks     HelpQA
+	GeneralActions HelpQA
+	Online         HelpQA
+	Offline        HelpQA
+	Duels          HelpQA
+	Lobby          HelpQA
+	Trial          HelpQA
+}
+
 type HelpPageIntegrations struct {
 	HowIsWorks           HelpQA
 	WhatIsThis           HelpQA
@@ -412,8 +437,16 @@ type HelpPageIntegrations struct {
 }
 
 type HelpPageProfiles struct {
-	WhatCanDo  HelpQA
-	WhatIsThis HelpQA
+	WhatCanDo     HelpQA
+	WhatIsThis    HelpQA
+	WhatIsContent HelpQA
+}
+
+type HelpPageSettings struct {
+	Interface HelpQA
+	Updates   HelpQA
+	Logs      HelpQA
+	Hotkeys   HelpQA
 }
 
 type HelpPageNotificationSystem struct {
@@ -429,13 +462,15 @@ type HelpPageDatabase struct {
 }
 
 type HelpModal struct {
-	Label                      string
-	Title                      string
-	CloseButtonLabel           string
-	HelpPageNotificationSystem HelpPageNotificationSystem
-	HelpPageDatabase           HelpPageDatabase
-	HelpPageWidgetBracket      HelpPageWidgetBracket
-	HelpPageWidgetScoreboard   HelpPageWidgetScoreboard
-	HelpPageIntegrations       HelpPageIntegrations
-	HelpPageProfiles           HelpPageProfiles
+	Label                         string
+	Title                         string
+	CloseButtonLabel              string
+	HelpPageNotificationSystem    HelpPageNotificationSystem
+	HelpPageDatabase              HelpPageDatabase
+	HelpPageWidgetBracket         HelpPageWidgetBracket
+	HelpPageWidgetScoreboard      HelpPageWidgetScoreboard
+	HelpPageWidgetElectronicQueue HelpPageWidgetElectronicQueue
+	HelpPageIntegrations          HelpPageIntegrations
+	HelpPageProfiles              HelpPageProfiles
+	HelpPageSettings              HelpPageSettings
 }

@@ -136,6 +136,10 @@ func (a *App) DeleteLogo(name string) error {
 		return err
 	}
 
+	if err := removeAssetOriginal(widgetlogos.Dir(), name); err != nil {
+		logger.Log(entityLogger.Warning, fmt.Sprintf("Logo original delete failed: %v", err))
+	}
+
 	logger.Log(entityLogger.Success, "Logo deleted: "+name)
 	return nil
 }
@@ -189,6 +193,10 @@ func (a *App) RenameLogo(oldName, newName string) (widgetlogos.Info, error) {
 		return widgetlogos.Info{}, err
 	}
 
+	if err := moveAssetOriginal(dir, oldName, finalName); err != nil {
+		logger.Log(entityLogger.Warning, fmt.Sprintf("Logo original rename failed: %v", err))
+	}
+
 	data, err := os.ReadFile(newPath)
 	if err != nil {
 		logger.Log(entityLogger.Warning, fmt.Sprintf("Logo rename read failed: %v", err))
@@ -226,9 +234,16 @@ func logoExtension(data []byte, sourceName string) (string, error) {
 		return ".bmp", nil
 	case strings.HasPrefix(ct, "image/webp"):
 		return ".webp", nil
+	case strings.HasPrefix(ct, "image/svg+xml"):
+		return ".svg", nil
+	case strings.HasPrefix(ct, "image/avif"):
+		return ".avif", nil
 	}
 
 	ext := strings.ToLower(filepath.Ext(sourceName))
+	if ext == ".svg" || ext == ".avif" {
+		return ext, nil
+	}
 	if widgetlogos.IsImageName(ext) {
 		return ext, nil
 	}

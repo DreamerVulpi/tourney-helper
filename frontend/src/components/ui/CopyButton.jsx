@@ -5,6 +5,7 @@ export function CopyButton({
   text,
   timeout = 2000,
   className = "",
+  paddingClass = "p-1.5",
   iconSize = 12,
   themeClasses,
 }) {
@@ -14,7 +15,10 @@ export function CopyButton({
     <button
       onClick={() => copy(text)}
       className={`
-        p-1.5
+        inline-flex
+        items-center
+        justify-center
+        ${paddingClass}
         rounded-md
         shrink-0
         transition-colors

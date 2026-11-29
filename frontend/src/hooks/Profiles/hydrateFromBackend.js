@@ -10,6 +10,10 @@ import {
 } from "../../../wailsjs/go/application/App.js";
 import { useAppStore } from "../../store/useAppStore";
 import { pruneSelections } from "../../utils/integrations.js";
+import { normalizePreviewResolution } from "../../utils/widgetPreview.js";
+import { DEFAULT_FORMAT_OFFSET, normalizeFormatOffset } from "../../utils/formatOffset.js";
+import { resolveHotkeys } from "../../utils/hotkeys.js";
+import { normalizeFlagCode } from "../../utils/flagCodes.js";
 
 const normalizeSide = (side, fallbackName) => ({
   teamTag:    side?.teamTag    ?? "",
@@ -18,7 +22,7 @@ const normalizeSide = (side, fallbackName) => ({
   resetIconData: side?.resetIconData ?? "",
   resetIconScale: typeof side?.resetIconScale === "number" && side.resetIconScale > 0 ? side.resetIconScale : 1,
   logoPath:   side?.logoPath   ?? "",
-  flag:       side?.flag       ?? "",
+  flag:       normalizeFlagCode(side?.flag ?? ""),
   plateImage:   side?.plateImage   ?? "",
   points:       side?.points       ?? 0,
   scoreOffsetX: side?.scoreOffsetX ?? 0,
@@ -40,20 +44,130 @@ const normalizeBracket = (b) => ({
   autoRefresh:     b?.autoRefresh     ?? false,
 });
 
+const normalizeSideGap = (value, seamless) => {
+  const numeric = Number(value);
+  if (!Number.isFinite(numeric)) return 480;
+  const min = seamless ? 60 : 100;
+  return Math.max(min, Math.min(900, numeric));
+};
+
 const normalizeScoreboard = (s) => ({
   theme:           s?.theme === "Default" ? "default" : (s?.theme || "default"),
   titleMatch:      s?.titleMatch      ?? "CUSTOM NAME",
   fontFamily:      s?.fontFamily      ?? "",
+  fontWeight:
+    typeof s?.fontWeight === "number" && s.fontWeight > 0
+      ? s.fontWeight
+      : 700,
+  fontItalic:      Boolean(s?.fontItalic),
+  fontUppercase:   s?.fontUppercase !== false,
   mainFontSize:    typeof s?.mainFontSize === "number" && s.mainFontSize > 0 ? s.mainFontSize : 24,
   hideLogos:       s?.hideLogos       ?? false,
   hideFlags:       s?.hideFlags       ?? false,
   scale:           typeof s?.scale === "number" && s.scale > 0 ? s.scale : 1.0,
-  sideGap:         typeof s?.sideGap === "number" && s.sideGap > 0 ? s.sideGap : 480,
+  sideGap:         normalizeSideGap(s?.sideGap, s?.seamlessPlates === true),
   sideWidth:       typeof s?.sideWidth === "number" && s.sideWidth > 0 ? s.sideWidth : 460,
   plateMode:       s?.plateMode       || "builtin",
   format:          s?.format          ?? "FT2",
+  hidden:          Boolean(s?.hidden),
+  showAnimation:   s?.showAnimation   || "default",
+  hideAnimation:   s?.hideAnimation   || "default",
+  scoreAnimation:  s?.scoreAnimation  || "slide",
+  showAnimationDuration:
+    typeof s?.showAnimationDuration === "number" && s.showAnimationDuration > 0
+      ? s.showAnimationDuration
+      : 500,
+  hideAnimationDuration:
+    typeof s?.hideAnimationDuration === "number" && s.hideAnimationDuration > 0
+      ? s.hideAnimationDuration
+      : 500,
+  scoreAnimationDuration:
+    typeof s?.scoreAnimationDuration === "number" && s.scoreAnimationDuration > 0
+      ? s.scoreAnimationDuration
+      : 220,
+  elementShadow: s?.elementShadow !== false,
+  textShadow: s?.textShadow !== false,
+  textStroke: Boolean(s?.textStroke),
+  textStrokeColor: /^#[0-9a-fA-F]{6}$/.test(String(s?.textStrokeColor || ""))
+    ? String(s.textStrokeColor)
+    : "#000000",
+  textStrokeWidth: Math.max(1, Math.min(8, Number(s?.textStrokeWidth) || 1)),
+  titleOffsetY: Number.isFinite(Number(s?.titleOffsetY))
+    ? Number(s.titleOffsetY)
+    : 0,
+  sideOffsetY: Number.isFinite(Number(s?.sideOffsetY))
+    ? Number(s.sideOffsetY)
+    : 0,
+  formatOffset: normalizeFormatOffset(s?.formatOffset ?? DEFAULT_FORMAT_OFFSET),
+  syncWithQueue:   Boolean(s?.syncWithQueue),
+  previewMode:     s?.previewMode === "fixed" ? "fixed" : "auto",
+  previewResolution: normalizePreviewResolution(s?.previewResolution),
+  titlePlateImage: s?.titlePlateImage ?? "",
+  formatPlateImage: s?.formatPlateImage ?? "",
+  plateBackdropImage: s?.plateBackdropImage ?? "",
+  plateBackdropEnabled: s?.plateBackdropEnabled !== false,
+  seamlessPlates: s?.seamlessPlates === true,
   P1: normalizeSide(s?.P1, "Player 1"),
   P2: normalizeSide(s?.P2, "Player 2"),
+});
+
+const normalizeElectronicQueue = (e) => ({
+  theme: e?.theme || "default",
+  mode:
+    e?.mode === "offline" ||
+    e?.mode === "lobby" ||
+    e?.mode === "matchmaking" ||
+    e?.mode === "trial"
+      ? e.mode
+      : "online",
+  onlineScale:
+    typeof e?.onlineScale === "number" && e.onlineScale > 0
+      ? e.onlineScale
+      : 150,
+  offlineScale:
+    typeof e?.offlineScale === "number" && e.offlineScale > 0
+      ? e.offlineScale
+      : 130,
+  lobbyScale:
+    typeof e?.lobbyScale === "number" && e.lobbyScale > 0
+      ? e.lobbyScale
+      : 180,
+  trialPointValue:
+    typeof e?.trialPointValue === "number" && e.trialPointValue > 0
+      ? e.trialPointValue
+      : 1,
+  trialFailPenalty:
+    typeof e?.trialFailPenalty === "number" && e.trialFailPenalty > 0
+      ? e.trialFailPenalty
+      : 1,
+  trialWinStreakBonus:
+    typeof e?.trialWinStreakBonus === "number" &&
+    e.trialWinStreakBonus >= 0
+      ? e.trialWinStreakBonus
+      : 1,
+  lobbyPointValue:
+    typeof e?.lobbyPointValue === "number" && e.lobbyPointValue > 0
+      ? e.lobbyPointValue
+      : 1,
+  lobbyWinStreakBonus:
+    typeof e?.lobbyWinStreakBonus === "number" && e.lobbyWinStreakBonus > 0
+      ? e.lobbyWinStreakBonus
+      : 1,
+  lobbyRoundPointValue:
+    typeof e?.lobbyRoundPointValue === "number" && e.lobbyRoundPointValue > 0
+      ? e.lobbyRoundPointValue
+      : 1,
+  lobbyWinStreakLimit:
+    typeof e?.lobbyWinStreakLimit === "number" && e.lobbyWinStreakLimit > 0
+      ? e.lobbyWinStreakLimit
+      : 3,
+  lobbyRoundCells:
+    typeof e?.lobbyRoundCells === "number" &&
+    e.lobbyRoundCells >= 1 &&
+    e.lobbyRoundCells <= 5
+      ? e.lobbyRoundCells
+      : 5,
+  muted: Boolean(e?.muted),
 });
 
 const SLOT_COUNT = 5;
@@ -105,6 +219,35 @@ export async function hydrateFromBackend({ markLoaded = false } = {}) {
       settings.SidePanelCollapsed ?? settings.sidePanelCollapsed ?? false;
     const debugMode =
       settings.DebugMode ?? settings.debugMode ?? false;
+    const formatOffset = normalizeFormatOffset(
+      settings.FormatOffset ?? settings.formatOffset ?? DEFAULT_FORMAT_OFFSET,
+    );
+    const rawUiScale = Number(settings.UiScale ?? settings.uiScale ?? 1);
+    const uiScale =
+      Number.isFinite(rawUiScale) && rawUiScale > 0
+        ? Math.min(1.4, Math.max(0.8, rawUiScale))
+        : 1;
+    const hideLogsWindow =
+      settings.HideLogsWindow ?? settings.hideLogsWindow ?? false;
+    const disableHotkeys =
+      settings.DisableHotkeys ?? settings.disableHotkeys ?? false;
+    const rawFormatMode =
+      settings.MatchFormatMode ?? settings.matchFormatMode ?? "all";
+    const matchFormatMode = ["all", "ft", "bo"].includes(rawFormatMode)
+      ? rawFormatMode
+      : "all";
+    const rawBracketWidgetLanguage =
+      settings.BracketWidgetLanguage ?? settings.bracketWidgetLanguage ?? "";
+    const normalizedBracketWidgetLanguage = String(
+      rawBracketWidgetLanguage,
+    ).toUpperCase();
+    const bracketWidgetLanguage = ["EN", "RU"].includes(
+      normalizedBracketWidgetLanguage,
+    )
+      ? normalizedBracketWidgetLanguage
+      : "";
+    const storedHotkeys = settings.Hotkeys ?? settings.hotkeys ?? {};
+    const hotkeys = resolveHotkeys(storedHotkeys);
 
     integrationsSelections =
       settings.IntegrationsSelections ?? settings.integrationsSelections ?? {};
@@ -117,6 +260,13 @@ export async function hydrateFromBackend({ markLoaded = false } = {}) {
       IgnoredVersion: ignoredVersion,
       SidePanelCollapsed: sidePanelCollapsed,
       DebugMode: debugMode,
+      UiScale: uiScale,
+      FormatOffset: formatOffset,
+      HideLogsWindow: hideLogsWindow,
+      DisableHotkeys: disableHotkeys,
+      MatchFormatMode: matchFormatMode,
+      BracketWidgetLanguage: bracketWidgetLanguage,
+      Hotkeys: hotkeys,
     }));
 
     store.setLang(lang);
@@ -159,6 +309,7 @@ export async function hydrateFromBackend({ markLoaded = false } = {}) {
   if (widgets) {
     const bracket = normalizeBracket(widgets.bracket);
     const scoreboard = normalizeScoreboard(widgets.scoreboard);
+    const electronicQueue = normalizeElectronicQueue(widgets.electronicQueue);
     const activeBracketSlot = clampSlotIndex(widgets.activeBracketSlot);
     const activeScoreboardSlot = clampSlotIndex(widgets.activeScoreboardSlot);
     const bracketSlots = normalizeSlots(
@@ -181,6 +332,7 @@ export async function hydrateFromBackend({ markLoaded = false } = {}) {
       ...(prev ?? {}),
       bracket,
       scoreboard,
+      electronicQueue,
       bracketSlots,
       scoreboardSlots,
       bracketSlotNames,

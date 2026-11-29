@@ -26,7 +26,10 @@ export default function WindowTitleBar() {
   return (
     <header className={`window-titlebar flex justify-between items-center h-[32px] select-none border-b z-50 transition-colors duration-300 ${tbClasses.base}`}>
       
-      <div className="window-titlebar__drag flex-grow h-full flex items-center pl-3">
+      <div
+        className="window-titlebar__drag flex-grow h-full flex items-center pl-3"
+        onDoubleClick={WindowToggleMaximise}
+      >
         <ProgramLogo
             theme={themeClasses}
             collapsed={false}

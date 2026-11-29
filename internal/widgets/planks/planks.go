@@ -20,6 +20,8 @@ var allowedExts = map[string]bool{
 	".webp": true,
 	".gif":  true,
 	".bmp":  true,
+	".svg":  true,
+	".avif": true,
 }
 
 type Info struct {
@@ -106,6 +108,10 @@ func imageSubtype(name string) string {
 		return "gif"
 	case ".bmp":
 		return "bmp"
+	case ".svg":
+		return "svg+xml"
+	case ".avif":
+		return "avif"
 	default:
 		return "png"
 	}

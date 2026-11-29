@@ -3,44 +3,82 @@
 package application
 
 import (
-	"regexp"
+	"runtime"
 	"sort"
 	"strings"
-
-	"golang.org/x/sys/windows/registry"
+	"syscall"
+	"unsafe"
 )
+
+const defaultFontCharset = 1
 
 var (
-	fontTypeSuffix  = regexp.MustCompile(`\s*\([^)]*\)\s*$`)
-	fontStyleSuffix = regexp.MustCompile(`(?i)\s+(Regular|Bold Italic|Bold|Italic|Light|SemiBold|Semibold|Black|Medium|Thin|ExtraLight|ExtraBold|Oblique|Heavy|Book|Roman|UltraLight|Extra Black|Курсив|Полужирный|Жирный|Наклонный|Светлый|Обычный|Средний|Чёрный|Черный|Тонкий)\s*$`)
+	gdi32DLL  = syscall.NewLazyDLL("gdi32.dll")
+	user32DLL = syscall.NewLazyDLL("user32.dll")
+
+	procEnumFontFamiliesExW = gdi32DLL.NewProc("EnumFontFamiliesExW")
+	procGetDC               = user32DLL.NewProc("GetDC")
+	procReleaseDC           = user32DLL.NewProc("ReleaseDC")
 )
 
+// logFontW mirrors the beginning of ENUMLOGFONTEXW. The callback receives a
+// pointer to ENUMLOGFONTEXW, whose first field is LOGFONTW, so this struct is
+// enough to read the real font family name.
+type logFontW struct {
+	Height         int32
+	Width          int32
+	Escapement     int32
+	Orientation    int32
+	Weight         int32
+	Italic         byte
+	Underline      byte
+	StrikeOut      byte
+	CharSet        byte
+	OutPrecision   byte
+	ClipPrecision  byte
+	Quality        byte
+	PitchAndFamily byte
+	FaceName       [32]uint16
+}
+
 // GetSystemFonts returns installed font family names for the current user.
+// It enumerates real GDI families instead of deriving names from registry
+// values, because registry names often include style suffixes (for example
+// "BebasNeuePro-Regular") while CSS needs the family name ("Bebas Neue Pro").
 func (a *App) GetSystemFonts() ([]string, error) {
 	names := make(map[string]struct{})
 
-	collect := func(root registry.Key, path string) {
-		key, err := registry.OpenKey(root, path, registry.READ)
-		if err != nil {
-			return
-		}
-		defer key.Close()
-
-		values, err := key.ReadValueNames(-1)
-		if err != nil {
-			return
-		}
-
-		for _, value := range values {
-			family := normalizeFontName(value)
-			if family != "" {
-				names[family] = struct{}{}
-			}
-		}
+	hdc, _, _ := procGetDC.Call(0)
+	if hdc == 0 {
+		return fallbackFonts(), nil
 	}
+	defer procReleaseDC.Call(0, hdc)
 
-	collect(registry.LOCAL_MACHINE, `SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts`)
-	collect(registry.CURRENT_USER, `Software\Microsoft\Windows NT\CurrentVersion\Fonts`)
+	lf := logFontW{CharSet: defaultFontCharset}
+
+	callback := syscall.NewCallback(func(elf uintptr, _ uintptr, _ uintptr, _ uintptr) uintptr {
+		if elf == 0 {
+			return 1
+		}
+
+		font := *(**logFontW)(unsafe.Pointer(&elf))
+		family := strings.TrimSpace(syscall.UTF16ToString(font.FaceName[:]))
+		family = strings.TrimPrefix(family, "@")
+		if family != "" {
+			names[family] = struct{}{}
+		}
+
+		return 1
+	})
+
+	procEnumFontFamiliesExW.Call(
+		hdc,
+		uintptr(unsafe.Pointer(&lf)),
+		callback,
+		0,
+		0,
+	)
+	runtime.KeepAlive(callback)
 
 	result := make([]string, 0, len(names))
 	for name := range names {
@@ -53,19 +91,4 @@ func (a *App) GetSystemFonts() ([]string, error) {
 	}
 
 	return result, nil
-}
-
-func normalizeFontName(name string) string {
-	name = strings.TrimPrefix(name, "@")
-	name = fontTypeSuffix.ReplaceAllString(name, "")
-
-	for {
-		next := fontStyleSuffix.ReplaceAllString(name, "")
-		if next == name {
-			break
-		}
-		name = next
-	}
-
-	return strings.TrimSpace(name)
 }

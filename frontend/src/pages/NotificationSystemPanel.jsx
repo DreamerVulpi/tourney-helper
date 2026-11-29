@@ -24,6 +24,7 @@ import { ToggleSwitch } from "../components/ui/ToggleSwitch.jsx";
 import { ValidationModal } from "../components/ValidationModal.jsx";
 import  NotificationMonitorModal from "../components/modals/NotificationMonitorModal.jsx"
 import { durationItems, listFormats } from "../utils/NotificationSystemPanel.jsx/lists.js";
+import { filterFormatOptions } from "../utils/formatMatches.js";
 import { listGames } from "../utils/listGames.js";
 import { ButtonFooter } from "../components/ui/ButtonFooter.jsx";
 import { NotificationButton } from "../hooks/NotificationSystemPanel/useButtonFooter.jsx";
@@ -32,6 +33,8 @@ import { getThemeClasses } from "../utils/themeClasses";
 import { useAppStore } from "../store/useAppStore";
 import { TabbedSection } from "../components/ui/tabbedSection.jsx";
 import { useClientFromRef } from "../hooks/App/useClientFromRef.jsx"
+import { useHotkeyAction } from "../hooks/App/useHotkeys.jsx";
+import { HotkeyHint } from "../components/ui/HotkeyHint.jsx";
 
 const NotificationSystemPlate = ({
   locale,
@@ -76,6 +79,10 @@ const NotificationSystemPlate = ({
     duration:       60,
     stage,
   };
+  const formatItems = filterFormatOptions(
+    listFormats,
+    settings?.MatchFormatMode ?? settings?.matchFormatMode,
+  );
   const passcode    = notificationSystem?.stream?.passcode    ?? "0000";
   const linkToLobby = notificationSystem?.stream?.linkToLobby ?? "";
   const streamLobby = notificationSystem?.stream ?? {
@@ -169,6 +176,20 @@ const NotificationSystemPlate = ({
     changeRule("stage", value, updateConfig);
   }, [updateConfig]);
 
+  useHotkeyAction("notificationsDebugMode", () => {
+    handleDebugModeChange(!debugMode);
+  });
+
+  useHotkeyAction("pageStart", () => {
+    if (isStartedSending || !isReadyToStart || isProcessing) return;
+    handleStartedSendingToggle();
+  });
+
+  useHotkeyAction("pageStop", () => {
+    if (!isStartedSending || isProcessing) return;
+    handleStartedSendingToggle();
+  });
+
   const TOOL_TABS = [
     { id: "rules", icon: FileSignature, label: locale.RulesOfTournament.Label },
     { id: "lobby", icon: Monitor,        label: locale.LobbyLiveBroadcast.Label },
@@ -217,7 +238,16 @@ const NotificationSystemPlate = ({
         {/* Left part */}
         <div className="lg:col-span-3 space-y-4">
             <ToggleSwitch
-                label={locale.DebugModeSwitchLabel}
+                label={
+                  <>
+                    {locale.DebugModeSwitchLabel}
+                    <HotkeyHint
+                      actionId="notificationsDebugMode"
+                      hint={locale.DebugModeHint}
+                      themeClasses={themeClasses}
+                    />
+                  </>
+                }
                 icon={Bug}
                 checked={debugMode}
                 color="amber"
@@ -273,7 +303,7 @@ const NotificationSystemPlate = ({
                       icon={Settings2}
                       themeClasses={themeClasses}
                       onChange={handleStandardFormatChange}
-                      items={listFormats}
+                      items={formatItems}
                     />
                     <Field
                       label={locale.RulesOfTournament.FinalFormat}
@@ -282,7 +312,7 @@ const NotificationSystemPlate = ({
                       themeClasses={themeClasses}
                       icon={Trophy}
                       onChange={handleFinalsFormatChange}
-                      items={listFormats}
+                      items={formatItems}
                     />
                     <Field
                       label={`${locale.RulesOfTournament.Rounds} (1-5)`}

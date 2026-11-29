@@ -4,10 +4,11 @@ import { ImagePlus, Link2, FolderOpen } from "lucide-react";
 import { Modal } from "./Modal.jsx";
 import { Field } from "../ui/Field.jsx";
 import {
-  DownloadPlankFromURL,
-  ImportPlankFile,
+  LoadImageDataURL,
   OpenImportImage,
+  SavePlankImageWithSource,
 } from "../../../wailsjs/go/application/App.js";
+import ImageCropModal from "./ImageCropModal.jsx";
 
 const AddPlankModal = ({
   isOpen,
@@ -22,6 +23,7 @@ const AddPlankModal = ({
   const [filePath, setFilePath] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [crop, setCrop] = useState(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -29,6 +31,7 @@ const AddPlankModal = ({
     setFilePath("");
     setLoading(false);
     setError("");
+    setCrop(null);
   }, [isOpen]);
 
   if (!isOpen) return null;
@@ -58,17 +61,35 @@ const AddPlankModal = ({
     setError("");
 
     try {
-      const info = trimmedURL
-        ? await DownloadPlankFromURL(trimmedURL)
-        : await ImportPlankFile(filePath);
+      const source = trimmedURL || filePath;
+      const dataUrl = await LoadImageDataURL(source);
+      const name = (() => {
+        if (filePath) return filePath.split(/[\/]/).pop() || "plank";
+        try {
+          const parsed = new URL(trimmedURL);
+          return decodeURIComponent(parsed.pathname.split("/").pop() || "") || "plank";
+        } catch {
+          return "plank";
+        }
+      })();
 
-      await onAdded?.(info);
-      onClose?.();
+      setCrop({ dataUrl, sourceName: name });
     } catch (err) {
       setError(String(err?.message ?? err));
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleCropApply = async (dataUrl) => {
+    const info = await SavePlankImageWithSource(
+      dataUrl,
+      crop?.dataUrl || "",
+      crop?.sourceName || "plank",
+    );
+    await onAdded?.(info);
+    setCrop(null);
+    onClose?.();
   };
 
   const footer = (
@@ -90,8 +111,9 @@ const AddPlankModal = ({
   );
 
   return (
-    <Modal
-      isOpen={isOpen}
+    <>
+      <Modal
+        isOpen={isOpen}
       onClose={loading ? undefined : onClose}
       title={locale.AddPlankModalTitle}
       icon={ImagePlus}
@@ -149,8 +171,36 @@ const AddPlankModal = ({
             {recommendedWidth} × {recommendedHeight} px
           </p>
         )}
+
+        {locale.PlankSupportedFormats && (
+          <p className="text-[10px] font-bold opacity-60">
+            {locale.PlankSupportedFormats}
+          </p>
+        )}
       </div>
-    </Modal>
+      </Modal>
+
+      <ImageCropModal
+        isOpen={Boolean(crop)}
+        imageSrc={crop?.dataUrl}
+        aspectRatio={
+          recommendedWidth > 0 && recommendedHeight > 0
+            ? recommendedWidth / recommendedHeight
+            : 460 / 64
+        }
+        outputWidth={
+          recommendedWidth > 0 ? Math.round(recommendedWidth) : 460
+        }
+        outputHeight={
+          recommendedHeight > 0 ? Math.round(recommendedHeight) : 64
+        }
+        title={locale.CropTitle}
+        onClose={() => setCrop(null)}
+        onApply={handleCropApply}
+        themeClasses={themeClasses}
+        locale={locale}
+      />
+    </>
   );
 };
 

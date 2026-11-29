@@ -12,19 +12,22 @@ import (
 //go:embed system.css
 var SystemCSS string
 
-//go:embed themes/bracket/*.css themes/scoreboard/*.css
+//go:embed themes/bracket/*.css themes/scoreboard/*.css themes/electronicqueue/*.css
 var builtinThemes embed.FS
 
 const (
 	DefaultThemeName = "default"
 
-	BracketThemeKind    = "bracket"
-	ScoreboardThemeKind = "scoreboard"
+	BracketThemeKind         = "bracket"
+	ScoreboardThemeKind      = "scoreboard"
+	ElectronicQueueThemeKind = "electronicqueue"
 
 	// DefaultThemesDir — path to custom bracket themes (near binary).
 	DefaultThemesDir = "widgets/bracket/themes"
 	// DefaultScoreboardThemesDir — path to custom scoreboard themes (near binary).
 	DefaultScoreboardThemesDir = "widgets/scoreboard/themes"
+	// DefaultElectronicQueueThemesDir — path to custom electronic queue themes (near binary).
+	DefaultElectronicQueueThemesDir = "widgets/electronicqueue/themes"
 )
 
 // ThemeProvider access to CSS themes
@@ -43,6 +46,12 @@ func NewThemeProvider(externalDir string) *ThemeProvider {
 // If externalDir is empty — using DefaultScoreboardThemesDir.
 func NewScoreboardThemeProvider(externalDir string) *ThemeProvider {
 	return newThemeProvider(externalDir, ScoreboardThemeKind, DefaultScoreboardThemesDir)
+}
+
+// NewElectronicQueueThemeProvider creates a provider for electronic queue themes.
+// If externalDir is empty — using DefaultElectronicQueueThemesDir.
+func NewElectronicQueueThemeProvider(externalDir string) *ThemeProvider {
+	return newThemeProvider(externalDir, ElectronicQueueThemeKind, DefaultElectronicQueueThemesDir)
 }
 
 func newThemeProvider(externalDir, kind, defaultDir string) *ThemeProvider {

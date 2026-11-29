@@ -9,6 +9,7 @@ const (
 			phase {
 				id
 				name
+				groupCount
 			}
 			sets(
 				page: $page
@@ -60,6 +61,17 @@ const (
 					slots {
 						seed {
 							id
+							progressionSource {
+								originPhaseGroup {
+									id
+									displayIdentifier
+									phase {
+										id
+										name
+										groupCount
+									}
+								}
+							}
 						}
 						entrant {
 							id
@@ -84,6 +96,7 @@ const (
 							phase {
 								id
 								name
+								groupCount
 							}
 						}
 					}
@@ -95,6 +108,7 @@ const (
 							phase {
 								id
 								name
+								groupCount
 							}
 						}
 					}

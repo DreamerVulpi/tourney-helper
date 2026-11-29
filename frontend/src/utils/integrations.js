@@ -70,15 +70,24 @@ export function truncate(str, max = 9) {
   return str.length > max ? str.slice(0, max) + ".." : str;
 }
 
-export const getAllBusyIds = (selections, excludeTab, excludeField) => {
-  const busy = new Set();
+export const getAllBusyIds = (selections, excludeTab, excludeField) =>
+  new Set(getBusyUsage(selections, excludeTab, excludeField).keys());
+
+export const getBusyUsage = (selections, excludeTab, excludeField) => {
+  const usage = new Map();
+
   for (const [tab, fields] of Object.entries(selections || {})) {
     for (const [key, ids] of Object.entries(fields || {})) {
       if (tab === excludeTab && key === excludeField) continue;
-      (ids || []).forEach((id) => busy.add(id));
+
+      (ids || []).forEach((id) => {
+        if (!usage.has(id)) usage.set(id, new Set());
+        usage.get(id).add(tab);
+      });
     }
   }
-  return busy;
+
+  return usage;
 };
 
 export function pruneSelections(selections, authorizations) {

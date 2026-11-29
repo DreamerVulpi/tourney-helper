@@ -1,0 +1,2442 @@
+<!doctype html>
+<html lang="{{.Lang}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.PageTitle}}</title>
+  <style>
+    @font-face { font-family: Inter; font-style: normal; font-weight: 400; src: url('/branding/fonts/inter-latin-400-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+FEFF, U+FFFD; font-display: swap; }
+    @font-face { font-family: Inter; font-style: normal; font-weight: 700; src: url('/branding/fonts/inter-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+FEFF, U+FFFD; font-display: swap; }
+    @font-face { font-family: Inter; font-style: normal; font-weight: 900; src: url('/branding/fonts/inter-latin-900-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+FEFF, U+FFFD; font-display: swap; }
+    @font-face { font-family: Inter; font-style: italic; font-weight: 900; src: url('/branding/fonts/inter-latin-900-italic.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+FEFF, U+FFFD; font-display: swap; }
+    @font-face { font-family: Inter; font-style: normal; font-weight: 400; src: url('/branding/fonts/inter-cyrillic-400-normal.woff2') format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; font-display: swap; }
+    @font-face { font-family: Inter; font-style: normal; font-weight: 700; src: url('/branding/fonts/inter-cyrillic-700-normal.woff2') format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; font-display: swap; }
+    @font-face { font-family: Inter; font-style: normal; font-weight: 900; src: url('/branding/fonts/inter-cyrillic-900-normal.woff2') format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; font-display: swap; }
+    @font-face { font-family: Inter; font-style: italic; font-weight: 900; src: url('/branding/fonts/inter-cyrillic-900-italic.woff2') format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; font-display: swap; }
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #050505;
+      color: #f8fafc;
+      font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+      padding: 22px;
+    }
+    .topbar {
+      width: min(980px, 100%);
+      margin: 0 auto 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      padding: 5px;
+      border-radius: 12px;
+      background: rgba(37, 99, 235, 0.1);
+      border: 1px solid rgba(37, 99, 235, 0.22);
+    }
+    .brand-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .brand-name {
+      font-size: 20px;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: -0.03em;
+      text-transform: uppercase;
+    }
+    .brand-name span { color: #2563eb; }
+    .brand-divider {
+      width: 1px;
+      height: 26px;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.18);
+    }
+    .panel-title {
+      font-size: 20px;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: -0.03em;
+      text-transform: uppercase;
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+    body[data-widget="b"] { padding-top: 8px; }
+    body[data-widget="b"] .topbar { margin-bottom: 4px; }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+    .back {
+      color: #94a3b8;
+      text-decoration: none;
+      font-size: 11px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .back:hover { color: #fff; }
+    main { width: min(980px, 100%); margin: 0 auto; }
+    .save-status {
+      color: #94a3b8;
+      font-size: 10px;
+      font-weight: 900;
+      font-style: italic;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+    .save-status.is-error { color: #f87171; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: #111;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 20px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card.wide { grid-column: 1 / -1; }
+    .field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+    .field > label, .field-label {
+      color: #94a3b8;
+      font-size: 10px;
+      font-weight: 900;
+      font-style: italic;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      min-height: 42px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+      color: #f8fafc;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      outline: none;
+    }
+    input[type="text"]:focus, input[type="number"]:focus, select:focus {
+      border-color: rgba(59, 130, 246, 0.7);
+    }
+    select {
+      color-scheme: dark;
+      background-color: #0f172a;
+    }
+    select option, select optgroup {
+      background-color: #111827;
+      color: #f8fafc;
+    }
+    input[type="range"] { width: 100%; accent-color: #3b82f6; }
+    .range-row { display: flex; align-items: center; gap: 10px; }
+    .range-value {
+      min-width: 4rem;
+      text-align: right;
+      color: #93c5fd;
+      font-size: 12px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+    .check {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 38px;
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .check input { width: 17px; height: 17px; accent-color: #3b82f6; }
+    .side {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .side h2 {
+      margin: 0 0 2px;
+      font-size: 12px;
+      font-weight: 900;
+      font-style: italic;
+      text-transform: uppercase;
+      color: #94a3b8;
+    }
+    .score-row { display: flex; align-items: center; gap: 8px; }
+    .score-row input { text-align: center; font-size: 18px; }
+    .score-btn {
+      width: 42px;
+      height: 42px;
+      flex-shrink: 0;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: #fff;
+      font-size: 20px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .score-btn:hover {
+      background: rgba(59, 130, 246, 0.2);
+      border-color: rgba(59, 130, 246, 0.5);
+    }
+    .score-btn[data-delta="1"] {
+      background: rgba(34, 197, 94, 0.1);
+      border-color: rgba(34, 197, 94, 0.2);
+      color: #22c55e;
+    }
+    .score-btn[data-delta="1"]:hover {
+      background: rgba(34, 197, 94, 0.2);
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+    .score-btn[data-delta="-1"] {
+      background: rgba(239, 68, 68, 0.1);
+      border-color: rgba(239, 68, 68, 0.2);
+      color: #ef4444;
+    }
+    .score-btn[data-delta="-1"]:hover {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+    .score-layout {
+      --score-center-ratio: 0.6fr;
+      --score-side-min: 170px;
+      --score-center-min: 110px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, var(--score-center-ratio)) minmax(0, 1fr);
+      gap: 12px;
+      align-items: stretch;
+    }
+    .score-layout.is-stacked {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .score-layout.is-stacked > .score-side:first-child {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    .score-layout.is-stacked > .score-side-p2 {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .score-layout.is-stacked > .score-side {
+      width: 100%;
+    }
+    .score-layout.is-stacked > .score-center {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+    .score-center {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 4px;
+      padding: 6px;
+    }
+    .score-center .field {
+      width: 100%;
+      min-width: 0;
+      gap: 4px;
+    }
+    .score-center input[type="text"],
+    .score-center select {
+      min-height: 34px;
+    }
+    .score-center .score-actions {
+      gap: 4px;
+      justify-content: center;
+    }
+    .score-center .score-actions .icon-btn {
+      flex: 0 0 32px;
+      width: 32px;
+      height: 32px;
+    }
+    .score-center .score-actions .icon-btn svg {
+      width: 15px;
+      height: 15px;
+    }
+    .score-center .flag-trigger {
+      min-height: 34px;
+      padding: 5px 9px;
+    }
+    .score-side { gap: 8px; padding: 12px; }
+    .score-side h2 { text-align: center; }
+    .score-center .field > label { text-align: center; }
+    .score-center .toggle-row {
+      min-height: 34px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      gap: 6px;
+    }
+    .score-center .score-center-sync {
+      margin-top: 4px;
+    }
+    .score-side input { min-height: 42px; font-size: 12px; }
+    .side-main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+    }
+    .score-side-p2 .side-main {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    .side-fields {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+    .side-head {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .side-head h2 {
+      margin: 0;
+      text-align: left;
+    }
+    .side-add {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border-radius: 6px;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      background: rgba(37, 99, 235, 0.14);
+      color: #60a5fa;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .side-add:hover,
+    .side-add:focus {
+      background: #2563eb;
+      color: #fff;
+      outline: none;
+    }
+    .side-add svg {
+      width: 13px;
+      height: 13px;
+    }
+    .score-side .score-row {
+      flex-direction: column;
+      gap: 4px;
+    }
+    .score-side .score-row .score-btn {
+      width: 28px;
+      height: 28px;
+      font-size: 14px;
+    }
+    .score-side .score-row input {
+      width: 28px;
+      height: 28px;
+      min-height: 28px;
+      padding: 0;
+      font-size: 15px;
+    }
+    .score-side .score-row input[type="number"] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+    .score-side .score-row input::-webkit-outer-spin-button,
+    .score-side .score-row input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .score-bottom-row {
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+    }
+    .score-bottom-row .score-sliders {
+      flex: 1 1 60%;
+      width: auto;
+      min-width: 0;
+      max-width: 420px;
+      margin: 0;
+    }
+    .score-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .icon-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: #cbd5e1;
+      cursor: pointer;
+    }
+    .icon-btn:hover {
+      background: rgba(59, 130, 246, 0.2);
+      border-color: rgba(59, 130, 246, 0.5);
+      color: #fff;
+    }
+    .icon-btn svg {
+      width: 17px;
+      height: 17px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .visibility-btn .eye-off { display: none; }
+    .visibility-btn[data-visible="true"] { color: #34d399; }
+    .visibility-btn[data-visible="false"] .eye-on { display: none; }
+    .visibility-btn[data-visible="false"] .eye-off { display: block; }
+    .score-bottom-row .visibility-btn {
+      flex: 1 1 auto;
+      align-self: stretch;
+      width: auto;
+      height: auto;
+      min-width: 38px;
+      min-height: 38px;
+    }
+    .slider-tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 6px;
+      padding: 2px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 8px;
+    }
+    .slider-tab {
+      flex: 1;
+      min-width: 0;
+      padding: 5px 4px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: #94a3b8;
+      font: inherit;
+      font-size: 8px;
+      font-weight: 900;
+      font-style: italic;
+      text-transform: uppercase;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .slider-tab.is-active {
+      background: #2563eb;
+      color: #fff;
+    }
+    .asset-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 4px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .asset-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+    .asset-label {
+      color: #94a3b8;
+      font-size: 8px;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      line-height: 1.15;
+      text-align: center;
+    }
+    .asset-controls {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+    .asset-preview {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      padding: 2px;
+      flex-shrink: 0;
+      overflow: hidden;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #0f172a;
+      color: #64748b;
+      cursor: pointer;
+    }
+    .asset-preview:hover {
+      border-color: rgba(59, 130, 246, 0.6);
+    }
+    .asset-preview-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .asset-preview-icon {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .asset-eye {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+      padding: 0;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+      color: #94a3b8;
+      cursor: pointer;
+    }
+    .asset-eye[data-visible="true"] { color: #34d399; }
+    .asset-eye svg {
+      width: 14px;
+      height: 14px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .asset-eye .eye-off { display: none; }
+    .asset-eye[data-visible="false"] .eye-on { display: none; }
+    .asset-eye[data-visible="false"] .eye-off { display: block; }
+    .asset-popover .flag-option img {
+      width: 24px;
+      height: 24px;
+    }
+    .flag-picker {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+    }
+    .flag-trigger {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 36px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background-color: #0f172a;
+      color: #f8fafc;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+    }
+    .flag-trigger:focus {
+      border-color: rgba(59, 130, 246, 0.7);
+      outline: none;
+    }
+    .flag-trigger-img {
+      width: 24px;
+      height: 16px;
+      flex-shrink: 0;
+      object-fit: contain;
+      border-radius: 3px;
+    }
+    .flag-trigger-text {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .flag-popover {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      z-index: 40;
+      padding: 8px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #111827;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+    }
+    .flag-popover[hidden] { display: none; }
+    .format-popover {
+      position: fixed;
+      right: auto;
+    }
+    .flag-search {
+      min-height: 34px;
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+    .flag-options {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      max-height: 230px;
+      overflow-y: auto;
+    }
+    .flag-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      padding: 6px 8px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: #f8fafc;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+    }
+    .flag-option:hover,
+    .flag-option:focus {
+      background: rgba(59, 130, 246, 0.18);
+      outline: none;
+    }
+    .flag-option.is-selected { background: rgba(37, 99, 235, 0.3); }
+    .flag-option img {
+      width: 24px;
+      height: 16px;
+      flex-shrink: 0;
+      object-fit: contain;
+      border-radius: 3px;
+    }
+    .flag-option span {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .flag-empty {
+      padding: 9px 6px;
+      color: #94a3b8;
+      font-size: 11px;
+      font-weight: 800;
+      text-align: center;
+    }
+    .player-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .player-modal[hidden] { display: none; }
+    .player-modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(2px);
+    }
+    .player-modal-dialog {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: min(560px, 100%);
+      max-height: min(80vh, 700px);
+      padding: 16px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #111;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+    }
+    .player-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 900;
+      font-style: italic;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .player-modal-close {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+      color: #94a3b8;
+      cursor: pointer;
+    }
+    .player-modal-close:hover { color: #fff; }
+    .player-modal-close svg { width: 14px; height: 14px; }
+    .player-search { position: relative; }
+    .player-search svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      width: 16px;
+      height: 16px;
+      transform: translateY(-50%);
+      color: #64748b;
+      pointer-events: none;
+    }
+    .player-search input { padding-left: 38px; }
+    .player-list {
+      flex: 1;
+      min-height: 180px;
+      max-height: 50vh;
+      overflow-y: auto;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .player-option {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      width: 100%;
+      padding: 9px 12px;
+      border: 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      background: transparent;
+      color: #f8fafc;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .player-option:last-child { border-bottom: 0; }
+    .player-option:hover,
+    .player-option:focus {
+      background: rgba(37, 99, 235, 0.16);
+      outline: none;
+    }
+    .player-option-name {
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .player-option-details {
+      color: #94a3b8;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .player-empty {
+      padding: 18px 12px;
+      color: #94a3b8;
+      font-size: 11px;
+      font-weight: 800;
+      text-align: center;
+    }
+    .player-modal-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: #94a3b8;
+      font-size: 10px;
+      font-weight: 800;
+      font-style: italic;
+      text-transform: uppercase;
+    }
+    .player-more {
+      min-height: 34px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+      color: #f8fafc;
+      font: inherit;
+      font-size: 10px;
+      font-weight: 900;
+      font-style: italic;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .player-more:disabled { opacity: 0.45; cursor: default; }
+    @media (max-width: 520px) {
+      .player-modal { padding: 8px; }
+      .player-modal-dialog { padding: 12px; border-radius: 16px; }
+    }
+    .bracket-settings {
+      display: grid;
+      grid-template-columns: minmax(0, 0.5fr) minmax(0, 0.9fr) minmax(0, 0.6fr);
+      gap: 16px;
+      align-items: start;
+      max-width: 90%;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .bracket-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 46px;
+      padding: 10px 14px;
+      border: 1px solid rgba(245, 158, 11, 0.1);
+      border-radius: 12px;
+      background: rgba(245, 158, 11, 0.05);
+      color: #f8fafc;
+      cursor: pointer;
+    }
+    .toggle-label {
+      min-width: 0;
+      font-size: 10px;
+      font-weight: 900;
+      font-style: italic;
+      line-height: 1;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .toggle-switch {
+      position: relative;
+      display: inline-flex;
+      width: 40px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+    .toggle-switch input {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .toggle-track {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: #334155;
+      transition: background-color 0.2s ease;
+    }
+    .toggle-knob {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      z-index: 1;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      pointer-events: none;
+      transition: transform 0.2s ease;
+    }
+    .toggle-switch input:checked + .toggle-track {
+      background: #f59e0b;
+    }
+    .toggle-switch input:checked ~ .toggle-knob {
+      transform: translateX(20px);
+    }
+    .toggle-switch input:focus-visible + .toggle-track {
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.45);
+    }
+    .queue-settings-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      width: 100%;
+      min-width: 0;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .queue-theme-field {
+      flex: 0 1 180px;
+      min-width: 130px;
+    }
+    .queue-scale-field {
+      flex: 1 1 auto;
+      min-width: 200px;
+    }
+    .queue-actions {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .queue-action {
+      width: 42px;
+      height: 42px;
+    }
+    .queue-action svg {
+      width: 18px;
+      height: 18px;
+    }
+    .queue-action .filled {
+      fill: currentColor;
+      stroke: currentColor;
+    }
+    .sound-btn[data-muted="true"] .icon-volume-on { display: none; }
+    .sound-btn[data-muted="false"] .icon-volume-x { display: none; }
+    .pause-btn[data-paused="false"] .icon-play { display: none; }
+    .pause-btn[data-paused="true"] .icon-pause { display: none; }
+    .pause-btn[data-paused="false"] {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: rgba(245, 158, 11, 0.4);
+      color: #fff;
+    }
+    .pause-btn[data-paused="true"] {
+      background: rgba(34, 197, 94, 0.24);
+      border-color: rgba(34, 197, 94, 0.45);
+      color: #fff;
+    }
+    @media (max-width: 960px) {
+      .score-layout {
+        gap: 8px;
+      }
+      .score-side {
+        padding: 8px;
+      }
+      .score-center .score-actions .icon-btn {
+        flex: 0 0 30px;
+        width: 30px;
+        height: 30px;
+      }
+      .asset-grid { gap: 4px; }
+      .asset-controls { gap: 2px; }
+      .asset-preview {
+        width: 28px;
+        height: 28px;
+      }
+      .asset-eye {
+        width: 16px;
+        height: 16px;
+      }
+      .asset-eye svg {
+        width: 10px;
+        height: 10px;
+      }
+    }
+    @media (max-width: 820px) {
+      .asset-controls {
+        flex-direction: column;
+        gap: 1px;
+      }
+      .asset-preview {
+        width: 26px;
+        height: 26px;
+      }
+      .asset-eye {
+        width: 18px;
+        height: 18px;
+      }
+    }
+    @media (max-width: 760px) {
+      .queue-settings-row {
+        flex-wrap: wrap;
+        overflow-x: visible;
+      }
+      .queue-theme-field {
+        flex: 1 1 40%;
+        min-width: 0;
+      }
+      .queue-scale-field {
+        flex: 1 1 55%;
+        min-width: 0;
+      }
+      .queue-actions {
+        flex: 1 1 100%;
+        justify-content: flex-end;
+      }
+      .topbar { flex-wrap: wrap; }
+      .topbar-actions { margin-left: auto; }
+      .brand-name { font-size: 17px; }
+      .panel-title { font-size: 14px; }
+      .grid { grid-template-columns: 1fr; }
+      .bracket-settings {
+        grid-template-columns: 1fr;
+        max-width: 100%;
+      }
+      .score-bottom-row {
+        gap: 8px;
+      }
+      .card.wide { grid-column: auto; }
+      body { padding: 14px; }
+    }
+    @media (max-width: 520px) {
+      .brand-name,
+      .brand-divider { display: none; }
+      .brand { gap: 8px; }
+      .brand-logo {
+        width: 34px;
+        height: 34px;
+        padding: 4px;
+      }
+      .panel-title { font-size: 12px; }
+    }
+  </style>
+</head>
+<body data-widget="{{.Widget}}">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo"><img src="/branding/logo.png" alt="TourneyHelper"></div>
+      <div class="brand-name">TOURNEY<span>HELPER</span></div>
+      <span class="brand-divider" aria-hidden="true"></span>
+      <span class="panel-title">{{.PageTitle}}</span>
+    </div>
+    <div class="topbar-actions">
+      <span id="save-status" class="save-status">{{.Labels.Loading}}</span>
+      <a class="back" href="/">{{.Labels.Back}}</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="grid">
+      {{if eq .Widget "q"}}
+      <section class="card wide">
+        <div class="queue-settings-row">
+          <div class="field queue-theme-field">
+            <label for="theme-select">{{.Labels.Theme}}</label>
+            <select id="theme-select"></select>
+          </div>
+          <div class="field queue-scale-field">
+            <label for="scale">{{.Labels.Scale}}</label>
+            <div class="range-row">
+              <input id="scale" type="range" min="50" max="250" step="5">
+              <span id="scale-value" class="range-value">150%</span>
+            </div>
+          </div>
+          <div class="queue-actions">
+            <button type="button" class="icon-btn queue-action sound-btn" id="eq-sound" data-muted="false" title="{{.Labels.SoundOn}}" aria-label="{{.Labels.SoundOn}}">
+              <svg class="icon-volume-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H4a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h2l5 4V5Z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>
+              <svg class="icon-volume-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H4a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h2l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            </button>
+            <button type="button" class="icon-btn queue-action pause-btn" id="eq-paused" data-paused="false" title="{{.Labels.Pause}}" aria-label="{{.Labels.Pause}}">
+              <svg class="icon-pause filled" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+              <svg class="icon-play filled" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+      {{end}}
+
+      {{if eq .Widget "s"}}
+      <section class="card wide">
+        <div class="score-layout">
+          <div class="side score-side">
+            <div class="side-head">
+              <h2>{{.Labels.Participant1}}</h2>
+              <button type="button" class="side-add" data-side="P1" title="{{.Labels.AddPlayerFromDb}}" aria-label="{{.Labels.AddPlayerFromDb}}" aria-haspopup="dialog" aria-controls="sb-player-modal">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+              </button>
+            </div>
+            <div class="side-main">
+              <div class="side-fields">
+                <input id="sb-p1-tag" type="text" placeholder="{{.Labels.Tag}}">
+                <input id="sb-p1-name" type="text" placeholder="{{.Labels.Name}}">
+              </div>
+              <div class="score-row">
+                <button class="score-btn" data-side="P1" data-delta="1">+</button>
+                <input id="sb-p1-points" type="number" min="0" step="1">
+                <button class="score-btn" data-side="P1" data-delta="-1">−</button>
+              </div>
+            </div>
+            <div class="asset-grid">
+              <div class="asset-item" id="sb-p1-logo-item">
+                <span class="asset-label">{{.Labels.Logo}}</span>
+                <div class="asset-controls">
+                  <button type="button" class="asset-preview" id="sb-p1-logo-trigger" aria-haspopup="listbox" aria-expanded="false" title="{{.Labels.Logo}}">
+                    <img id="sb-p1-logo-trigger-img" class="asset-preview-img" alt="" hidden>
+                    <svg class="asset-preview-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                  </button>
+                  <button type="button" class="asset-eye" id="sb-p1-logo-eye" data-visible="true" title="{{.Labels.Hide}}">
+                    <svg class="eye-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <svg class="eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path d="m3 3 18 18"/></svg>
+                  </button>
+                </div>
+                <div class="flag-popover format-popover asset-popover" id="sb-p1-logo-popover" hidden>
+                  <input id="sb-p1-logo-search" class="flag-search" type="text" placeholder="{{.Labels.Search}}" autocomplete="off">
+                  <div class="flag-options" id="sb-p1-logo-options" role="listbox"></div>
+                </div>
+                <input id="sb-p1-logo" type="hidden" value="">
+                <input id="sb-p1-logo-show" type="checkbox" hidden>
+              </div>
+              <div class="asset-item" id="sb-p1-flag-item">
+                <span class="asset-label">{{.Labels.Flag}}</span>
+                <div class="asset-controls">
+                  <button type="button" class="asset-preview" id="sb-p1-flag-trigger" aria-haspopup="listbox" aria-expanded="false" title="{{.Labels.Flag}}">
+                    <img id="sb-p1-flag-trigger-img" class="asset-preview-img" alt="" hidden>
+                    <svg class="asset-preview-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                  </button>
+                  <button type="button" class="asset-eye" id="sb-p1-flag-eye" data-visible="true" title="{{.Labels.Hide}}">
+                    <svg class="eye-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <svg class="eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path d="m3 3 18 18"/></svg>
+                  </button>
+                </div>
+                <div class="flag-popover format-popover asset-popover" id="sb-p1-flag-popover" hidden>
+                  <input id="sb-p1-flag-search" class="flag-search" type="text" placeholder="{{.Labels.Search}}" autocomplete="off">
+                  <div class="flag-options" id="sb-p1-flag-options" role="listbox"></div>
+                </div>
+                <input id="sb-p1-flag" type="hidden" value="">
+                <input id="sb-p1-flag-show" type="checkbox" hidden>
+              </div>
+              <div class="asset-item" id="sb-p1-reset-item">
+                <span class="asset-label">{{.Labels.ResetIcon}}</span>
+                <div class="asset-controls">
+                  <button type="button" class="asset-preview" id="sb-p1-reset-trigger" aria-haspopup="listbox" aria-expanded="false" title="{{.Labels.ResetIcon}}">
+                    <img id="sb-p1-reset-trigger-img" class="asset-preview-img" alt="" hidden>
+                    <svg class="asset-preview-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                  </button>
+                  <button type="button" class="asset-eye" id="sb-p1-reset-eye" data-visible="true" title="{{.Labels.Hide}}">
+                    <svg class="eye-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <svg class="eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path d="m3 3 18 18"/></svg>
+                  </button>
+                </div>
+                <div class="flag-popover format-popover asset-popover" id="sb-p1-reset-popover" hidden>
+                  <input id="sb-p1-reset-search" class="flag-search" type="text" placeholder="{{.Labels.Search}}" autocomplete="off">
+                  <div class="flag-options" id="sb-p1-reset-options" role="listbox"></div>
+                </div>
+                <input id="sb-p1-reset" type="hidden" value="">
+                <input id="sb-p1-reset-show" type="checkbox" hidden>
+              </div>
+            </div>
+          </div>
+          <div class="side score-center">
+            <div class="field score-center-title">
+              <label for="sb-title">{{.Labels.TitleMatch}}</label>
+              <input id="sb-title" type="text">
+            </div>
+            <div class="field score-center-format">
+              <label for="sb-format-trigger">{{.Labels.Format}}</label>
+              <div class="flag-picker" id="sb-format-picker">
+                <button type="button" class="flag-trigger" id="sb-format-trigger" aria-haspopup="listbox" aria-expanded="false">
+                  <span id="sb-format-trigger-text" class="flag-trigger-text">—</span>
+                </button>
+                <div class="flag-popover format-popover" id="sb-format-popover" hidden>
+                  <input id="sb-format-search" class="flag-search" type="text" placeholder="{{.Labels.SearchFormat}}" autocomplete="off">
+                  <div class="flag-options" id="sb-format-options" role="listbox"></div>
+                </div>
+                <input id="sb-format" type="hidden" value="">
+              </div>
+            </div>
+            <label class="toggle-row score-center-sync">
+              <span class="toggle-label">{{.Labels.QueueSync}}</span>
+              <span class="toggle-switch">
+                <input id="sb-sync-queue" type="checkbox">
+                <span class="toggle-track"></span>
+                <span class="toggle-knob"></span>
+              </span>
+            </label>
+            <div class="score-actions center-actions">
+              <button type="button" class="icon-btn" id="sb-switch-sides" title="{{.Labels.SwitchSides}}" aria-label="{{.Labels.SwitchSides}}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
+              </button>
+              <button type="button" class="icon-btn" id="sb-reset-score" title="{{.Labels.ResetScore}}" aria-label="{{.Labels.ResetScore}}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="side score-side score-side-p2">
+            <div class="side-head">
+              <h2>{{.Labels.Participant2}}</h2>
+              <button type="button" class="side-add" data-side="P2" title="{{.Labels.AddPlayerFromDb}}" aria-label="{{.Labels.AddPlayerFromDb}}" aria-haspopup="dialog" aria-controls="sb-player-modal">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+              </button>
+            </div>
+            <div class="side-main">
+              <div class="score-row">
+                <button class="score-btn" data-side="P2" data-delta="1">+</button>
+                <input id="sb-p2-points" type="number" min="0" step="1">
+                <button class="score-btn" data-side="P2" data-delta="-1">−</button>
+              </div>
+              <div class="side-fields">
+                <input id="sb-p2-tag" type="text" placeholder="{{.Labels.Tag}}">
+                <input id="sb-p2-name" type="text" placeholder="{{.Labels.Name}}">
+              </div>
+            </div>
+            <div class="asset-grid">
+              <div class="asset-item" id="sb-p2-logo-item">
+                <span class="asset-label">{{.Labels.Logo}}</span>
+                <div class="asset-controls">
+                  <button type="button" class="asset-preview" id="sb-p2-logo-trigger" aria-haspopup="listbox" aria-expanded="false" title="{{.Labels.Logo}}">
+                    <img id="sb-p2-logo-trigger-img" class="asset-preview-img" alt="" hidden>
+                    <svg class="asset-preview-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                  </button>
+                  <button type="button" class="asset-eye" id="sb-p2-logo-eye" data-visible="true" title="{{.Labels.Hide}}">
+                    <svg class="eye-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <svg class="eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path d="m3 3 18 18"/></svg>
+                  </button>
+                </div>
+                <div class="flag-popover format-popover asset-popover" id="sb-p2-logo-popover" hidden>
+                  <input id="sb-p2-logo-search" class="flag-search" type="text" placeholder="{{.Labels.Search}}" autocomplete="off">
+                  <div class="flag-options" id="sb-p2-logo-options" role="listbox"></div>
+                </div>
+                <input id="sb-p2-logo" type="hidden" value="">
+                <input id="sb-p2-logo-show" type="checkbox" hidden>
+              </div>
+              <div class="asset-item" id="sb-p2-flag-item">
+                <span class="asset-label">{{.Labels.Flag}}</span>
+                <div class="asset-controls">
+                  <button type="button" class="asset-preview" id="sb-p2-flag-trigger" aria-haspopup="listbox" aria-expanded="false" title="{{.Labels.Flag}}">
+                    <img id="sb-p2-flag-trigger-img" class="asset-preview-img" alt="" hidden>
+                    <svg class="asset-preview-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                  </button>
+                  <button type="button" class="asset-eye" id="sb-p2-flag-eye" data-visible="true" title="{{.Labels.Hide}}">
+                    <svg class="eye-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <svg class="eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path d="m3 3 18 18"/></svg>
+                  </button>
+                </div>
+                <div class="flag-popover format-popover asset-popover" id="sb-p2-flag-popover" hidden>
+                  <input id="sb-p2-flag-search" class="flag-search" type="text" placeholder="{{.Labels.Search}}" autocomplete="off">
+                  <div class="flag-options" id="sb-p2-flag-options" role="listbox"></div>
+                </div>
+                <input id="sb-p2-flag" type="hidden" value="">
+                <input id="sb-p2-flag-show" type="checkbox" hidden>
+              </div>
+              <div class="asset-item" id="sb-p2-reset-item">
+                <span class="asset-label">{{.Labels.ResetIcon}}</span>
+                <div class="asset-controls">
+                  <button type="button" class="asset-preview" id="sb-p2-reset-trigger" aria-haspopup="listbox" aria-expanded="false" title="{{.Labels.ResetIcon}}">
+                    <img id="sb-p2-reset-trigger-img" class="asset-preview-img" alt="" hidden>
+                    <svg class="asset-preview-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                  </button>
+                  <button type="button" class="asset-eye" id="sb-p2-reset-eye" data-visible="true" title="{{.Labels.Hide}}">
+                    <svg class="eye-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <svg class="eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path d="m3 3 18 18"/></svg>
+                  </button>
+                </div>
+                <div class="flag-popover format-popover asset-popover" id="sb-p2-reset-popover" hidden>
+                  <input id="sb-p2-reset-search" class="flag-search" type="text" placeholder="{{.Labels.Search}}" autocomplete="off">
+                  <div class="flag-options" id="sb-p2-reset-options" role="listbox"></div>
+                </div>
+                <input id="sb-p2-reset" type="hidden" value="">
+                <input id="sb-p2-reset-show" type="checkbox" hidden>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="score-bottom-row">
+          <button type="button" class="icon-btn visibility-btn" id="sb-toggle-visibility" data-visible="true" title="{{.Labels.Hide}}" aria-label="{{.Labels.Hide}}">
+            <svg class="eye-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg class="eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path d="m3 3 18 18"/></svg>
+          </button>
+          <div class="field score-sliders">
+            <div class="slider-tabs" id="score-slider-tabs">
+              <button type="button" class="slider-tab is-active" data-slider="scale">{{.Labels.ScaleTab}}</button>
+              <button type="button" class="slider-tab" data-slider="gap">{{.Labels.Gap}}</button>
+              <button type="button" class="slider-tab" data-slider="width">{{.Labels.PlateWidth}}</button>
+            </div>
+            <div class="range-row">
+              <input id="scale" type="range" min="50" max="200" step="5">
+              <span id="scale-value" class="range-value">100%</span>
+            </div>
+          </div>
+        </div>
+      </section>
+      {{end}}
+
+      {{if eq .Widget "b"}}
+      <section class="card wide bracket-settings">
+        <div class="bracket-col">
+          <div class="field">
+            <label for="theme-select">{{.Labels.Theme}}</label>
+            <select id="theme-select"></select>
+          </div>
+          <div class="field">
+            <label for="bk-mode">{{.Labels.BracketMode}}</label>
+            <select id="bk-mode">
+              <option value="all">{{.Labels.All}}</option>
+              <option value="winners">{{.Labels.Winners}}</option>
+              <option value="losers">{{.Labels.Losers}}</option>
+            </select>
+          </div>
+        </div>
+        <div class="bracket-col">
+          <label class="toggle-row">
+            <span class="toggle-label">{{.Labels.Transparent}}</span>
+            <span class="toggle-switch">
+              <input id="bk-transparent" type="checkbox">
+              <span class="toggle-track"></span>
+              <span class="toggle-knob"></span>
+            </span>
+          </label>
+          <label class="toggle-row">
+            <span class="toggle-label">{{.Labels.HideRounds}}</span>
+            <span class="toggle-switch">
+              <input id="bk-hide-rounds" type="checkbox">
+              <span class="toggle-track"></span>
+              <span class="toggle-knob"></span>
+            </span>
+          </label>
+          <label class="toggle-row">
+            <span class="toggle-label">{{.Labels.AutoRefresh}}</span>
+            <span class="toggle-switch">
+              <input id="bk-auto-refresh" type="checkbox">
+              <span class="toggle-track"></span>
+              <span class="toggle-knob"></span>
+            </span>
+          </label>
+        </div>
+      </section>
+      {{end}}
+    </div>
+  </main>
+
+  {{if eq .Widget "s"}}
+  <div class="player-modal" id="sb-player-modal" hidden>
+    <div class="player-modal-backdrop" data-player-close></div>
+    <div class="player-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="sb-player-modal-title">
+      <div class="player-modal-head">
+        <span id="sb-player-modal-title">{{.Labels.PickPlayerTitle}}</span>
+        <button type="button" class="player-modal-close" data-player-close title="{{.Labels.Close}}" aria-label="{{.Labels.Close}}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12"/><path d="m18 6-12 12"/></svg>
+        </button>
+      </div>
+      <div class="player-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="sb-player-search" type="text" placeholder="{{.Labels.SearchPlayer}}" aria-label="{{.Labels.SearchPlayer}}" autocomplete="off">
+      </div>
+      <div class="player-list" id="sb-player-list"></div>
+      <div class="player-modal-foot">
+        <span id="sb-player-count"></span>
+        <button type="button" class="player-more" id="sb-player-more" hidden>{{.Labels.LoadMorePlayers}}</button>
+      </div>
+    </div>
+  </div>
+  {{end}}
+
+  <script>
+    (function () {
+      const WIDGET = document.body.dataset.widget;
+      const statusEl = document.getElementById('save-status');
+      const setStatus = (text, isError) => {
+        if (!statusEl) return;
+        statusEl.textContent = text;
+        statusEl.classList.toggle('is-error', Boolean(isError));
+      };
+      const getJSON = async (url) => {
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      };
+      const postJSON = async (url, data) => {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      };
+      const positionFixedPopover = (popover, trigger, options, minWidth) => {
+        const rect = trigger.getBoundingClientRect();
+        const width = Math.max(Math.round(rect.width), minWidth);
+        popover.style.width = width + 'px';
+        popover.style.left = Math.max(8, Math.min(Math.round(rect.left), window.innerWidth - width - 8)) + 'px';
+        options.style.maxHeight = '230px';
+        let height = popover.offsetHeight;
+        const spaceBelow = window.innerHeight - rect.bottom - 8;
+        const spaceAbove = rect.top - 8;
+        const openUp = spaceBelow < height && spaceAbove > spaceBelow;
+        const available = Math.max(80, openUp ? spaceAbove : spaceBelow);
+        if (height > available) {
+          options.style.maxHeight = Math.max(60, Math.min(230, available - 58)) + 'px';
+          height = popover.offsetHeight;
+        }
+        popover.style.top = openUp
+          ? Math.max(8, Math.round(rect.top - 4 - height)) + 'px'
+          : Math.round(rect.bottom + 4) + 'px';
+      };
+
+      const pageLang = '{{.Lang}}';
+      let languageReloading = false;
+      const checkPanelLanguage = async () => {
+        if (languageReloading) return;
+        try {
+          const status = await getJSON('/landing/state');
+          if (status?.lang && status.lang !== pageLang) {
+            languageReloading = true;
+            window.location.reload();
+          }
+        } catch (err) {
+          console.warn('[panel] language check failed:', err);
+        }
+      };
+      checkPanelLanguage();
+      setInterval(checkPanelLanguage, 1000);
+
+      const loadThemes = async (url, select, current) => {
+        try {
+          const data = await getJSON(url);
+          const themes = Array.isArray(data?.themes) ? data.themes : [];
+          const list = [...themes];
+          const matched = current
+            ? list.find((theme) => String(theme).toLowerCase() === String(current).toLowerCase())
+            : null;
+          const selected = matched || current;
+          if (selected && !list.includes(selected)) list.unshift(selected);
+          list.sort((a, b) => {
+            const aDefault = String(a).toLowerCase() === 'default';
+            const bDefault = String(b).toLowerCase() === 'default';
+            if (aDefault && !bDefault) return -1;
+            if (!aDefault && bDefault) return 1;
+            return formatThemeLabel(a).localeCompare(formatThemeLabel(b));
+          });
+          select.innerHTML = '';
+          list.forEach((theme) => {
+            const option = document.createElement('option');
+            option.value = theme;
+            option.textContent = formatThemeLabel(theme);
+            select.appendChild(option);
+          });
+          if (selected) select.value = selected;
+        } catch (err) {
+          console.warn('[panel] themes failed:', err);
+        }
+      };
+
+      let saveTimer = null;
+      let saving = false;
+      const scheduleSave = (fn) => {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+          saveTimer = null;
+          fn();
+        }, 300);
+      };
+      const isEditing = () => {
+        const el = document.activeElement;
+        return el && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA');
+      };
+      const formatThemeLabel = (name) => String(name || '')
+        .split(/[-_]/)
+        .map((part) => part ? part.charAt(0).toUpperCase() + part.slice(1) : part)
+        .join(' ');
+      const setSelectValue = (select, value) => {
+        const raw = String(value ?? '').trim();
+        if (!select || !raw) return;
+        if (select.id === 'theme-select') {
+          const matched = Array.from(select.options).find((option) => option.value.toLowerCase() === raw.toLowerCase());
+          if (matched) {
+            if (select.value !== matched.value) select.value = matched.value;
+            return;
+          }
+        }
+        if (!Array.from(select.options).some((option) => option.value === raw)) {
+          const option = document.createElement('option');
+          option.value = raw;
+          option.textContent = select.id === 'theme-select' ? formatThemeLabel(raw) : raw;
+          select.appendChild(option);
+        }
+        if (select.value !== raw) select.value = raw;
+      };
+      const setInputValue = (input, value) => {
+        if (input && document.activeElement !== input) {
+          input.value = String(value ?? '');
+        }
+      };
+      if (WIDGET === 'q') {
+        let state = null;
+        const themeEl = document.getElementById('theme-select');
+        const scaleEl = document.getElementById('scale');
+        const scaleValue = document.getElementById('scale-value');
+        const pausedEl = document.getElementById('eq-paused');
+        const soundEl = document.getElementById('eq-sound');
+        const scaleKey = (mode) => mode === 'offline' ? 'offlineScale' : (mode === 'lobby' || mode === 'matchmaking') ? 'lobbyScale' : 'onlineScale';
+        const renderSound = (muted) => {
+          soundEl.dataset.muted = muted ? 'true' : 'false';
+          const label = muted ? '{{.Labels.SoundOff}}' : '{{.Labels.SoundOn}}';
+          soundEl.title = label;
+          soundEl.setAttribute('aria-label', label);
+        };
+        const renderPaused = (paused) => {
+          pausedEl.dataset.paused = paused ? 'true' : 'false';
+          const label = paused ? '{{.Labels.Resume}}' : '{{.Labels.Pause}}';
+          pausedEl.title = label;
+          pausedEl.setAttribute('aria-label', label);
+        };
+        const syncScale = () => {
+          const value = Number(state[scaleKey(state.mode)] ?? state.scale ?? 150);
+          scaleEl.value = String(value);
+          scaleValue.textContent = value + '%';
+        };
+        const save = async () => {
+          clearTimeout(saveTimer);
+          saveTimer = null;
+          saving = true;
+          try {
+            state = {
+              ...state,
+              theme: themeEl.value,
+              paused: pausedEl.dataset.paused === 'true',
+              muted: soundEl.dataset.muted === 'true',
+              scale: Number(scaleEl.value),
+              [scaleKey(state.mode)]: Number(scaleEl.value),
+            };
+            await postJSON('/p/q/state', state);
+            setStatus('{{.Labels.Saved}}');
+          } catch (err) {
+            console.error(err);
+            setStatus('{{.Labels.SaveError}}', true);
+          } finally {
+            saving = false;
+          }
+        };
+        const refresh = async () => {
+          if (saving || saveTimer !== null) return;
+          try {
+            const next = await getJSON('/widgets/electronic-queue/state');
+            state = next;
+            renderPaused(Boolean(next.paused));
+            renderSound(Boolean(next.muted));
+            if (isEditing()) return;
+            syncScale();
+            setSelectValue(themeEl, next.theme || 'default');
+          } catch (err) {
+            console.warn('[panel] queue refresh failed:', err);
+          }
+        };
+        themeEl.addEventListener('change', save);
+        soundEl.addEventListener('click', () => {
+          renderSound(soundEl.dataset.muted !== 'true');
+          save();
+        });
+        pausedEl.addEventListener('click', () => {
+          renderPaused(pausedEl.dataset.paused !== 'true');
+          save();
+        });
+        scaleEl.addEventListener('input', () => {
+          scaleValue.textContent = scaleEl.value + '%';
+          scheduleSave(save);
+        });
+        (async () => {
+          try {
+            state = await getJSON('/widgets/electronic-queue/state');
+            renderPaused(Boolean(state.paused));
+            renderSound(Boolean(state.muted));
+            syncScale();
+            await loadThemes('/widgets/electronic-queue/themes', themeEl, state.theme || 'default');
+            setStatus('');
+          } catch (err) {
+            console.error(err);
+            setStatus('{{.Labels.SaveError}}', true);
+          }
+        })();
+        setInterval(refresh, 1000);
+      }
+
+      if (WIDGET === 's') {
+        let state = null;
+        let assetsLoadedAt = 0;
+        const titleEl = document.getElementById('sb-title');
+        const formatEl = document.getElementById('sb-format');
+        const syncQueueEl = document.getElementById('sb-sync-queue');
+        const scaleEl = document.getElementById('scale');
+        const scaleValue = document.getElementById('scale-value');
+        const visibilityBtn = document.getElementById('sb-toggle-visibility');
+        let scaleLimitPercent = 200;
+        const tabs = Array.from(document.querySelectorAll('#score-slider-tabs .slider-tab'));
+        const scoreLayout = document.querySelector('.score-layout');
+        const updateScoreLayout = () => {
+          if (!scoreLayout) return;
+          const style = getComputedStyle(scoreLayout);
+          const gap = parseFloat(style.columnGap) || 12;
+          const minSide = parseFloat(style.getPropertyValue('--score-side-min')) || 170;
+          const minCenter = parseFloat(style.getPropertyValue('--score-center-min')) || 110;
+          const centerRatio = parseFloat(style.getPropertyValue('--score-center-ratio')) || 0.6;
+          if (centerRatio <= 0) return;
+          const sideColumnMin = Math.max(minSide, minCenter / centerRatio);
+          const required = (2 + centerRatio) * sideColumnMin + gap * 2;
+          scoreLayout.classList.toggle('is-stacked', scoreLayout.clientWidth < required);
+        };
+        if (scoreLayout) {
+          updateScoreLayout();
+          if (typeof ResizeObserver === 'function') {
+            new ResizeObserver(updateScoreLayout).observe(scoreLayout);
+          }
+          window.addEventListener('resize', updateScoreLayout);
+        }
+        const sideInputs = (side) => {
+          const key = side.toLowerCase();
+          return {
+            tag: document.getElementById('sb-' + key + '-tag'),
+            name: document.getElementById('sb-' + key + '-name'),
+            points: document.getElementById('sb-' + key + '-points'),
+            logo: document.getElementById('sb-' + key + '-logo'),
+            logoShow: document.getElementById('sb-' + key + '-logo-show'),
+            flag: document.getElementById('sb-' + key + '-flag'),
+            flagShow: document.getElementById('sb-' + key + '-flag-show'),
+            reset: document.getElementById('sb-' + key + '-reset'),
+            resetShow: document.getElementById('sb-' + key + '-reset-show'),
+          };
+        };
+        const p1 = sideInputs('P1');
+        const p2 = sideInputs('P2');
+        const createAssetPicker = (side, kind, emptyLabel) => {
+          const prefix = 'sb-' + side + '-' + kind;
+          const root = document.getElementById(prefix + '-item');
+          const hidden = document.getElementById(prefix);
+          const showInput = document.getElementById(prefix + '-show');
+          const trigger = document.getElementById(prefix + '-trigger');
+          const triggerImg = document.getElementById(prefix + '-trigger-img');
+          const triggerPlaceholder = trigger.querySelector('.asset-preview-icon');
+          const eye = document.getElementById(prefix + '-eye');
+          const popover = document.getElementById(prefix + '-popover');
+          const search = document.getElementById(prefix + '-search');
+          const options = document.getElementById(prefix + '-options');
+          const noResultsLabel = '{{.Labels.NoResults}}';
+          const showLabel = '{{.Labels.Show}}';
+          const hideLabel = '{{.Labels.Hide}}';
+          let items = [];
+          let itemsKey = '';
+          let filtered = [];
+          const picker = { root, kind, side, onChange: null };
+          const labelFor = (value) => {
+            const item = items.find((entry) => entry.value === value);
+            return item ? item.label : String(value || emptyLabel);
+          };
+          const renderTrigger = () => {
+            const item = items.find((entry) => entry.value === hidden.value);
+            if (item?.dataUrl) {
+              triggerImg.src = item.dataUrl;
+              triggerImg.hidden = false;
+              triggerPlaceholder.style.display = 'none';
+            } else {
+              triggerImg.hidden = true;
+              triggerImg.removeAttribute('src');
+              triggerPlaceholder.style.display = '';
+            }
+            const label = item ? item.label : String(hidden.value || emptyLabel);
+            trigger.title = label;
+            trigger.setAttribute('aria-label', label);
+          };
+          const renderEye = () => {
+            const visible = showInput.checked;
+            eye.dataset.visible = visible ? 'true' : 'false';
+            eye.title = visible ? hideLabel : showLabel;
+            eye.setAttribute('aria-label', eye.title);
+          };
+          const appendOption = (value, label, dataUrl) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'flag-option' + (value === hidden.value ? ' is-selected' : '');
+            button.setAttribute('role', 'option');
+            button.setAttribute('aria-selected', value === hidden.value ? 'true' : 'false');
+            if (dataUrl) {
+              const img = document.createElement('img');
+              img.src = dataUrl;
+              img.alt = '';
+              button.appendChild(img);
+            }
+            const span = document.createElement('span');
+            span.textContent = label;
+            button.appendChild(span);
+            button.addEventListener('click', () => {
+              hidden.value = value;
+              renderTrigger();
+              picker.close();
+              trigger.focus();
+              if (typeof picker.onChange === 'function') picker.onChange();
+            });
+            options.appendChild(button);
+          };
+          const renderOptions = () => {
+            const query = search.value.trim().toLowerCase();
+            filtered = query
+              ? items.filter((item) => {
+                  const haystack = [item.label, item.searchText, item.value]
+                    .filter(Boolean)
+                    .join(' ')
+                    .toLowerCase();
+                  return haystack.includes(query);
+                })
+              : items;
+            options.innerHTML = '';
+            if (!query) appendOption('', emptyLabel, '');
+            filtered.forEach((item) => appendOption(item.value, item.label, item.dataUrl));
+            if (!filtered.length) {
+              const empty = document.createElement('div');
+              empty.className = 'flag-empty';
+              empty.textContent = noResultsLabel;
+              options.appendChild(empty);
+            }
+          };
+          picker.open = () => {
+            assetPickers.forEach((other) => { if (other !== picker) other.close(); });
+            loadAssets().then(() => {
+              if (!popover.hidden) positionFixedPopover(popover, trigger, options, 200);
+            });
+            popover.hidden = false;
+            trigger.setAttribute('aria-expanded', 'true');
+            search.value = '';
+            renderOptions();
+            positionFixedPopover(popover, trigger, options, 200);
+            requestAnimationFrame(() => search.focus());
+          };
+          picker.close = () => {
+            popover.hidden = true;
+            trigger.setAttribute('aria-expanded', 'false');
+          };
+          picker.isBusy = () => !popover.hidden;
+          picker.setValue = (value) => {
+            hidden.value = String(value ?? '');
+            renderTrigger();
+            if (!popover.hidden) renderOptions();
+          };
+          picker.setVisible = (visible) => {
+            showInput.checked = Boolean(visible);
+            renderEye();
+          };
+          picker.getVisible = () => showInput.checked;
+          picker.getValue = () => hidden.value;
+          picker.hasValue = (value) => items.some((item) => item.value === value);
+          picker.setItems = (next) => {
+            let list = (Array.isArray(next) ? next : [])
+              .filter((item) => item && item.value)
+              .map((item) => ({
+                value: String(item.value),
+                label: String(item.label || item.value),
+                dataUrl: String(item.dataUrl || ''),
+                searchText: String(item.searchText || ''),
+              }));
+            if (hidden.value && !list.some((item) => item.value === hidden.value)) {
+              list = [{ value: hidden.value, label: hidden.value, dataUrl: '', searchText: '' }, ...list];
+            }
+            const key = JSON.stringify(list);
+            if (key === itemsKey) {
+              renderTrigger();
+              return;
+            }
+            itemsKey = key;
+            items = list;
+            renderTrigger();
+            if (!popover.hidden) renderOptions();
+          };
+          trigger.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            if (popover.hidden) picker.open(); else picker.close();
+          });
+          eye.addEventListener('click', () => {
+            showInput.checked = !showInput.checked;
+            renderEye();
+            if (typeof picker.onChange === 'function') picker.onChange();
+          });
+          search.addEventListener('input', renderOptions);
+          search.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              picker.close();
+              trigger.focus();
+            } else if (event.key === 'Enter' && filtered.length) {
+              event.preventDefault();
+              const first = filtered[0];
+              hidden.value = first.value;
+              renderTrigger();
+              picker.close();
+              trigger.focus();
+              if (typeof picker.onChange === 'function') picker.onChange();
+            }
+          });
+          return picker;
+        };
+        const assetPickers = [
+          createAssetPicker('p1', 'logo', '—'),
+          createAssetPicker('p1', 'flag', '{{.Labels.NoFlag}}'),
+          createAssetPicker('p1', 'reset', '—'),
+          createAssetPicker('p2', 'logo', '—'),
+          createAssetPicker('p2', 'flag', '{{.Labels.NoFlag}}'),
+          createAssetPicker('p2', 'reset', '—'),
+        ];
+        const [p1LogoPicker, p1FlagPicker, p1ResetPicker, p2LogoPicker, p2FlagPicker, p2ResetPicker] = assetPickers;
+        p1.logoPicker = p1LogoPicker;
+        p1.flagPicker = p1FlagPicker;
+        p1.resetPicker = p1ResetPicker;
+        p2.logoPicker = p2LogoPicker;
+        p2.flagPicker = p2FlagPicker;
+        p2.resetPicker = p2ResetPicker;
+        const createFormatPicker = () => {
+          const root = document.getElementById('sb-format-picker');
+          const hidden = document.getElementById('sb-format');
+          const trigger = document.getElementById('sb-format-trigger');
+          const triggerText = document.getElementById('sb-format-trigger-text');
+          const popover = document.getElementById('sb-format-popover');
+          const search = document.getElementById('sb-format-search');
+          const options = document.getElementById('sb-format-options');
+          const emptyLabel = '—';
+          const noResultsLabel = '{{.Labels.NoResults}}';
+          let items = [];
+          let itemsKey = '';
+          let filtered = [];
+          const picker = { root, onChange: null };
+          const renderTrigger = () => {
+            const item = items.find((entry) => entry.value === hidden.value);
+            triggerText.textContent = item ? item.label : (hidden.value || emptyLabel);
+          };
+          const appendOption = (value, label) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'flag-option' + (value === hidden.value ? ' is-selected' : '');
+            button.setAttribute('role', 'option');
+            button.setAttribute('aria-selected', value === hidden.value ? 'true' : 'false');
+            const span = document.createElement('span');
+            span.textContent = label;
+            button.appendChild(span);
+            button.addEventListener('click', () => {
+              hidden.value = value;
+              renderTrigger();
+              picker.close();
+              trigger.focus();
+              if (typeof picker.onChange === 'function') picker.onChange();
+            });
+            options.appendChild(button);
+          };
+          const renderOptions = () => {
+            const query = search.value.trim().toLowerCase();
+            filtered = query
+              ? items.filter((item) => item.label.toLowerCase().includes(query) || item.value.toLowerCase().includes(query))
+              : items;
+            options.innerHTML = '';
+            if (!query) appendOption('', emptyLabel);
+            filtered.forEach((item) => appendOption(item.value, item.label));
+            if (!filtered.length) {
+              const empty = document.createElement('div');
+              empty.className = 'flag-empty';
+              empty.textContent = noResultsLabel;
+              options.appendChild(empty);
+            }
+          };
+          picker.open = () => {
+            assetPickers.forEach((assetPicker) => assetPicker.close());
+            loadFormats().then(() => {
+              if (!popover.hidden) positionFixedPopover(popover, trigger, options, 180);
+            });
+            popover.hidden = false;
+            trigger.setAttribute('aria-expanded', 'true');
+            search.value = '';
+            renderOptions();
+            positionFixedPopover(popover, trigger, options, 180);
+            requestAnimationFrame(() => search.focus());
+          };
+          picker.close = () => {
+            popover.hidden = true;
+            trigger.setAttribute('aria-expanded', 'false');
+          };
+          picker.isBusy = () => !popover.hidden;
+          picker.setValue = (value) => {
+            hidden.value = String(value ?? '');
+            renderTrigger();
+            if (!popover.hidden) renderOptions();
+          };
+          picker.setItems = (next) => {
+            let list = (Array.isArray(next) ? next : [])
+              .filter((item) => item && item.value)
+              .map((item) => ({ value: String(item.value), label: String(item.label || item.value) }));
+            if (hidden.value && !list.some((item) => item.value === hidden.value)) {
+              list = [{ value: hidden.value, label: hidden.value }, ...list];
+            }
+            const key = JSON.stringify(list);
+            if (key === itemsKey) {
+              renderTrigger();
+              return;
+            }
+            itemsKey = key;
+            items = list;
+            renderTrigger();
+            if (!popover.hidden) renderOptions();
+          };
+          trigger.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            if (popover.hidden) picker.open(); else picker.close();
+          });
+          search.addEventListener('input', renderOptions);
+          search.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              picker.close();
+              trigger.focus();
+            } else if (event.key === 'Enter' && filtered.length) {
+              event.preventDefault();
+              const first = filtered[0];
+              hidden.value = first.value;
+              renderTrigger();
+              picker.close();
+              trigger.focus();
+              if (typeof picker.onChange === 'function') picker.onChange();
+            }
+          });
+          return picker;
+        };
+        const formatPicker = createFormatPicker();
+        document.addEventListener('mousedown', (event) => {
+          assetPickers.forEach((picker) => {
+            if (!picker.root.contains(event.target)) picker.close();
+          });
+          if (!formatPicker.root.contains(event.target)) formatPicker.close();
+        });
+        const sliders = {
+          scale: { min: 50, max: 200, step: 5, unit: '%', def: 100, get: (v) => Math.round((Number(v) || 1) * 100), set: (v) => v / 100 },
+          gap: { min: 100, max: 900, step: 10, unit: 'px', def: 480, get: (v) => Math.round(Number(v) || 480), set: (v) => v },
+          width: { min: 200, max: 1920, step: 10, unit: 'px', def: 460, get: (v) => Math.round(Number(v) || 460), set: (v) => v },
+        };
+        let activeSlider = 'scale';
+        let sliderDrafts = { scale: 100, gap: 480, width: 460 };
+        const scaleBounds = () => {
+          const max = Math.max(5, Math.min(200, Number(scaleLimitPercent) || 200));
+          return { min: Math.min(50, max), max };
+        };
+        const applySlider = () => {
+          const def = sliders[activeSlider];
+          let min = def.min;
+          let max = def.max;
+          if (activeSlider === 'scale') {
+            const bounds = scaleBounds();
+            min = bounds.min;
+            max = bounds.max;
+            sliderDrafts.scale = Math.max(min, Math.min(sliderDrafts.scale, max));
+          }
+          const value = sliderDrafts[activeSlider];
+          scaleEl.min = String(min);
+          scaleEl.max = String(max);
+          scaleEl.step = String(def.step);
+          scaleEl.value = String(value);
+          scaleValue.textContent = value + def.unit;
+        };
+        const setSide = (target, data) => {
+          setInputValue(target.tag, data?.teamTag || '');
+          setInputValue(target.name, data?.name || '');
+          setInputValue(target.points, Number(data?.points) || 0);
+          if (!target.logoPicker.isBusy()) target.logoPicker.setValue(data?.logoPath || '');
+          if (!target.flagPicker.isBusy()) target.flagPicker.setValue(data?.flag || '');
+          if (!target.resetPicker.isBusy()) target.resetPicker.setValue(data?.resetIcon || '');
+          target.logoPicker.setVisible(data?.showLogo !== false);
+          target.flagPicker.setVisible(data?.showFlag !== false);
+          target.resetPicker.setVisible(data?.showReset === true);
+        };
+        const readSide = (target, data) => {
+          const next = {
+            ...(data || {}),
+            teamTag: target.tag.value,
+            name: target.name.value,
+            points: Math.max(0, Math.round(Number(target.points.value) || 0)),
+            logoPath: target.logoPicker.getValue(),
+            showLogo: target.logoPicker.getVisible(),
+            flag: target.flagPicker.getValue(),
+            showFlag: target.flagPicker.getVisible(),
+            resetIcon: target.resetPicker.getValue(),
+            showReset: target.resetPicker.getVisible(),
+          };
+          if ((data?.resetIcon || '') !== target.reset.value) next.resetIconData = '';
+          return next;
+        };
+        const collect = () => ({
+          ...state,
+          titleMatch: titleEl.value,
+          format: formatEl.value,
+          theme: state?.theme || 'default',
+          syncWithQueue: Boolean(syncQueueEl?.checked),
+          scale: sliders.scale.set(sliderDrafts.scale),
+          sideGap: sliders.gap.set(sliderDrafts.gap),
+          sideWidth: sliders.width.set(sliderDrafts.width),
+          P1: readSide(p1, state?.P1),
+          P2: readSide(p2, state?.P2),
+        });
+        const saveState = async (next) => {
+          clearTimeout(saveTimer);
+          saveTimer = null;
+          saving = true;
+          try {
+            state = next;
+            applyState(next);
+            await postJSON('/p/s/state', next);
+            setStatus('{{.Labels.Saved}}');
+          } catch (err) {
+            console.error(err);
+            setStatus('{{.Labels.SaveError}}', true);
+          } finally {
+            saving = false;
+          }
+        };
+        const save = () => saveState(collect());
+        const playerModal = document.getElementById('sb-player-modal');
+        const playerModalTitle = document.getElementById('sb-player-modal-title');
+        const playerSearchInput = document.getElementById('sb-player-search');
+        const playerList = document.getElementById('sb-player-list');
+        const playerCount = document.getElementById('sb-player-count');
+        const playerMore = document.getElementById('sb-player-more');
+        const playerSideLabels = {
+          P1: '{{.Labels.Participant1}}',
+          P2: '{{.Labels.Participant2}}',
+        };
+        const playerPageSize = 20;
+        let playerSide = 'P1';
+        let playerQuery = '';
+        let playerItems = [];
+        let playerTotal = 0;
+        let playerOffset = 0;
+        let playerHasMore = false;
+        let playerLoading = false;
+        let playerRequestId = 0;
+        let playerTimer = null;
+
+        const renderPlayers = () => {
+          if (!playerList) return;
+          playerList.innerHTML = '';
+          if (playerItems.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'player-empty';
+            empty.textContent = '{{.Labels.NoPlayers}}';
+            playerList.appendChild(empty);
+          } else {
+            playerItems.forEach((player) => {
+              const option = document.createElement('button');
+              option.type = 'button';
+              option.className = 'player-option';
+              const nameEl = document.createElement('span');
+              nameEl.className = 'player-option-name';
+              nameEl.textContent = String(player.name || '—');
+              option.appendChild(nameEl);
+              const details = [
+                player.gameName,
+                player.gameId && player.gameId !== 'N/D' ? 'ID: ' + player.gameId : '',
+                player.region && player.region !== 'N/D' ? player.region : '',
+                Number(player.rating) > 0 ? '★ ' + player.rating : '',
+              ].filter(Boolean);
+              if (details.length > 0) {
+                const detailsEl = document.createElement('span');
+                detailsEl.className = 'player-option-details';
+                detailsEl.textContent = details.join(' · ');
+                option.appendChild(detailsEl);
+              }
+              option.addEventListener('click', () => {
+                const target = playerSide === 'P2' ? p2 : p1;
+                target.name.value = String(player.name || '');
+                closePlayerPicker();
+                save();
+              });
+              playerList.appendChild(option);
+            });
+          }
+          if (playerCount) {
+            playerCount.textContent = playerQuery || playerTotal <= playerItems.length
+              ? String(playerItems.length)
+              : playerItems.length + ' / ' + playerTotal;
+          }
+          if (playerMore) {
+            playerMore.hidden = !playerHasMore;
+          }
+        };
+
+        const loadPlayers = async (offset, replace) => {
+          if (!playerModal || playerModal.hidden) return;
+          const requestId = playerRequestId + 1;
+          playerRequestId = requestId;
+          playerLoading = true;
+          if (playerMore) playerMore.disabled = true;
+          if (replace && playerList) {
+            playerList.innerHTML = '<div class="player-empty">{{.Labels.Loading}}</div>';
+          }
+          try {
+            const params = new URLSearchParams({
+              search: playerQuery,
+              limit: String(playerPageSize),
+              offset: String(offset),
+            });
+            const data = await getJSON('/p/s/participants?' + params.toString());
+            if (requestId !== playerRequestId || playerModal.hidden) return;
+            const items = Array.isArray(data?.items) ? data.items : [];
+            playerItems = replace ? items : playerItems.concat(items);
+            playerTotal = Number(data?.totalCount) || 0;
+            playerOffset = playerItems.length;
+            playerHasMore = items.length >= playerPageSize;
+            renderPlayers();
+          } catch (err) {
+            if (requestId !== playerRequestId || playerModal.hidden) return;
+            playerItems = [];
+            playerTotal = 0;
+            playerOffset = 0;
+            playerHasMore = false;
+            if (playerList) {
+              playerList.innerHTML = '<div class="player-empty">{{.Labels.PlayerSearchError}}</div>';
+            }
+            if (playerCount) playerCount.textContent = '';
+            if (playerMore) playerMore.hidden = true;
+          } finally {
+            if (requestId === playerRequestId) {
+              playerLoading = false;
+              if (playerMore) playerMore.disabled = false;
+            }
+          }
+        };
+
+        const openPlayerPicker = (side) => {
+          if (!playerModal) return;
+          playerSide = side === 'P2' ? 'P2' : 'P1';
+          playerQuery = '';
+          playerItems = [];
+          playerTotal = 0;
+          playerOffset = 0;
+          playerHasMore = false;
+          playerRequestId += 1;
+          if (playerSearchInput) playerSearchInput.value = '';
+          if (playerModalTitle) {
+            playerModalTitle.textContent = '{{.Labels.PickPlayerTitle}} · ' + playerSideLabels[playerSide];
+          }
+          playerModal.hidden = false;
+          renderPlayers();
+          loadPlayers(0, true);
+          requestAnimationFrame(() => playerSearchInput?.focus());
+        };
+
+        const closePlayerPicker = () => {
+          if (!playerModal) return;
+          clearTimeout(playerTimer);
+          playerTimer = null;
+          playerModal.hidden = true;
+          playerRequestId += 1;
+        };
+
+        document.querySelectorAll('.side-add').forEach((button) => {
+          button.addEventListener('click', () => openPlayerPicker(button.dataset.side));
+        });
+        playerSearchInput?.addEventListener('input', () => {
+          playerQuery = playerSearchInput.value.trim();
+          playerRequestId += 1;
+          clearTimeout(playerTimer);
+          playerTimer = setTimeout(() => loadPlayers(0, true), 350);
+        });
+        playerMore?.addEventListener('click', () => {
+          if (!playerLoading) loadPlayers(playerOffset, false);
+        });
+        document.querySelectorAll('[data-player-close]').forEach((element) => {
+          element.addEventListener('click', closePlayerPicker);
+        });
+        document.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape' && playerModal && !playerModal.hidden) {
+            closePlayerPicker();
+          }
+        });
+        const switchSides = async () => {
+          const current = collect();
+          const sourceP1 = current.P1 || {};
+          const sourceP2 = current.P2 || {};
+          const nextP1 = { ...sourceP2, scoreOffsetX: -(Number(sourceP2.scoreOffsetX) || 0) };
+          const nextP2 = { ...sourceP1, scoreOffsetX: -(Number(sourceP1.scoreOffsetX) || 0) };
+          if (current.plateMode === 'custom') {
+            nextP1.plateImage = current.P1?.plateImage ?? '';
+            nextP2.plateImage = current.P2?.plateImage ?? '';
+          }
+          await saveState({ ...current, P1: nextP1, P2: nextP2 });
+        };
+        const resetScore = async () => {
+          const current = collect();
+          await saveState({
+            ...current,
+            P1: { ...(current.P1 || {}), points: 0 },
+            P2: { ...(current.P2 || {}), points: 0 },
+          });
+        };
+        const fetchAssetItems = async (url, valueKey, labelKey) => {
+          try {
+            const data = await getJSON(url);
+            const items = (Array.isArray(data?.items) ? data.items : [])
+              .filter((item) => item?.[valueKey])
+              .map((item) => ({
+                value: String(item[valueKey]),
+                label: String(item[labelKey] || item[valueKey]),
+                dataUrl: String(item.dataUrl || ''),
+                searchText: String(item.searchText || ''),
+              }));
+            items.sort((a, b) => a.label.localeCompare(b.label, '{{.Lang}}'));
+            return items;
+          } catch (err) {
+            console.warn('[panel] assets failed:', url, err);
+            return [];
+          }
+        };
+        const loadFormats = async () => {
+          try {
+            const data = await getJSON('/p/s/formats');
+            formatPicker.setItems(Array.isArray(data?.items) ? data.items : []);
+          } catch (err) {
+            console.warn('[panel] formats failed:', err);
+          }
+        };
+        const loadAssets = async () => {
+          const [logos, flags, icons] = await Promise.all([
+            fetchAssetItems('/widgets/scoreboard/logos', 'name', 'name'),
+            fetchAssetItems('/widgets/scoreboard/flags?lang=' + encodeURIComponent('{{.Lang}}'), 'code', 'name'),
+            fetchAssetItems('/widgets/scoreboard/icons', 'name', 'name'),
+          ]);
+          assetPickers.forEach((picker) => {
+            if (picker.kind === 'logo') picker.setItems(logos);
+            else if (picker.kind === 'flag') picker.setItems(flags);
+            else picker.setItems(icons);
+          });
+          assetsLoadedAt = Date.now();
+        };
+        const renderVisibility = (hiddenValue) => {
+          if (!visibilityBtn) return;
+          const visible = !hiddenValue;
+          visibilityBtn.dataset.visible = visible ? 'true' : 'false';
+          const label = visible ? '{{.Labels.Hide}}' : '{{.Labels.Show}}';
+          visibilityBtn.title = label;
+          visibilityBtn.setAttribute('aria-label', label);
+        };
+        const toggleVisibility = async () => {
+          const current = collect();
+          await saveState({ ...current, hidden: !Boolean(current.hidden) });
+        };
+        let scaleProbe = null;
+        let scaleProbeReady = false;
+        let scaleProbeCanvas = '';
+        let latestScaleState = null;
+        const sendScaleProbeState = (next) => {
+          if (!scaleProbe || !scaleProbeReady || !next) return;
+          scaleProbe.contentWindow?.postMessage({
+            type: 'scoreboard:state-changed',
+            state: next,
+          }, '*');
+        };
+        const ensureScaleProbe = (next) => {
+          const resolution = String(next?.previewResolution || '1920x1080').trim() || '1920x1080';
+          if (scaleProbe && scaleProbeCanvas === resolution) return;
+          scaleProbeCanvas = resolution;
+          scaleProbeReady = false;
+          if (scaleProbe) {
+            scaleProbe.remove();
+            scaleProbe = null;
+          }
+          const [rawWidth, rawHeight] = resolution.split('x');
+          const width = Math.max(320, Number(rawWidth) || 1920);
+          const height = Math.max(180, Number(rawHeight) || 1080);
+          const frame = document.createElement('iframe');
+          frame.src = '/widgets/scoreboard?preview=1&canvas=' + encodeURIComponent(resolution);
+          frame.style.position = 'absolute';
+          frame.style.left = '-10000px';
+          frame.style.top = '0';
+          frame.style.width = width + 'px';
+          frame.style.height = height + 'px';
+          frame.style.border = '0';
+          frame.style.visibility = 'hidden';
+          frame.style.pointerEvents = 'none';
+          frame.style.userSelect = 'none';
+          frame.style.webkitUserSelect = 'none';
+          frame.setAttribute('aria-hidden', 'true');
+          frame.tabIndex = -1;
+          frame.addEventListener('load', () => {
+            scaleProbeReady = true;
+            if (latestScaleState) sendScaleProbeState(latestScaleState);
+          });
+          scaleProbe = frame;
+          document.body.appendChild(frame);
+        };
+        const applyScaleLimit = (maxScale) => {
+          const parsed = Number(maxScale);
+          if (!Number.isFinite(parsed) || parsed <= 0) return;
+          const nextLimit = Math.max(5, Math.min(200, Math.floor((parsed * 100) / 5) * 5));
+          if (nextLimit === scaleLimitPercent) return;
+          scaleLimitPercent = nextLimit;
+          const bounds = scaleBounds();
+          const clamped = Math.max(bounds.min, Math.min(sliderDrafts.scale, bounds.max));
+          if (clamped !== sliderDrafts.scale) {
+            sliderDrafts.scale = clamped;
+            if (activeSlider === 'scale') applySlider();
+            scheduleSave(save);
+          } else if (activeSlider === 'scale') {
+            applySlider();
+          }
+        };
+        window.addEventListener('message', (event) => {
+          if (!scaleProbe || event.source !== scaleProbe.contentWindow) return;
+          const data = event.data;
+          if (!data || data.type !== 'scoreboard:scale-limit') return;
+          applyScaleLimit(Number(data.maxScale));
+        });
+
+        const applyState = (next) => {
+          state = next;
+          setInputValue(titleEl, next.titleMatch || '');
+          if (!formatPicker.isBusy()) formatPicker.setValue(next.format || '');
+          setSide(p1, next.P1);
+          setSide(p2, next.P2);
+          renderVisibility(Boolean(next.hidden));
+          if (syncQueueEl) syncQueueEl.checked = Boolean(next.syncWithQueue);
+          latestScaleState = next;
+          ensureScaleProbe(next);
+          sendScaleProbeState(next);
+          if (document.activeElement !== scaleEl) {
+            sliderDrafts = {
+              scale: sliders.scale.get(next.scale),
+              gap: sliders.gap.get(next.sideGap),
+              width: sliders.width.get(next.sideWidth),
+            };
+            const bounds = scaleBounds();
+            sliderDrafts.scale = Math.max(bounds.min, Math.min(sliderDrafts.scale, bounds.max));
+            applySlider();
+          }
+        };
+        const refresh = async () => {
+          if (saving || saveTimer !== null) return;
+          try {
+            const next = await getJSON('/widgets/scoreboard/state');
+            state = next;
+            applyState(next);
+            if (!formatPicker.isBusy()) await loadFormats();
+            const pickerBusy = assetPickers.some((picker) => picker.isBusy());
+            const missingAsset = assetPickers.some((picker) => {
+              const value = picker.getValue();
+              if (!value) return false;
+              if (picker.kind === 'logo' && /^(https?:|data:|blob:)/i.test(value)) return false;
+              return !picker.hasValue(value);
+            });
+            if (!pickerBusy && (missingAsset || Date.now() - assetsLoadedAt > 10000)) await loadAssets();
+          } catch (err) {
+            console.warn('[panel] scoreboard refresh failed:', err);
+          }
+        };
+        [titleEl, p1.tag, p1.name, p2.tag, p2.name].forEach((el) => el && el.addEventListener('input', () => scheduleSave(save)));
+        [p1.points, p2.points].forEach((el) => el && el.addEventListener('input', () => scheduleSave(save)));
+        syncQueueEl?.addEventListener('change', save);
+        assetPickers.forEach((picker) => { picker.onChange = save; });
+        formatPicker.onChange = save;
+        document.getElementById('sb-switch-sides')?.addEventListener('click', switchSides);
+        document.getElementById('sb-reset-score')?.addEventListener('click', resetScore);
+        visibilityBtn?.addEventListener('click', toggleVisibility);
+        scaleEl.addEventListener('input', () => {
+          sliderDrafts[activeSlider] = Number(scaleEl.value);
+          scaleValue.textContent = sliderDrafts[activeSlider] + sliders[activeSlider].unit;
+          scheduleSave(save);
+        });
+        tabs.forEach((tab) => {
+          tab.addEventListener('click', () => {
+            activeSlider = tab.dataset.slider || 'scale';
+            tabs.forEach((item) => item.classList.toggle('is-active', item === tab));
+            applySlider();
+          });
+        });
+        document.querySelectorAll('.score-btn').forEach((button) => {
+          button.addEventListener('click', () => {
+            const side = button.dataset.side;
+            const target = side === 'P1' ? p1.points : p2.points;
+            const next = Math.max(0, (Number(target.value) || 0) + Number(button.dataset.delta || 0));
+            target.value = String(next);
+            save();
+          });
+        });
+        (async () => {
+          try {
+            const next = await getJSON('/widgets/scoreboard/state');
+            applyState(next);
+            await loadFormats();
+            await loadAssets();
+            setStatus('');
+          } catch (err) {
+            console.error(err);
+            setStatus('{{.Labels.SaveError}}', true);
+          }
+        })();
+        setInterval(refresh, 1000);
+      }
+
+      if (WIDGET === 'b') {
+        let flags = null;
+        const themeEl = document.getElementById('theme-select');
+        const transparentEl = document.getElementById('bk-transparent');
+        const hideRoundsEl = document.getElementById('bk-hide-rounds');
+        const autoRefreshEl = document.getElementById('bk-auto-refresh');
+        const modeEl = document.getElementById('bk-mode');
+        const collect = () => ({
+          ...flags,
+          theme: themeEl.value,
+          transparent: transparentEl.checked,
+          hideRounds: hideRoundsEl.checked,
+          autoRefresh: autoRefreshEl.checked,
+          bracketMode: modeEl.value,
+        });
+        const save = async () => {
+          clearTimeout(saveTimer);
+          saveTimer = null;
+          saving = true;
+          try {
+            flags = collect();
+            await postJSON('/p/b/state', flags);
+            setStatus('{{.Labels.Saved}}');
+          } catch (err) {
+            console.error(err);
+            setStatus('{{.Labels.SaveError}}', true);
+          } finally {
+            saving = false;
+          }
+        };
+        const refresh = async () => {
+          if (saving || saveTimer !== null) return;
+          try {
+            const next = await getJSON('/widgets/bracket/flags');
+            flags = next;
+            if (isEditing()) return;
+            transparentEl.checked = Boolean(next.transparent);
+            hideRoundsEl.checked = Boolean(next.hideRounds);
+            autoRefreshEl.checked = Boolean(next.autoRefresh);
+            setSelectValue(modeEl, next.bracketMode || 'all');
+            setSelectValue(themeEl, next.theme || 'default');
+          } catch (err) {
+            console.warn('[panel] bracket refresh failed:', err);
+          }
+        };
+        [themeEl, transparentEl, hideRoundsEl, autoRefreshEl, modeEl].forEach((el) => el && el.addEventListener('change', save));
+        (async () => {
+          try {
+            flags = await getJSON('/widgets/bracket/flags');
+            transparentEl.checked = Boolean(flags.transparent);
+            hideRoundsEl.checked = Boolean(flags.hideRounds);
+            autoRefreshEl.checked = Boolean(flags.autoRefresh);
+            modeEl.value = flags.bracketMode || 'all';
+            await loadThemes('/widgets/bracket/themes', themeEl, flags.theme || 'default');
+            setStatus('');
+          } catch (err) {
+            console.error(err);
+            setStatus('{{.Labels.SaveError}}', true);
+          }
+        })();
+        setInterval(refresh, 1000);
+      }
+    })();
+  </script>
+</body>
+</html>

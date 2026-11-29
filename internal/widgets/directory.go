@@ -7,6 +7,7 @@ import (
 
 	"github.com/dreamervulpi/tourney-helper/config"
 	"github.com/dreamervulpi/tourney-helper/internal/widgets/flags"
+	"github.com/dreamervulpi/tourney-helper/internal/widgets/sounds"
 )
 
 var themesPath = "/themes"
@@ -14,6 +15,9 @@ var themesPath = "/themes"
 var directories = []string{
 	"bracket" + themesPath,
 	"scoreboard" + themesPath,
+	"electronicqueue" + themesPath,
+	"electronicqueue/sounds",
+	"electronicqueue/results",
 	"scoreboard/flags",
 	"scoreboard/logos",
 	"scoreboard/icons",
@@ -29,6 +33,10 @@ func InitDirectories() error {
 	}
 
 	if err := flags.Init(); err != nil {
+		return err
+	}
+
+	if err := sounds.Init(); err != nil {
 		return err
 	}
 

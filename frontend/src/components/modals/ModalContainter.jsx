@@ -1,3 +1,5 @@
+import { createPortal } from "react-dom";
+
 export function ModalContainer({
   isOpen,
   onClose,
@@ -11,6 +13,7 @@ export function ModalContainer({
   anchorRect = null,
   offset = 8,
   placement = "top",
+  portal = false,
 }) {
   if (!isOpen) return null;
 
@@ -43,7 +46,7 @@ export function ModalContainer({
     };
   })();
 
-  return (
+  const content = (
     <div
       className={`${basePositionClass} ${
         position === "anchored" ? "" : "flex items-center justify-center p-4"
@@ -74,4 +77,10 @@ export function ModalContainer({
       </div>
     </div>
   );
+
+  if (portal && typeof document !== "undefined") {
+    return createPortal(content, document.body);
+  }
+
+  return content;
 }

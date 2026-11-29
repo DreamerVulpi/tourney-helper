@@ -49,9 +49,10 @@ func classifySection(set entity.Set) string {
 
 func (r *StartGGRenderer) buildView(bracket *entity.Bracket) entity.BracketView {
 	view := entity.BracketView{
-		Id:    bracket.Id,
-		Label: bracket.Label,
-		Sets:  make([]entity.SetView, 0, len(bracket.Sets)),
+		Id:               bracket.Id,
+		Label:            bracket.Label,
+		PreviousBrackets: bracket.PreviousBrackets,
+		Sets:             make([]entity.SetView, 0, len(bracket.Sets)),
 	}
 
 	assignPositions(bracket)
@@ -105,11 +106,12 @@ func buildSetView(set entity.Set) entity.SetView {
 
 	for i, slot := range set.Slots {
 		view.Players = append(view.Players, entity.PlayerView{
-			Slot:     i,
-			Id:       strconv.FormatInt(slot.Id, 10),
-			Prefix:   renderer.ClearString(slot.Prefix),
-			Nickname: renderer.ClearString(slot.GameNickname),
-			Score:    formatScore(slot.Score),
+			Slot:            i,
+			Id:              strconv.FormatInt(slot.Id, 10),
+			Prefix:          renderer.ClearString(slot.Prefix),
+			Nickname:        renderer.ClearString(slot.GameNickname),
+			Score:           formatScore(slot.Score),
+			PreviousBracket: slot.PreviousBracket,
 		})
 	}
 

@@ -32,23 +32,13 @@
         .scoreboard-wrapper {
             width: 100%;
             height: 100%;
-            padding: 16px;
+            padding: 0 16px 16px;
             display: flex;
-            align-items: center;
+            align-items: flex-start;
             justify-content: center;
         }
 
         .scoreboard-scale {
-            transform-origin: center center;
-        }
-
-        /* Preview in the app: keep the widget above the bottom controls. */
-        html.preview-mode .scoreboard-wrapper {
-            align-items: flex-start;
-            padding-top: 12px;
-        }
-
-        html.preview-mode .scoreboard-scale {
             transform-origin: top center;
         }
 
@@ -61,7 +51,124 @@
             border: 2px solid var(--sb-bar-border);
         }
 
+        .scoreboard.is-hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .anim-show-default { animation: sb-show-default var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+        .anim-hide-default { animation: sb-hide-default var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        .anim-show-fade { animation: sb-show-fade var(--sb-visibility-animation-duration, 500ms) ease both; }
+        .anim-hide-fade { animation: sb-hide-fade var(--sb-visibility-animation-duration, 500ms) ease forwards; }
+        .anim-show-slide-bottom { animation: sb-show-slide-bottom var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+        .anim-hide-slide-bottom { animation: sb-hide-slide-bottom var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        .anim-show-slide-left { animation: sb-show-slide-left var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+        .anim-hide-slide-left { animation: sb-hide-slide-left var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        .anim-show-slide-right { animation: sb-show-slide-right var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+        .anim-hide-slide-right { animation: sb-hide-slide-right var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        .anim-show-zoom { animation: sb-show-zoom var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+        .anim-hide-zoom { animation: sb-hide-zoom var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        .anim-show-flip { animation: sb-show-flip var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+        .anim-hide-flip { animation: sb-hide-flip var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        .anim-show-blur { animation: sb-show-blur var(--sb-visibility-animation-duration, 500ms) ease both; }
+        .anim-hide-blur { animation: sb-hide-blur var(--sb-visibility-animation-duration, 500ms) ease forwards; }
+        .anim-show-wipe { animation: sb-show-wipe var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+        .anim-hide-wipe { animation: sb-hide-wipe var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        .anim-show-pop { animation: sb-show-pop var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+        .anim-hide-pop { animation: sb-hide-pop var(--sb-visibility-animation-duration, 500ms) cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+
+        @keyframes sb-show-default {
+            from { opacity: 0; transform: translateY(-24px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes sb-hide-default {
+            from { opacity: 1; transform: translateY(0); }
+            to { opacity: 0; transform: translateY(-24px); }
+        }
+        @keyframes sb-show-fade {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes sb-hide-fade {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+        @keyframes sb-show-slide-bottom {
+            from { opacity: 0; transform: translateY(24px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes sb-hide-slide-bottom {
+            from { opacity: 1; transform: translateY(0); }
+            to { opacity: 0; transform: translateY(24px); }
+        }
+        @keyframes sb-show-slide-left {
+            from { opacity: 0; transform: translateX(-48px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes sb-hide-slide-left {
+            from { opacity: 1; transform: translateX(0); }
+            to { opacity: 0; transform: translateX(-48px); }
+        }
+        @keyframes sb-show-slide-right {
+            from { opacity: 0; transform: translateX(48px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes sb-hide-slide-right {
+            from { opacity: 1; transform: translateX(0); }
+            to { opacity: 0; transform: translateX(48px); }
+        }
+        @keyframes sb-show-zoom {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        @keyframes sb-hide-zoom {
+            from { opacity: 1; transform: scale(1); }
+            to { opacity: 0; transform: scale(0.9); }
+        }
+        @keyframes sb-show-flip {
+            from { opacity: 0; transform: perspective(800px) rotateX(-80deg); }
+            to { opacity: 1; transform: perspective(800px) rotateX(0deg); }
+        }
+        @keyframes sb-hide-flip {
+            from { opacity: 1; transform: perspective(800px) rotateX(0deg); }
+            to { opacity: 0; transform: perspective(800px) rotateX(80deg); }
+        }
+        @keyframes sb-show-blur {
+            from { opacity: 0; filter: blur(10px); }
+            to { opacity: 1; filter: blur(0); }
+        }
+        @keyframes sb-hide-blur {
+            from { opacity: 1; filter: blur(0); }
+            to { opacity: 0; filter: blur(10px); }
+        }
+        @keyframes sb-show-wipe {
+            from { opacity: 1; clip-path: inset(0 100% 0 0); }
+            to { opacity: 1; clip-path: inset(0 0 0 0); }
+        }
+        @keyframes sb-hide-wipe {
+            from { opacity: 1; clip-path: inset(0 0 0 0); }
+            to { opacity: 1; clip-path: inset(0 0 0 100%); }
+        }
+        @keyframes sb-show-pop {
+            0% { opacity: 0; transform: scale(0.8); }
+            70% { opacity: 1; transform: scale(1.03); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        @keyframes sb-hide-pop {
+            0% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0; transform: scale(0.8); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .scoreboard[class*="anim-show-"],
+            .scoreboard[class*="anim-hide-"] {
+                animation: none !important;
+            }
+        }
+
         .side {
+            position: relative;
+            top: var(--sb-side-offset-y, 0px);
             display: flex;
             align-items: center;
             gap: 14px;
@@ -206,13 +313,21 @@
             flex: 0 0 auto;
             max-width: 140px;
             overflow: hidden;
-            text-overflow: ellipsis;
+            text-overflow: clip;
             white-space: nowrap;
             font-size: 22px;
             font-weight: 700;
             letter-spacing: 0.02em;
             text-transform: uppercase;
             color: var(--sb-team-tag-color, #6fb3ff);
+        }
+
+        .text-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1 1 auto;
+            min-width: 0;
         }
 
         .score {
@@ -230,9 +345,111 @@
             line-height: 1;
         }
 
-        .score-value {
+        .score-value-offset {
             display: inline-block;
             will-change: transform;
+        }
+
+        .score-value {
+            display: inline-grid;
+            grid-template-columns: 1fr;
+            grid-template-rows: 1fr;
+            place-items: center;
+        }
+
+        .score-anim-old,
+        .score-anim-new {
+            grid-area: 1 / 1;
+            display: inline-block;
+            white-space: nowrap;
+        }
+
+        .score-slide-up .score-anim-old {
+            animation: sb-score-out-up var(--sb-score-animation-duration, 220ms) cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+        .score-slide-up .score-anim-new {
+            animation: sb-score-in-up var(--sb-score-animation-duration, 220ms) cubic-bezier(0.2, 0.7, 0.2, 1) both;
+        }
+        .score-slide-down .score-anim-old {
+            animation: sb-score-out-down var(--sb-score-animation-duration, 220ms) cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+        .score-slide-down .score-anim-new {
+            animation: sb-score-in-down var(--sb-score-animation-duration, 220ms) cubic-bezier(0.2, 0.7, 0.2, 1) both;
+        }
+        .score-pop .score-anim-old {
+            animation: sb-score-pop-out var(--sb-score-animation-duration, 220ms) ease forwards;
+        }
+        .score-pop .score-anim-new {
+            animation: sb-score-pop-in var(--sb-score-animation-duration, 220ms) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+        }
+        .score-fade .score-anim-old {
+            animation: sb-score-fade-out var(--sb-score-animation-duration, 220ms) ease forwards;
+        }
+        .score-fade .score-anim-new {
+            animation: sb-score-fade-in var(--sb-score-animation-duration, 220ms) ease both;
+        }
+        .score-flip .score-anim-old {
+            animation: sb-score-flip-out var(--sb-score-animation-duration, 220ms) ease forwards;
+        }
+        .score-flip .score-anim-new {
+            animation: sb-score-flip-in var(--sb-score-animation-duration, 220ms) ease both;
+        }
+
+        @keyframes sb-score-out-up {
+            from { opacity: 1; transform: translateY(0); }
+            to { opacity: 0; transform: translateY(-100%); }
+        }
+        @keyframes sb-score-in-up {
+            from { opacity: 0; transform: translateY(100%); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes sb-score-out-down {
+            from { opacity: 1; transform: translateY(0); }
+            to { opacity: 0; transform: translateY(100%); }
+        }
+        @keyframes sb-score-in-down {
+            from { opacity: 0; transform: translateY(-100%); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes sb-score-pop-out {
+            from { opacity: 1; transform: scale(1); }
+            to { opacity: 0; transform: scale(0.8); }
+        }
+        @keyframes sb-score-pop-in {
+            from { opacity: 0; transform: scale(0.8); }
+            70% { opacity: 1; transform: scale(1.08); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        @keyframes sb-score-fade-out {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+        @keyframes sb-score-fade-in {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes sb-score-flip-out {
+            from { opacity: 1; transform: perspective(500px) rotateX(0deg); }
+            to { opacity: 0; transform: perspective(500px) rotateX(80deg); }
+        }
+        @keyframes sb-score-flip-in {
+            from { opacity: 0; transform: perspective(500px) rotateX(-80deg); }
+            to { opacity: 1; transform: perspective(500px) rotateX(0deg); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .score-slide-up .score-anim-old,
+            .score-slide-up .score-anim-new,
+            .score-slide-down .score-anim-old,
+            .score-slide-down .score-anim-new,
+            .score-pop .score-anim-old,
+            .score-pop .score-anim-new,
+            .score-fade .score-anim-old,
+            .score-fade .score-anim-new,
+            .score-flip .score-anim-old,
+            .score-flip .score-anim-new {
+                animation: none !important;
+            }
         }
 
         .center {
@@ -249,6 +466,8 @@
         }
 
         .title {
+            position: relative;
+            top: var(--sb-title-offset-y, 0px);
             max-width: 100%;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -265,6 +484,12 @@
             color: var(--sb-format-color);
         }
 
+        /* When both the event title and format are present, keep the title
+           in place and move the format plate by the configured offset. */
+        .center:not(.title-empty):not(.format-empty) .format {
+            margin-top: var(--sb-format-offset, 0px);
+        }
+
         .hidden {
             display: none !important;
         }
@@ -277,7 +502,9 @@
         /* Custom plate image replaces the built-in plate visuals. */
         .side.custom-plate {
             border-bottom: none;
+            box-shadow: none;
             background-color: transparent;
+            background-image: none;
             background-size: 100% 100%;
             background-position: center;
             background-repeat: no-repeat;
@@ -288,6 +515,73 @@
 
         .side.custom-plate .side-content {
             transform: none !important;
+        }
+
+        .side.custom-plate.side-right {
+            transform: scaleX(-1);
+        }
+
+        .side.custom-plate.side-right .side-content {
+            transform: scaleX(-1) !important;
+        }
+
+        .side.custom-plate .score {
+            padding: 0;
+            --sb-score-base-x: 0px;
+        }
+
+        /* Custom plates use neutral text styling instead of theme colors. */
+        .side.custom-plate .name,
+        .side.custom-plate .team-tag,
+        .side.custom-plate .score,
+        .scoreboard.custom-plates .title,
+        .scoreboard.custom-plates .format {
+            color: #ffffff;
+            text-shadow: 0 1px 2px rgba(128, 128, 128, 0.8);
+        }
+
+        .side.custom-plate .team-tag {
+            color: #9ca3af;
+        }
+
+        /* No theme glows/shadows on custom plates. */
+        .side.custom-plate .flag,
+        .side.custom-plate .flag img,
+        .side.custom-plate .logo,
+        .side.custom-plate .reset-icon::before {
+            box-shadow: none;
+            filter: none;
+        }
+
+        .side.custom-plate .reset-icon {
+            color: #ffffff;
+        }
+
+        .side.custom-plate .reset-icon::before {
+            background: transparent;
+            border-color: transparent;
+        }
+
+        /* The middle event plate is hidden in custom mode; only text remains. */
+        .scoreboard.custom-plates .center {
+            border: none;
+            background: transparent;
+        }
+
+        .scoreboard.custom-plates .title::before,
+        .scoreboard.custom-plates .format::before {
+            display: none;
+        }
+
+        .scoreboard.custom-plates .title.has-center-plate::before,
+        .scoreboard.custom-plates .format.has-center-plate::before {
+            display: block;
+            background-color: transparent;
+            background-image: var(--sb-center-plate-image);
+            background-size: 100% 100%;
+            background-position: center;
+            background-repeat: no-repeat;
+            clip-path: none;
         }
 
         /* Do not paint theme plate elements over the custom image. */
@@ -305,24 +599,160 @@
         .side.custom-plate .score::after {
             display: none;
         }
+
+        .scoreboard.has-element-shadow .side .logo img,
+        .scoreboard.has-element-shadow .side .flag img,
+        .scoreboard.has-element-shadow .side .reset-icon {
+            filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.85));
+        }
+
+        .scoreboard.has-text-shadow .side .name,
+        .scoreboard.has-text-shadow .side .team-tag,
+        .scoreboard.has-text-shadow .side .score,
+        .scoreboard.has-text-shadow .center .title,
+        .scoreboard.has-text-shadow .center .format {
+            text-shadow:
+                0 2px 4px #000000,
+                0 4px 10px #000000;
+        }
+
+        .scoreboard.has-text-stroke .side .name,
+        .scoreboard.has-text-stroke .side .team-tag,
+        .scoreboard.has-text-stroke .side .score,
+        .scoreboard.has-text-stroke .side .score-value,
+        .scoreboard.has-text-stroke .center .title,
+        .scoreboard.has-text-stroke .center .format {
+            -webkit-text-stroke:
+                var(--sb-text-stroke-width, 1px)
+                var(--sb-text-stroke-color, #000000);
+            paint-order: stroke fill;
+        }
     </style>
     <style id="theme-style"> {{ .ThemeCSS }}</style>
+    <style id="layout-lock">
+        /* Keep plate geometry independent of text metrics and theme content. */
+        .scoreboard .side {
+            width: var(--sb-side-width, 460px);
+            min-width: var(--sb-side-width, 460px);
+            max-width: var(--sb-side-width, 460px);
+            flex: 0 0 var(--sb-side-width, 460px);
+            height: var(--sb-side-height, var(--sb-plate-height, 64px));
+            min-height: var(--sb-side-height, var(--sb-plate-height, 64px));
+            max-height: var(--sb-side-height, var(--sb-plate-height, 64px));
+        }
+
+        .scoreboard .side:not(.reset-overflow) {
+            overflow: hidden;
+        }
+
+        .scoreboard .side.reset-overflow {
+            overflow: visible;
+        }
+
+        .scoreboard .text-group {
+            min-height: 0;
+            max-height: 100%;
+            overflow: hidden;
+        }
+
+        .scoreboard .format {
+            height: auto;
+            min-height: 26px;
+        }
+
+        .scoreboard .side.custom-plate .logo {
+            width: calc(var(--sb-logo-size, 42px) * var(--sb-custom-logo-scale, 1));
+            height: calc(var(--sb-logo-size, 42px) * var(--sb-custom-logo-scale, 1));
+            flex: 0 0 calc(var(--sb-logo-size, 42px) * var(--sb-custom-logo-scale, 1));
+        }
+
+        .scoreboard .side.custom-plate .side-content {
+            padding-left: calc(24px * var(--sb-custom-logo-scale, 1));
+            padding-right: 0;
+        }
+
+        .scoreboard .side.custom-plate.side-right .side-content {
+            padding-left: 0;
+            padding-right: calc(24px * var(--sb-custom-logo-scale, 1));
+        }
+
+        .scoreboard > .plates-backdrop {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            background-image: var(--sb-plate-backdrop-image, none);
+            background-size: 100% 100%;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        .scoreboard > .side {
+            z-index: 1;
+        }
+
+        .scoreboard > .center {
+            z-index: 5;
+        }
+
+        .scoreboard.seamless-plates {
+            width: max-content;
+            gap: 0;
+        }
+
+        .scoreboard.seamless-plates > .center {
+            position: relative;
+            left: auto;
+            top: auto;
+            transform: none;
+            align-self: flex-start;
+            flex: 0 0 var(--sb-center-gap, 480px);
+            width: var(--sb-center-gap, 480px);
+            max-width: none;
+            height: var(--sb-plate-height, 64px);
+            min-height: var(--sb-plate-height, 64px);
+            max-height: var(--sb-plate-height, 64px);
+            justify-content: flex-start;
+            padding: 0;
+            overflow: visible;
+        }
+
+        .scoreboard.seamless-plates > .center .title,
+        .scoreboard.seamless-plates > .center .format {
+            flex-shrink: 0;
+        }
+
+        .scoreboard.seamless-plates > .center .title {
+            width: var(--sb-center-gap, 480px);
+            max-width: 100%;
+        }
+
+        .scoreboard.seamless-plates > .center.seamless-title-hidden .title {
+            display: none;
+        }
+    </style>
 </head>
 <body style="background: transparent !important;">
 <div class="scoreboard-wrapper" style="background: transparent !important;">
     <div class="scoreboard-scale" id="scoreboard-scale" style="background: transparent !important;">
         <div class="scoreboard" style="background: transparent !important;">
+            <div class="plates-backdrop" id="plates-backdrop"></div>
             <div class="side side-left" id="p1-side">
                 <div class="side-content">
                     <div class="flag hidden" id="p1-flag"><img id="p1-flag-img" alt=""></div>
                     <div class="logo hidden" id="p1-logo"><img id="p1-logo-img" alt=""></div>
-                    <div class="team-tag" id="p1-team-tag">{{ .Scoreboard.P1.TeamTag }}</div>
-                    <div class="name" id="p1-name">{{ .Scoreboard.P1.Name }}</div>
+                    <div class="text-group">
+                        <div class="team-tag" id="p1-team-tag">{{ .Scoreboard.P1.TeamTag }}</div>
+                        <div class="name" id="p1-name">{{ .Scoreboard.P1.Name }}</div>
+                    </div>
                     <div class="reset-icon hidden" id="p1-reset">
                         <span class="reset-icon-mask" id="p1-reset-mask"></span>
                         <img id="p1-reset-img" alt="">
                     </div>
-                    <div class="score" id="p1-score"><span class="score-value" id="p1-score-value">{{ .Scoreboard.P1.Points }}</span></div>
+                    <div class="score" id="p1-score"><span class="score-value-offset" id="p1-score-offset"><span class="score-value" id="p1-score-value">{{ .Scoreboard.P1.Points }}</span></span></div>
                 </div>
             </div>
 
@@ -333,13 +763,15 @@
 
             <div class="side side-right" id="p2-side">
                 <div class="side-content">
-                    <div class="score" id="p2-score"><span class="score-value" id="p2-score-value">{{ .Scoreboard.P2.Points }}</span></div>
+                    <div class="score" id="p2-score"><span class="score-value-offset" id="p2-score-offset"><span class="score-value" id="p2-score-value">{{ .Scoreboard.P2.Points }}</span></span></div>
                     <div class="reset-icon hidden" id="p2-reset">
                         <span class="reset-icon-mask" id="p2-reset-mask"></span>
                         <img id="p2-reset-img" alt="">
                     </div>
-                    <div class="name" id="p2-name">{{ .Scoreboard.P2.Name }}</div>
-                    <div class="team-tag" id="p2-team-tag">{{ .Scoreboard.P2.TeamTag }}</div>
+                    <div class="text-group">
+                        <div class="name" id="p2-name">{{ .Scoreboard.P2.Name }}</div>
+                        <div class="team-tag" id="p2-team-tag">{{ .Scoreboard.P2.TeamTag }}</div>
+                    </div>
                     <div class="flag hidden" id="p2-flag"><img id="p2-flag-img" alt=""></div>
                     <div class="logo hidden" id="p2-logo"><img id="p2-logo-img" alt=""></div>
                 </div>
@@ -352,6 +784,26 @@
     const initialState = {{ .StateJSON }};
     const FLAG_BASE = '/widgets/scoreboard/flags/';
     const DEFAULT_RESET_ICON = 'lucide:Crown';
+
+    function parseCanvas(value) {
+        const raw = String(value || '').trim();
+        const parts = raw.split('x');
+        if (parts.length !== 2) return null;
+        const width = Number(parts[0]);
+        const height = Number(parts[1]);
+        if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+            return null;
+        }
+        return { width, height };
+    }
+
+    const urlCanvasSize = parseCanvas(new URLSearchParams(location.search).get('canvas'));
+    let canvasSize = urlCanvasSize;
+
+    function applyCanvas(state) {
+        const fromState = state ? parseCanvas(state.previewResolution) : null;
+        canvasSize = fromState || urlCanvasSize;
+    }
     const DEFAULT_RESET_ICON_DATA = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImJsYWNrIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgY2xhc3M9Imx1Y2lkZSBsdWNpZGUtY3Jvd24iIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJNMTEuNTYyIDMuMjY2YS41LjUgMCAwIDEgLjg3NiAwTDE1LjM5IDguODdhMSAxIDAgMCAwIDEuNTE2LjI5NEwyMS4xODMgNS41YS41LjUgMCAwIDEgLjc5OC41MTlsLTIuODM0IDEwLjI0NmExIDEgMCAwIDEtLjk1Ni43MzRINS44MWExIDEgMCAwIDEtLjk1Ny0uNzM0TDIuMDIgNi4wMmEuNS41IDAgMCAxIC43OTgtLjUxOWw0LjI3NiAzLjY2NGExIDEgMCAwIDAgMS41MTYtLjI5NHoiPjwvcGF0aD48cGF0aCBkPSJNNSAyMWgxNCI+PC9wYXRoPjwvc3ZnPg==';
 
     const FLAG_CODES = {
@@ -609,8 +1061,19 @@
         zw: "ZWE",
     };
 
+    const FLAG_CODES_BY_3 = Object.fromEntries(
+        Object.entries(FLAG_CODES).map(([code2, code3]) => [code3, code2]),
+    );
+
+    function normalizeFlagCode(code) {
+        const key = String(code || '').trim().replace(/\.png$/i, '');
+        const lower = key.toLowerCase();
+        if (FLAG_CODES[lower]) return lower;
+        return FLAG_CODES_BY_3[key.toUpperCase()] || lower;
+    }
+
     function flagCountryCode(code) {
-        const key = String(code || '').trim().toLowerCase().replace(/\.png$/, '');
+        const key = normalizeFlagCode(code);
         return FLAG_CODES[key] || key.toUpperCase();
     }
 
@@ -625,22 +1088,111 @@
         if (el) el.textContent = value == null ? '' : String(value);
     }
 
+    let assetsVersion = 0;
+
+    function withAssetVersion(url) {
+        if (!url || !assetsVersion) return url;
+        if (/^(https?:|data:|blob:)/i.test(url)) return url;
+        return url + (url.includes('?') ? '&' : '?') + 'v=' +
+            encodeURIComponent(String(assetsVersion));
+    }
+
     function resolveLogoUrl(value) {
         if (!value) return '';
         if (/^(https?:|data:|blob:)/i.test(value)) return value;
-        return '/widgets/scoreboard/logos/' + encodeURIComponent(value);
+        return withAssetVersion('/widgets/scoreboard/logos/' + encodeURIComponent(value));
     }
 
     function resolvePlankUrl(value) {
         if (!value) return '';
         if (/^(https?:|data:|blob:)/i.test(value)) return value;
-        return '/widgets/scoreboard/planks/' + encodeURIComponent(value);
+        return withAssetVersion('/widgets/scoreboard/planks/' + encodeURIComponent(value));
     }
 
     function resolveIconUrl(value) {
         if (!value) return '';
         if (/^(https?:|data:|blob:)/i.test(value)) return value;
-        return '/widgets/scoreboard/icons/' + encodeURIComponent(value);
+        return withAssetVersion('/widgets/scoreboard/icons/' + encodeURIComponent(value));
+    }
+
+    const SCORE_ANIMATION_CLASSES = [
+        'score-slide-up',
+        'score-slide-down',
+        'score-pop',
+        'score-fade',
+        'score-flip',
+    ];
+    const scoreAnimationTimers = new Map();
+
+    let currentScoreAnimation = 'slide';
+    let currentScoreAnimationDuration = 220;
+    let currentHidden = false;
+
+    function safeAnimationDuration(value, fallback) {
+        const parsed = Number(value);
+        return Number.isFinite(parsed) && parsed > 0
+            ? Math.max(10, Math.round(parsed))
+            : fallback;
+    }
+
+    function clearScoreAnimation(stage) {
+        const timer = scoreAnimationTimers.get(stage);
+        if (timer) {
+            clearTimeout(timer);
+            scoreAnimationTimers.delete(stage);
+        }
+        stage.classList.remove(...SCORE_ANIMATION_CLASSES);
+    }
+
+    function scoreAnimationClass(animationId, direction) {
+        if (animationId === 'pop') return 'score-pop';
+        if (animationId === 'fade') return 'score-fade';
+        if (animationId === 'flip') return 'score-flip';
+        if (animationId === 'none') return '';
+        return direction === 'down' ? 'score-slide-down' : 'score-slide-up';
+    }
+
+    function runScoreAnimation(stage, oldValue, newValue, animationId, duration) {
+        clearScoreAnimation(stage);
+
+        const oldNumber = Number(oldValue);
+        const newNumber = Number(newValue);
+        const direction =
+            Number.isFinite(oldNumber) &&
+            Number.isFinite(newNumber) &&
+            newNumber < oldNumber
+                ? 'down'
+                : 'up';
+        const className = scoreAnimationClass(animationId, direction);
+        if (!className) {
+            stage.textContent = newValue;
+            return;
+        }
+
+        const animationDuration = safeAnimationDuration(duration, 220);
+        stage.style.setProperty(
+            '--sb-score-animation-duration',
+            animationDuration + 'ms',
+        );
+
+        const oldSpan = document.createElement('span');
+        oldSpan.className = 'score-anim-old';
+        oldSpan.textContent = oldValue;
+
+        const newSpan = document.createElement('span');
+        newSpan.className = 'score-anim-new';
+        newSpan.textContent = newValue;
+
+        stage.textContent = '';
+        stage.append(oldSpan, newSpan);
+        stage.classList.add(className);
+
+        const timer = setTimeout(() => {
+            stage.textContent = newValue;
+            stage.classList.remove(...SCORE_ANIMATION_CLASSES);
+            scoreAnimationTimers.delete(stage);
+        }, animationDuration);
+        scoreAnimationTimers.set(stage, timer);
     }
 
     function applySide(prefix, side, hideLogos, hideFlags, plateMode) {
@@ -653,19 +1205,47 @@
 
         setText(prefix + '-name', displayName);
         const scoreValueEl = byId(prefix + '-score-value');
+        const scoreOffsetEl = byId(prefix + '-score-offset');
         const scoreValue = side.points == null ? 0 : side.points;
-        if (scoreValueEl) {
-            scoreValueEl.textContent = String(scoreValue);
-        } else {
-            setText(prefix + '-score', scoreValue);
-        }
+        const nextScoreText = String(scoreValue);
 
-        if (scoreValueEl) {
+        if (scoreOffsetEl) {
             const offsetX = Number(side.scoreOffsetX) || 0;
             const offsetY = Number(side.scoreOffsetY) || 0;
             // Y is positive upwards in the control, while CSS translateY
             // grows downwards, so invert it.
-            scoreValueEl.style.transform = `translate(${offsetX}px, ${-offsetY}px)`;
+            scoreOffsetEl.style.transform = `translate(calc(var(--sb-score-base-x, 0px) + ${offsetX}px), ${-offsetY}px)`;
+        }
+
+        if (scoreValueEl) {
+            const initialized = scoreValueEl.dataset.scoreInitialized === '1';
+            const previousScoreText =
+                scoreValueEl.dataset.scoreValue ?? scoreValueEl.textContent ?? '';
+
+            if (!initialized) {
+                clearScoreAnimation(scoreValueEl);
+                scoreValueEl.textContent = nextScoreText;
+                scoreValueEl.dataset.scoreInitialized = '1';
+            } else if (previousScoreText !== nextScoreText) {
+                const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                const animationId = String(currentScoreAnimation || 'slide').toLowerCase();
+                if (currentHidden || animationId === 'none' || reducedMotion) {
+                    clearScoreAnimation(scoreValueEl);
+                    scoreValueEl.textContent = nextScoreText;
+                } else {
+                    scoreValueEl.textContent = previousScoreText;
+                    runScoreAnimation(
+                        scoreValueEl,
+                        previousScoreText,
+                        nextScoreText,
+                        animationId,
+                        currentScoreAnimationDuration,
+                    );
+                }
+            }
+            scoreValueEl.dataset.scoreValue = nextScoreText;
+        } else {
+            setText(prefix + '-score', scoreValue);
         }
 
         const scoreEl = byId(prefix + '-score');
@@ -678,13 +1258,15 @@
             }
         }
 
+        const flagCode = normalizeFlagCode(side.flag);
         const showLogo = !hideLogos && side.showLogo !== false && !!side.logoPath;
+        const flagEnabled = !hideFlags && side.showFlag !== false && !!flagCode;
         // Logo has priority over flag when both are enabled.
-        const showFlag = !hideFlags && side.showFlag !== false && !!side.flag && !showLogo;
+        const showFlag = flagEnabled && !showLogo;
 
         const teamEl = byId(prefix + '-team-tag');
         if (teamEl) {
-            const tagText = showFlag ? flagCountryCode(side.flag) : teamTag;
+            const tagText = teamTag || (flagEnabled ? flagCountryCode(flagCode) : "");
             teamEl.textContent = tagText;
             // Show the separate team tag only when both name and tag are set.
             teamEl.classList.toggle('hidden', !tagText || !rawName);
@@ -702,17 +1284,10 @@
         const resetScale = Number.isFinite(resetScaleValue) && resetScaleValue > 0
             ? resetScaleValue
             : 1;
-        const logoSizeValue = parseFloat(
-            getComputedStyle(document.documentElement).getPropertyValue('--sb-logo-size'),
-        );
-        const baseResetSize = Number.isFinite(logoSizeValue) && logoSizeValue > 0
-            ? logoSizeValue
-            : 42;
-
         if (resetEl) {
             resetEl.style.setProperty(
                 '--sb-reset-size',
-                (baseResetSize * resetScale).toFixed(2) + 'px',
+                `calc(var(--sb-logo-size, 42px) * ${resetScale})`,
             );
             resetEl.classList.toggle('hidden', !showReset);
         }
@@ -767,14 +1342,14 @@
         if (flagEl) flagEl.classList.toggle('hidden', !showFlag);
         if (flagImg) {
             if (showFlag) {
-                flagImg.src = FLAG_BASE + encodeURIComponent(side.flag) + '.png';
+                flagImg.src = withAssetVersion(FLAG_BASE + encodeURIComponent(flagCode) + '.png');
             } else {
                 flagImg.removeAttribute('src');
             }
         }
 
         const sideEl = byId(prefix + '-side');
-        const customPlate = plateMode === 'custom' && !!side.plateImage;
+        const customPlate = plateMode === 'custom';
         const customReset = showReset && !resetIsLucide;
         const resetOverflow = showReset && (!resetIsLucide || resetScale > 1);
         if (resetEl) resetEl.classList.toggle('custom', customReset);
@@ -782,7 +1357,17 @@
             sideEl.classList.toggle('custom-plate', customPlate);
             sideEl.classList.toggle('reset-overflow', resetOverflow);
 
-            if (customPlate) {
+            if (customPlate && side.plateImage && showLogo) {
+                const width = sideEl.offsetWidth || 460;
+                sideEl.style.setProperty(
+                    '--sb-custom-logo-scale',
+                    String(Math.max(1, width / 460)),
+                );
+            } else {
+                sideEl.style.removeProperty('--sb-custom-logo-scale');
+            }
+
+            if (customPlate && side.plateImage) {
                 const url = resolvePlankUrl(side.plateImage);
                 sideEl.style.backgroundImage = `url(${url})`;
 
@@ -790,7 +1375,15 @@
                     if (!img || !img.naturalWidth || !img.naturalHeight) return;
                     const width = sideEl.offsetWidth || 460;
                     const aspect = img.naturalWidth / img.naturalHeight;
-                    sideEl.style.height = Math.max(1, Math.round(width / aspect)) + 'px';
+                    const nextHeight = Math.max(1, Math.round(width / aspect)) + 'px';
+                    if (sideEl.style.getPropertyValue('--sb-side-height') === nextHeight) {
+                        return;
+                    }
+                    sideEl.style.setProperty('--sb-side-height', nextHeight);
+                    requestAnimationFrame(() => {
+                        applyScale(lastScale);
+                        updatePlateBackdropBounds();
+                    });
                 };
 
                 const img = new Image();
@@ -799,7 +1392,8 @@
                 if (img.complete) fitHeight(img);
             } else {
                 sideEl.style.backgroundImage = '';
-                sideEl.style.height = '';
+                sideEl.style.removeProperty('--sb-side-height');
+                sideEl.style.removeProperty('height');
             }
         }
     }
@@ -812,11 +1406,177 @@
             ? `${JSON.stringify(family)}, var(--sb-font-family)`
             : '';
 
-        ['p1-name', 'p2-name', 'p1-team-tag', 'p2-team-tag', 'p1-score', 'p2-score']
+        ['p1-name', 'p2-name', 'p1-team-tag', 'p2-team-tag', 'p1-score', 'p2-score', 'title-match', 'format']
             .forEach((id) => {
                 const el = byId(id);
                 if (el) el.style.fontFamily = value;
             });
+    }
+
+    function applyCenterPlate(id, image) {
+        const el = byId(id);
+        if (!el) return;
+
+        const name = String(image || '').trim();
+        if (!name) {
+            el.classList.remove('has-center-plate');
+            el.style.removeProperty('--sb-center-plate-image');
+            return;
+        }
+
+        el.style.setProperty(
+            '--sb-center-plate-image',
+            `url("${resolvePlankUrl(name)}")`,
+        );
+        el.classList.add('has-center-plate');
+    }
+
+    function applyPlateBackdrop(image) {
+        const el = byId('plates-backdrop');
+        if (!el) return;
+
+        const name = String(image || '').trim();
+        if (!name) {
+            el.style.removeProperty('--sb-plate-backdrop-image');
+            return;
+        }
+
+        el.style.setProperty(
+            '--sb-plate-backdrop-image',
+            `url("${resolvePlankUrl(name)}")`,
+        );
+    }
+
+    function updatePlateBackdropBounds() {
+        const board = document.querySelector('.scoreboard');
+        const backdrop = byId('plates-backdrop');
+        if (!board || !backdrop) return;
+
+        const center = board.querySelector('.center');
+        let height = board.offsetHeight;
+        if (center) {
+            height = Math.max(
+                height,
+                center.offsetTop + Math.max(center.offsetHeight, center.scrollHeight),
+            );
+        }
+
+        backdrop.style.width = Math.max(1, Math.round(board.offsetWidth)) + 'px';
+        backdrop.style.height = Math.max(1, Math.round(height)) + 'px';
+    }
+
+    const ANIMATION_CLASSES = {
+        default: { show: 'anim-show-default', hide: 'anim-hide-default' },
+        fade: { show: 'anim-show-fade', hide: 'anim-hide-fade' },
+        'slide-bottom': { show: 'anim-show-slide-bottom', hide: 'anim-hide-slide-bottom' },
+        'slide-left': { show: 'anim-show-slide-left', hide: 'anim-hide-slide-left' },
+        'slide-right': { show: 'anim-show-slide-right', hide: 'anim-hide-slide-right' },
+        zoom: { show: 'anim-show-zoom', hide: 'anim-hide-zoom' },
+        flip: { show: 'anim-show-flip', hide: 'anim-hide-flip' },
+        blur: { show: 'anim-show-blur', hide: 'anim-hide-blur' },
+        wipe: { show: 'anim-show-wipe', hide: 'anim-hide-wipe' },
+        pop: { show: 'anim-show-pop', hide: 'anim-hide-pop' },
+    };
+    const ALL_ANIMATION_CLASSES = Object.values(ANIMATION_CLASSES)
+        .flatMap((entry) => [entry.show, entry.hide]);
+
+    let visibilityTarget = null;
+    let visibilityAnimationTimer = null;
+
+    function animationClass(id, direction) {
+        const entry = ANIMATION_CLASSES[id] || ANIMATION_CLASSES.default;
+        return entry[direction];
+    }
+
+    function clearVisibilityAnimation(board) {
+        if (visibilityAnimationTimer) {
+            clearTimeout(visibilityAnimationTimer);
+            visibilityAnimationTimer = null;
+        }
+        board.classList.remove(...ALL_ANIMATION_CLASSES);
+    }
+
+    function applyVisibility(hidden, showAnimation, hideAnimation, showDuration, hideDuration) {
+        const board = document.querySelector('.scoreboard');
+        if (!board) return;
+
+        const shouldHide = hidden === true;
+
+        if (visibilityTarget === null) {
+            clearVisibilityAnimation(board);
+            board.classList.toggle('is-hidden', shouldHide);
+            visibilityTarget = shouldHide;
+            return;
+        }
+
+        if (visibilityTarget === shouldHide) return;
+        visibilityTarget = shouldHide;
+
+        clearVisibilityAnimation(board);
+        board.classList.remove('is-hidden');
+
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reducedMotion) {
+            board.classList.toggle('is-hidden', shouldHide);
+            return;
+        }
+
+        if (shouldHide) {
+            const duration = safeAnimationDuration(hideDuration, 500);
+            board.style.setProperty(
+                '--sb-visibility-animation-duration',
+                duration + 'ms',
+            );
+            board.classList.add(animationClass(hideAnimation, 'hide'));
+            visibilityAnimationTimer = setTimeout(() => {
+                board.classList.add('is-hidden');
+                board.classList.remove(...ALL_ANIMATION_CLASSES);
+                visibilityAnimationTimer = null;
+            }, duration);
+            return;
+        }
+
+        const duration = safeAnimationDuration(showDuration, 500);
+        board.style.setProperty(
+            '--sb-visibility-animation-duration',
+            duration + 'ms',
+        );
+        void board.offsetWidth;
+        board.classList.add(animationClass(showAnimation, 'show'));
+        visibilityAnimationTimer = setTimeout(() => {
+            board.classList.remove(...ALL_ANIMATION_CLASSES);
+            visibilityAnimationTimer = null;
+        }, duration);
+    }
+
+    function applyFontVariant(weight, italic, uppercase) {
+        const parsed = Number(weight);
+        const safeWeight = Number.isFinite(parsed) &&
+            parsed >= 100 && parsed <= 900
+            ? Math.round(parsed)
+            : 700;
+        const textTransform = uppercase === false ? 'none' : 'uppercase';
+        const fontStyle = italic ? 'italic' : 'normal';
+
+        ['p1-name', 'p2-name', 'p1-team-tag', 'p2-team-tag', 'p1-score', 'p2-score', 'title-match', 'format']
+            .forEach((id) => {
+                const el = byId(id);
+                if (!el) return;
+                el.style.fontWeight = String(safeWeight);
+                el.style.fontStyle = fontStyle;
+                el.style.textTransform = textTransform;
+            });
+    }
+
+    function applyFormatOffset(offset) {
+        const parsed = Number(offset);
+        const safe = Number.isFinite(parsed)
+            ? Math.max(0, Math.round(parsed))
+            : 0;
+        document.documentElement.style.setProperty(
+            '--sb-format-offset',
+            safe + 'px',
+        );
     }
 
     function applyMainFontSize(size) {
@@ -833,6 +1593,20 @@
         ['p1-team-tag', 'p2-team-tag'].forEach((id) => {
             const el = byId(id);
             if (el) el.style.fontSize = value;
+        });
+
+        const scale = safe > 0 ? safe / 24 : 1;
+        [
+            ['title-match', 18],
+            ['format', 14],
+        ].forEach(([id, fallback]) => {
+            const el = byId(id);
+            if (!el) return;
+            el.style.fontSize = '';
+            const base = parseFloat(getComputedStyle(el).fontSize) || fallback;
+            el.style.fontSize = safe > 0
+                ? (Math.round(base * scale * 100) / 100) + 'px'
+                : '';
         });
     }
 
@@ -857,12 +1631,53 @@
         }
     }
 
+    function fitTeamTagFont(id) {
+        const el = byId(id);
+        if (!el || el.classList.contains('hidden')) return;
+
+        el.style.fontSize = '';
+
+        const computed = parseFloat(getComputedStyle(el).fontSize) || 18;
+        const base = lastMainFontSize > 0 ? lastMainFontSize : computed;
+
+        el.style.fontSize = base + 'px';
+
+        const min = Math.max(10, base * 0.65);
+        let size = base;
+
+        while (size > min && el.scrollWidth > el.clientWidth + 1) {
+            size -= 1;
+            el.style.fontSize = size + 'px';
+        }
+    }
+
     function fitAllNameFonts() {
         fitNameFont('p1-name');
         fitNameFont('p2-name');
+        fitTeamTagFont('p1-team-tag');
+        fitTeamTagFont('p2-team-tag');
     }
 
     let lastScale = 1;
+    let lastScaleLimitKey = '';
+    let lastScaleGeometryKey = '';
+
+    function reportScaleLimit(maxScale, boardWidth, boardHeight) {
+        if (!isPreview || !window.parent || window.parent === window) return;
+
+        const key = `${maxScale}|${boardWidth}|${boardHeight}`;
+        if (key === lastScaleLimitKey) return;
+        lastScaleLimitKey = key;
+
+        window.parent.postMessage({
+            type: 'scoreboard:scale-limit',
+            maxScale,
+            boardWidth,
+            boardHeight,
+            canvasWidth: canvasSize ? canvasSize.width : window.innerWidth,
+            canvasHeight: canvasSize ? canvasSize.height : window.innerHeight,
+        }, '*');
+    }
 
     function applyScale(scale) {
         const parsed = Number(scale);
@@ -878,25 +1693,51 @@
         // as an upper bound.
         const boardWidth = board ? board.offsetWidth : 0;
         const boardHeight = board ? board.offsetHeight : 0;
-        const availableWidth = Math.max(0, window.innerWidth - 32);
-        const availableHeight = Math.max(0, window.innerHeight - 32);
+        const availableWidth = Math.max(0, (canvasSize ? canvasSize.width : window.innerWidth) - 32);
+        const availableHeight = Math.max(0, (canvasSize ? canvasSize.height : window.innerHeight) - 32);
         const fitWidth = boardWidth > 0 ? availableWidth / boardWidth : safe;
         const fitHeight = boardHeight > 0 ? availableHeight / boardHeight : safe;
+        const fitScale = Math.max(
+            0.01,
+            Math.min(fitWidth, fitHeight),
+        );
         const effective = Math.max(
-            0.1,
+            0.01,
             Math.min(safe, fitWidth, fitHeight),
         );
 
         el.style.transform = `scale(${effective})`;
+        reportScaleLimit(fitScale, boardWidth, boardHeight);
     }
 
     function applyGap(gap) {
         const parsed = Number(gap);
-        const safe = Number.isFinite(parsed) && parsed > 0 ? parsed : 480;
+        const safe = Number.isFinite(parsed) && parsed >= 0 ? parsed : 480;
 
         document.documentElement.style.setProperty(
             '--sb-side-gap',
             safe + 'px',
+        );
+        document.documentElement.style.setProperty(
+            '--sb-center-gap',
+            safe + 'px',
+        );
+    }
+
+    function applyVerticalOffsets(titleY, sideY) {
+        const clampOffset = (value) => {
+            const parsed = Number(value);
+            if (!Number.isFinite(parsed)) return 0;
+            return Math.max(-200, Math.min(200, Math.round(parsed)));
+        };
+
+        document.documentElement.style.setProperty(
+            '--sb-title-offset-y',
+            clampOffset(titleY) + 'px',
+        );
+        document.documentElement.style.setProperty(
+            '--sb-side-offset-y',
+            clampOffset(sideY) + 'px',
         );
     }
 
@@ -926,7 +1767,12 @@
             if (styleEl) styleEl.textContent = css;
             currentTheme = theme;
 
-            requestAnimationFrame(fitAllNameFonts);
+            requestAnimationFrame(() => {
+                applyMainFontSize(lastMainFontSize);
+                fitAllNameFonts();
+                applyScale(lastScale);
+                updatePlateBackdropBounds();
+            });
         } catch (e) {
             console.warn('[scoreboard] theme load failed:', e);
         }
@@ -934,6 +1780,11 @@
 
     function applyState(state) {
         if (!state) return;
+
+        const nextAssetsVersion = Number(state.assetsVersion);
+        if (Number.isFinite(nextAssetsVersion) && nextAssetsVersion > 0) {
+            assetsVersion = nextAssetsVersion;
+        }
 
         const titleText = state.titleMatch || '';
         setText('title-match', titleText);
@@ -957,19 +1808,108 @@
         }
 
         applyPlayerFont(state.fontFamily);
+        applyFontVariant(state.fontWeight, state.fontItalic, state.fontUppercase);
         applyMainFontSize(state.mainFontSize);
+        applyFormatOffset(state.formatOffset);
+        applyCenterPlate('title-match', state.titlePlateImage);
+        applyCenterPlate('format', state.formatPlateImage);
+        applyPlateBackdrop(
+            state.plateBackdropEnabled !== false ? state.plateBackdropImage : '',
+        );
+        applyCanvas(state);
 
         // Apply layout variables before measuring custom plate dimensions.
         applyGap(state.sideGap);
         applySideWidth(state.sideWidth);
+        applyVerticalOffsets(state.titleOffsetY, state.sideOffsetY);
 
+        const strokeColor = /^#[0-9a-fA-F]{6}$/.test(
+            String(state.textStrokeColor || ''),
+        )
+            ? String(state.textStrokeColor)
+            : '#000000';
+        const strokeWidth = Math.max(
+            1,
+            Math.min(8, Number(state.textStrokeWidth) || 1),
+        );
+        document.documentElement.style.setProperty(
+            '--sb-text-stroke-color',
+            strokeColor,
+        );
+        document.documentElement.style.setProperty(
+            '--sb-text-stroke-width',
+            strokeWidth + 'px',
+        );
+        currentScoreAnimation = String(state.scoreAnimation || 'slide').toLowerCase();
+        currentScoreAnimationDuration = safeAnimationDuration(
+            state.scoreAnimationDuration,
+            220,
+        );
+        currentHidden = state.hidden === true;
         applySide('p1', state.P1, !!state.hideLogos, !!state.hideFlags, state.plateMode);
         applySide('p2', state.P2, !!state.hideLogos, !!state.hideFlags, state.plateMode);
 
+        const boardEl = document.querySelector('.scoreboard');
+        if (boardEl) {
+            boardEl.classList.toggle('custom-plates', state.plateMode === 'custom');
+            boardEl.classList.toggle(
+                'has-element-shadow',
+                state.elementShadow !== false,
+            );
+            boardEl.classList.toggle(
+                'has-text-shadow',
+                state.textShadow !== false,
+            );
+            boardEl.classList.toggle(
+                'has-text-stroke',
+                state.textStroke === true,
+            );
+            boardEl.classList.toggle(
+                'seamless-plates',
+                state.seamlessPlates === true,
+            );
+        }
+
         fitAllNameFonts();
 
-        // Apply scale after the layout width has been recalculated.
-        applyScale(state.scale);
+        // Typography changes must not re-fit (and therefore resize) the whole
+        // widget. Only geometry-affecting fields trigger a new scale fit.
+        const geometryKey = [
+            state.scale,
+            state.sideWidth,
+            state.sideGap,
+            state.theme,
+            state.plateMode,
+            state.seamlessPlates === true,
+            ...(state.seamlessPlates === true
+                ? [
+                    state.titleMatch,
+                    state.format,
+                    state.mainFontSize,
+                    state.fontFamily,
+                    state.fontWeight,
+                    state.fontItalic,
+                    state.fontUppercase,
+                ]
+                : []),
+            state.P1?.plateImage,
+            state.P2?.plateImage,
+            state.previewResolution,
+            canvasSize ? `${canvasSize.width}x${canvasSize.height}` : '',
+        ].join('|');
+
+        if (geometryKey !== lastScaleGeometryKey) {
+            lastScaleGeometryKey = geometryKey;
+            applyScale(state.scale);
+        }
+        updatePlateBackdropBounds();
+        applyVisibility(
+            state.hidden,
+            state.showAnimation,
+            state.hideAnimation,
+            state.showAnimationDuration,
+            state.hideAnimationDuration,
+        );
         applyTheme(state.theme);
     }
 
@@ -985,7 +1925,16 @@
 
     window.addEventListener('message', (event) => {
         const data = event.data;
-        if (!data || data.type !== 'scoreboard:state-changed') return;
+        if (!data) return;
+
+        if (data.type === 'scoreboard:refresh-layout') {
+            fitAllNameFonts();
+            applyScale(lastScale);
+            updatePlateBackdropBounds();
+            return;
+        }
+
+        if (data.type !== 'scoreboard:state-changed') return;
         applyState(data.state);
     });
 
@@ -1042,6 +1991,7 @@
         nameFitTimer = setTimeout(() => {
             applyScale(lastScale);
             fitAllNameFonts();
+            updatePlateBackdropBounds();
         }, 50);
     });
 </script>

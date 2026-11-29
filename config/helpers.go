@@ -69,7 +69,17 @@ func NewEmptyAuthorizations() AuthorizationsCfg {
 	}
 }
 
+const DefaultFormatOffset = 0
+
+func (s *SettingsApplicationCfg) EnsureFormatOffset() {
+	if s.FormatOffset == nil {
+		value := DefaultFormatOffset
+		s.FormatOffset = &value
+	}
+}
+
 func NewDefaultSettings() SettingsApplicationCfg {
+	formatOffset := DefaultFormatOffset
 	return SettingsApplicationCfg{
 		Language:              "EN",
 		Theme:                 "Dark",
@@ -77,6 +87,65 @@ func NewDefaultSettings() SettingsApplicationCfg {
 		IgnoredVersion:        "",
 		SidePanelCollapsed:    false,
 		DebugMode:             false,
+		UiScale:               1,
+		FormatOffset:          &formatOffset,
+		HideLogsWindow:        false,
+		DisableHotkeys:        false,
+		MatchFormatMode:       "all",
+		Hotkeys: map[string]string{
+			"sidePanelToggle":           "Ctrl+B",
+			"pageStart":                 "F8",
+			"pagePause":                 "F7",
+			"pageStop":                  "F9",
+			"nextMode":                  "F10",
+			"nextGame":                  "Ctrl+G",
+			"scaleUp":                   "Ctrl+Up",
+			"scaleDown":                 "Ctrl+Down",
+			"toggleTheme":               "Ctrl+T",
+			"nextLanguage":              "Ctrl+Shift+L",
+			"toggleLogsWindow":          "Ctrl+L",
+			"cycleTournamentClient":     "Ctrl+Shift+1",
+			"cycleDeliveryClient":       "Ctrl+Shift+2",
+			"clearTournamentClient":     "Ctrl+Shift+3",
+			"clearDeliveryClient":       "Ctrl+Shift+4",
+			"openHelp":                  "F1",
+			"widgetNextTheme":           "Ctrl+Shift+T",
+			"widgetNextSlot":            "Ctrl+Shift+S",
+			"pageNotifications":         "Ctrl+1",
+			"pageDatabase":              "Ctrl+2",
+			"pageWidgetBracket":         "Ctrl+3",
+			"pageWidgetScoreboard":      "Ctrl+4",
+			"pageWidgetElectronicQueue": "Ctrl+5",
+			"pageIntegrations":          "Ctrl+6",
+			"pageProfiles":              "Ctrl+7",
+			"pageSettings":              "Ctrl+8",
+			"notificationsDebugMode":    "Ctrl+Alt+D",
+			"bracketClearBackground":    "Ctrl+Shift+B",
+			"bracketHideStages":         "Ctrl+Shift+H",
+			"bracketAutoRefresh":        "Ctrl+Shift+R",
+			"p1ScoreUp":                 "Alt+1",
+			"p1ScoreDown":               "Alt+2",
+			"p2ScoreUp":                 "Alt+3",
+			"p2ScoreDown":               "Alt+4",
+			"p1AddPlayerFromDb":         "Ctrl+Alt+1",
+			"p2AddPlayerFromDb":         "Ctrl+Alt+2",
+			"p1ShowReset":               "Alt+Q",
+			"p1ShowFlag":                "Alt+W",
+			"p1ShowLogo":                "Alt+E",
+			"p2ShowReset":               "Alt+A",
+			"p2ShowFlag":                "Alt+S",
+			"p2ShowLogo":                "Alt+D",
+			"switchSides":               "Alt+X",
+			"resetScores":               "Alt+Z",
+			"toggleFormatVisibility":    "Alt+F",
+			"gapUp":                     "Alt+]",
+			"gapDown":                   "Alt+[",
+			"widthUp":                   "Alt+=",
+			"widthDown":                 "Alt+-",
+			"queueToggleSound":          "Alt+M",
+			"queueSummarize":            "Alt+T",
+			"lobbyFillCells":            "Ctrl",
+		},
 		IntegrationsSelections: IntegrationsSelections{
 			Notifications: make(map[string][]string),
 			DbPlayers:     make(map[string][]string),
@@ -114,18 +183,48 @@ func NewDefaultWidgets() WidgetsCfg {
 		AutoRefresh:     false,
 	}
 
+	electronicQueue := WidgetElectronicQueue{
+		Theme:                "default",
+		Mode:                 "online",
+		OnlineScale:          150,
+		OfflineScale:         130,
+		LobbyScale:           180,
+		TrialPointValue:      1,
+		TrialFailPenalty:     1,
+		TrialWinStreakBonus:  1,
+		LobbyPointValue:      1,
+		LobbyWinStreakBonus:  1,
+		LobbyRoundPointValue: 1,
+		LobbyWinStreakLimit:  3,
+		LobbyRoundCells:      5,
+	}
+
+	fontUppercase := true
+	elementShadow := true
+	textShadow := true
+	plateBackdropEnabled := true
 	scoreboard := WidgetScoreboard{
-		Theme:        "default",
-		TitleMatch:   "CUSTOM NAME",
-		FontFamily:   "",
-		MainFontSize: 24,
-		HideLogos:    false,
-		HideFlags:    false,
-		Scale:        1.0,
-		SideGap:      480,
-		SideWidth:    460,
-		PlateMode:    "builtin",
-		Format:       "FT2",
+		Theme:                "default",
+		TitleMatch:           "CUSTOM NAME",
+		FontFamily:           "",
+		FontWeight:           700,
+		FontItalic:           false,
+		FontUppercase:        &fontUppercase,
+		ElementShadow:        &elementShadow,
+		TextShadow:           &textShadow,
+		PlateBackdropEnabled: &plateBackdropEnabled,
+		MainFontSize:         24,
+		HideLogos:            false,
+		HideFlags:            false,
+		Scale:                1.0,
+		SideGap:              480,
+		SideWidth:            460,
+		PlateMode:            "builtin",
+		Format:               "FT2",
+		PreviewMode:          "auto",
+		PreviewResolution:    "1920x1080",
+		FormatOffset:         0,
+		SyncWithQueue:        false,
 		P1: Side{
 			TeamTag:        "",
 			Name:           "Player 1",
@@ -158,7 +257,11 @@ func NewDefaultWidgets() WidgetsCfg {
 		},
 	}
 
-	cfg := WidgetsCfg{Bracket: bracket, Scoreboard: scoreboard}
+	cfg := WidgetsCfg{
+		Bracket:         bracket,
+		Scoreboard:      scoreboard,
+		ElectronicQueue: electronicQueue,
+	}
 	cfg.BracketSlots = make([]WidgetBracket, WidgetSlotCount)
 	cfg.ScoreboardSlots = make([]WidgetScoreboard, WidgetSlotCount)
 	cfg.BracketSlotNames = make([]string, WidgetSlotCount)

@@ -34,11 +34,12 @@ func SaveSettings(profileName string, cfg SettingsApplicationCfg) error {
 func LoadWidgets(profileName string) (WidgetsCfg, error) {
 	var cfg WidgetsCfg
 	path := filepath.Join(GetProfileConfigsDir(profileName), WidgetsFile)
-	if _, err := toml.DecodeFile(path, &cfg); err != nil {
+	meta, err := toml.DecodeFile(path, &cfg)
+	if err != nil {
 		return WidgetsCfg{}, err
 	}
 
-	applyWidgetsDefaults(&cfg)
+	applyWidgetsDefaults(&cfg, &meta)
 	return cfg, nil
 }
 
@@ -48,7 +49,7 @@ func SaveWidgets(profileName string, cfg WidgetsCfg) error {
 	return writeTOML(path, cfg)
 }
 
-func applyWidgetsDefaults(cfg *WidgetsCfg) {
+func applyWidgetsDefaults(cfg *WidgetsCfg, meta *toml.MetaData) {
 	cfg.EnsureScoreboardDefaults()
 	if cfg.Scoreboard.SideGap <= 0 {
 		cfg.Scoreboard.SideGap = 480
@@ -62,7 +63,91 @@ func applyWidgetsDefaults(cfg *WidgetsCfg) {
 	if cfg.Scoreboard.MainFontSize <= 0 {
 		cfg.Scoreboard.MainFontSize = 24
 	}
+	if cfg.Scoreboard.PreviewMode == "" {
+		cfg.Scoreboard.PreviewMode = "auto"
+	}
+	if cfg.Scoreboard.PreviewResolution == "" {
+		cfg.Scoreboard.PreviewResolution = "1920x1080"
+	}
+	if cfg.ElectronicQueue.Theme == "" {
+		cfg.ElectronicQueue.Theme = "default"
+	}
+	switch cfg.ElectronicQueue.Mode {
+	case "offline", "lobby", "matchmaking", "trial":
+	default:
+		cfg.ElectronicQueue.Mode = "online"
+	}
+	if cfg.ElectronicQueue.OnlineScale <= 0 {
+		cfg.ElectronicQueue.OnlineScale = 150
+	}
+	if cfg.ElectronicQueue.OfflineScale <= 0 {
+		cfg.ElectronicQueue.OfflineScale = 130
+	}
+	if cfg.ElectronicQueue.LobbyScale <= 0 {
+		cfg.ElectronicQueue.LobbyScale = 180
+	}
+	defined := func(key string) bool {
+		return meta == nil || meta.IsDefined("electronicQueue", key)
+	}
+	setPoints := func(key string, value *int, fallback int) {
+		if !defined(key) {
+			*value = fallback
+			return
+		}
+		if *value < 0 {
+			*value = 0
+		}
+	}
+	setPoints("trialPointValue", &cfg.ElectronicQueue.TrialPointValue, 1)
+	setPoints("trialFailPenalty", &cfg.ElectronicQueue.TrialFailPenalty, 1)
+	setPoints("trialWinStreakBonus", &cfg.ElectronicQueue.TrialWinStreakBonus, 1)
+	setPoints("lobbyPointValue", &cfg.ElectronicQueue.LobbyPointValue, 1)
+	setPoints("lobbyWinStreakBonus", &cfg.ElectronicQueue.LobbyWinStreakBonus, 1)
+	setPoints("lobbyRoundPointValue", &cfg.ElectronicQueue.LobbyRoundPointValue, 1)
+	if !defined("lobbyWinStreakLimit") || cfg.ElectronicQueue.LobbyWinStreakLimit <= 0 {
+		cfg.ElectronicQueue.LobbyWinStreakLimit = 3
+	}
+	if !defined("lobbyRoundCells") {
+		cfg.ElectronicQueue.LobbyRoundCells = 5
+	}
+	if cfg.ElectronicQueue.LobbyRoundCells < 1 {
+		cfg.ElectronicQueue.LobbyRoundCells = 1
+	}
+	if cfg.ElectronicQueue.LobbyRoundCells > 5 {
+		cfg.ElectronicQueue.LobbyRoundCells = 5
+	}
+
 	cfg.EnsureSlots()
+
+	normalizeScoreboardGap := func(board *WidgetScoreboard) {
+		if board.SideGap < 0 {
+			if board.SeamlessPlates {
+				board.SideGap = 60
+			} else {
+				board.SideGap = 480
+			}
+		}
+		if board.SeamlessPlates {
+			if board.SideGap < 60 {
+				board.SideGap = 60
+			} else if board.SideGap > 900 {
+				board.SideGap = 900
+			}
+			return
+		}
+		if board.SideGap == 0 {
+			board.SideGap = 480
+		} else if board.SideGap < 100 {
+			board.SideGap = 100
+		} else if board.SideGap > 900 {
+			board.SideGap = 900
+		}
+	}
+
+	normalizeScoreboardGap(&cfg.Scoreboard)
+	for i := range cfg.ScoreboardSlots {
+		normalizeScoreboardGap(&cfg.ScoreboardSlots[i])
+	}
 }
 
 // ============================================================

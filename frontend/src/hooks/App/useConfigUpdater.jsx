@@ -109,11 +109,16 @@ export function useConfigUpdater({
               }
             : prevScoreboard;
 
+          const newElectronicQueue = data.electronicQueue
+            ? { ...prev?.electronicQueue, ...data.electronicQueue }
+            : prev?.electronicQueue;
+
           const newCfg = {
             ...prev,
             ...data,
             bracket: newBracket,
             scoreboard: newScoreboard,
+            electronicQueue: newElectronicQueue,
           };
 
           if (Array.isArray(newCfg.bracketSlots) && newCfg.bracketSlots.length > 0) {

@@ -51,11 +51,23 @@ func (a *App) LoadSettingsApp() (config.SettingsApplicationCfg, error) {
 	if cfg.IntegrationsSelections.WidgetBracket == nil {
 		cfg.IntegrationsSelections.WidgetBracket = make(map[string][]string)
 	}
+	if cfg.UiScale <= 0 {
+		cfg.UiScale = 1
+	}
+	cfg.EnsureFormatOffset()
 
 	logger.Log(entityLogger.Success,
 		"The program's configuration settings have been successfully loaded")
 	a.Locale = &cfg
 	return cfg, nil
+}
+
+func resolveBracketWidgetLanguage(cfg config.SettingsApplicationCfg) string {
+	lang := strings.TrimSpace(cfg.BracketWidgetLanguage)
+	if lang == "" {
+		lang = strings.TrimSpace(cfg.Language)
+	}
+	return lang
 }
 
 func (a *App) SaveSettingsApp(cfg config.SettingsApplicationCfg) error {
@@ -65,6 +77,10 @@ func (a *App) SaveSettingsApp(cfg config.SettingsApplicationCfg) error {
 	a.mu.Lock()
 	a.SettingsCfg = cfg
 	a.OAuthServer.SetLanguage(locale.Lang(a.SettingsCfg.Language))
+	if a.WidgetServer != nil {
+		a.WidgetServer.SetLanguage(a.SettingsCfg.Language)
+		a.WidgetServer.SetBracketLanguage(resolveBracketWidgetLanguage(cfg))
+	}
 	a.mu.Unlock()
 	return nil
 }
@@ -145,7 +161,30 @@ func (a *App) SaveWidgetsCfg(cfg config.WidgetsCfg) error {
 
 	a.mu.Lock()
 	a.WidgetsCfg = cfg
+	bracketRunning := a.bracketRunning
+	scoreboardRunning := a.scoreboardRunning
+	electronicQueueRunning := a.electronicQueueRunning
 	a.mu.Unlock()
+
+	// Если виджет сетки уже запущен, обновляем активную сетку/тему и флаги
+	// на сервере, чтобы короткая ссылка /b и внешние браузеры/OBS сразу
+	// подхватывали изменения без перезапуска виджета.
+	if bracketRunning && a.WidgetServer != nil {
+		a.WidgetServer.SetBracketState(cfg.Bracket)
+	}
+
+	if scoreboardRunning && a.WidgetServer != nil {
+		state := cfg.Scoreboard
+		if state.FormatOffset < 0 {
+			state.FormatOffset = config.DefaultFormatOffset
+		}
+		a.WidgetServer.SetScoreboardState(state)
+	}
+
+	if electronicQueueRunning && a.WidgetServer != nil {
+		a.WidgetServer.UpdateElectronicQueueConfig(cfg.ElectronicQueue)
+	}
+
 	return nil
 }
 

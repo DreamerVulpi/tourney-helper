@@ -41,18 +41,22 @@ type App struct {
 	nsCancel         context.CancelFunc
 	activeBot        bot.BotHandler
 
-	widgetServerMu          sync.Mutex
-	widgetServerRefs        int
-	bracketRunning          bool
-	scoreboardRunning       bool
-	WidgetServer            *widgets.Server
-	RenderBracket           renderer.BracketRenderer
-	ThemeProvider           *widgets.ThemeProvider
-	ScoreboardThemeProvider *widgets.ThemeProvider
-	UrlValidator            *validator.Validator
+	widgetServerMu               sync.Mutex
+	widgetServerRefs             int
+	bracketRunning               bool
+	scoreboardRunning            bool
+	electronicQueueRunning       bool
+	WidgetServer                 *widgets.Server
+	RenderBracket                renderer.BracketRenderer
+	ThemeProvider                *widgets.ThemeProvider
+	ScoreboardThemeProvider      *widgets.ThemeProvider
+	ElectronicQueueThemeProvider *widgets.ThemeProvider
+	UrlValidator                 *validator.Validator
 
 	ActiveProfile         string
 	SettingsCfg           config.SettingsApplicationCfg
+	PanelSecurityCfg      config.PanelSecurityCfg
+	PanelPasswordsPending map[string]string
 	WidgetsCfg            config.WidgetsCfg
 	NotificationSystemCfg *config.NotificationSystem
 	AuthorizationsCfg     config.AuthorizationsCfg
@@ -60,8 +64,9 @@ type App struct {
 
 func NewApp() *App {
 	return &App{
-		ThemeProvider:           widgets.NewThemeProvider(""),
-		ScoreboardThemeProvider: widgets.NewScoreboardThemeProvider(""),
+		ThemeProvider:                widgets.NewThemeProvider(""),
+		ScoreboardThemeProvider:      widgets.NewScoreboardThemeProvider(""),
+		ElectronicQueueThemeProvider: widgets.NewElectronicQueueThemeProvider(""),
 	}
 }
 
@@ -96,7 +101,7 @@ func (a *App) OpenImportImage() (string, error) {
 		Filters: []runtime.FileFilter{
 			{
 				DisplayName: "Images",
-				Pattern:     "*.png; *.jpg; *.jpeg; *.webp; *.gif; *.bmp",
+				Pattern:     "*.png; *.jpg; *.jpeg; *.webp; *.gif; *.bmp; *.svg; *.avif; *.webm",
 			},
 		},
 	})

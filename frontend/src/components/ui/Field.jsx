@@ -4,6 +4,8 @@ import { Eye, EyeOff, ZoomOut, ZoomIn, RotateCcw, Check, ChevronDown } from "luc
 import { MultiSelectList } from "./MultiSelectList.jsx";
 import { DropdownList } from "./DropdownList.jsx";
 import { CopyButton } from "./CopyButton.jsx";
+import { HelpHint } from "./HelpHint.jsx";
+import { HotkeyHint } from "./HotkeyHint.jsx";
 
 function FieldBase({
   label,
@@ -13,11 +15,21 @@ function FieldBase({
 
   width = "100%",
   icon: Icon,
+  iconHint,
+  iconHintActions,
+  valueHint,
+  valueHintActions,
+  labelHint,
+  labelHintActions,
+
+  inputClassName = "",
+  selectTextClassName = "",
 
   variant = "input", // input | password | select | copy | button | textarea | mono | combobox
   type = "text",
   isNumber,
   readOnly = false,
+  disabled = false,
 
   min = 0.0,
   max = 1.0,
@@ -68,6 +80,19 @@ function FieldBase({
   const inputType =
     variant === "password" ? (showSecret ? "text" : "password") : type;
 
+  const renderHint = (hint, actions, extraProps = {}) => {
+    const Component = actions?.length ? HotkeyHint : HelpHint;
+
+    return (
+      <Component
+        hint={hint}
+        themeClasses={themeClasses}
+        {...(actions?.length ? { actionIds: actions } : {})}
+        {...extraProps}
+      />
+    );
+  };
+
   const field = (
     <>
       {variant === "select" ? (
@@ -78,10 +103,12 @@ function FieldBase({
           }
           items={items}
           onChange={onChange}
+          disabled={disabled}
           icon={Icon}
           iconSize={iconSize}
           themeClasses={themeClasses}
           className="px-4 text-xs font-bold"
+          selectedTextClassName={selectTextClassName}
           style={{ height }}
         />
       ) : variant === "multiselect" ? (
@@ -91,6 +118,7 @@ function FieldBase({
           selectedValues={Array.isArray(value) ? value : []}
           items={items}
           onChange={onChange}
+          disabled={disabled}
           icon={Icon}
           iconSize={iconSize}
           themeClasses={themeClasses}
@@ -120,24 +148,29 @@ function FieldBase({
             ${solid ? themeClasses.solidField : themeClasses.field}
           `}
         >
-          <div className="flex items-center justify-center w-full gap-2">
+          <div className="flex w-full min-w-0 items-center gap-2">
             {Icon && (
-              <Icon
-                size={iconSize}
-                className="text-blue-600 shrink-0"
-              />
+              <span className="flex shrink-0 items-center">
+                <Icon
+                  size={iconSize}
+                  className="text-blue-600 shrink-0"
+                />
+
+                {iconHint && renderHint(iconHint, iconHintActions)}
+              </span>
             )}
 
-            <span className="truncate text-xs font-mono font-bold text-blue-600">
+            <span className="min-w-0 flex-1 truncate text-center text-xs font-mono font-bold leading-none text-blue-600 select-text">
               {value}
             </span>
-          </div>
 
-          <CopyButton
-            text={value}
-            className="absolute right-2"
-            themeClasses={themeClasses}
-          />
+            <span className="shrink-0">
+              <CopyButton
+                text={value}
+                themeClasses={themeClasses}
+              />
+            </span>
+          </div>
         </div>
       ) : variant === "button" ? (
         <button
@@ -193,11 +226,13 @@ function FieldBase({
         />
       ) : variant === "range" ? (
         <div
+            style={{ minHeight: height }}
             className={`
                 flex
                 items-center
-                gap-2
+                gap-1.5
                 w-full
+                min-w-0
                 px-3
                 py-2
                 rounded-xl
@@ -238,6 +273,7 @@ function FieldBase({
                 onChange={(e) => onChange(e.target.value)}
                 className={`
                     flex-1
+                    min-w-0
                     cursor-pointer
                     accent-amber-500
                     ${themeClasses.range ?? ""}
@@ -265,7 +301,9 @@ function FieldBase({
                 <RangeMaxIcon size={14} className="opacity-60" />
             </button>
 
-            <span className="text-xs font-black italic tabular-nums min-w-[3.2rem] text-right shrink-0">
+            {valueHint && renderHint(valueHint, valueHintActions)}
+
+            <span className="text-xs font-black italic tabular-nums min-w-[3rem] text-right shrink-0">
                 {formatValue ? formatValue(value) : `${parseFloat(value).toFixed(2)}×`}
             </span>
 
@@ -298,6 +336,7 @@ function FieldBase({
             text-xs
             whitespace-pre-wrap
             break-words
+            select-text
             ${themeClasses.field}
           `}
         >
@@ -309,6 +348,7 @@ function FieldBase({
           selectedValue={value}
           items={items}
           onChange={onChange}
+          disabled={disabled}
           icon={Icon}
           iconSize={iconSize}
           themeClasses={themeClasses}
@@ -342,6 +382,7 @@ function FieldBase({
               text-xs
               font-bold
               ${themeClasses.field}
+              ${inputClassName}
             `}
           />
 
@@ -377,25 +418,57 @@ function FieldBase({
       style={{ width }}
     >
       {label && (
-        <label
-          style={
-            isLeftLabel
-              ? { width: labelWidth }
-              : undefined
-          }
-          className={`
-            text-xs
-            font-black
-            uppercase
-            italic
-            px-1
-            shrink-0
-            ${themeClasses.label}
-            ${labelClassName}
-          `}
-        >
-          {label}
-        </label>
+        labelHint ? (
+          <span
+            className={
+              isLeftLabel
+                ? "inline-flex items-center gap-1 shrink-0"
+                : "inline-flex items-center gap-1"
+            }
+          >
+            <label
+              style={
+                isLeftLabel
+                  ? { width: labelWidth }
+                  : undefined
+              }
+              className={`
+                text-xs
+                font-black
+                uppercase
+                italic
+                px-1
+                shrink-0
+                ${themeClasses.label}
+                ${labelClassName}
+              `}
+            >
+              {label}
+            </label>
+
+            {renderHint(labelHint, labelHintActions, { className: "ml-0" })}
+          </span>
+        ) : (
+          <label
+            style={
+              isLeftLabel
+                ? { width: labelWidth }
+                : undefined
+            }
+            className={`
+              text-xs
+              font-black
+              uppercase
+              italic
+              px-1
+              shrink-0
+              ${themeClasses.label}
+              ${labelClassName}
+            `}
+          >
+            {label}
+          </label>
+        )
       )}
 
       <div

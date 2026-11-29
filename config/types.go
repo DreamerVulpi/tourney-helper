@@ -80,6 +80,15 @@ type SettingsApplicationCfg struct {
 	IgnoredVersion         string                 `toml:"ignoredVersion" json:"ignoredVersion"`
 	SidePanelCollapsed     bool                   `toml:"sidePanelCollapsed" json:"sidePanelCollapsed"`
 	DebugMode              bool                   `toml:"debugMode" json:"debugMode"`
+	BracketWidgetLanguage  string                 `toml:"bracketWidgetLanguage" json:"bracketWidgetLanguage"`
+	UiScale                float64                `toml:"uiScale" json:"uiScale"`
+	FormatOffset           *int                   `toml:"formatOffset" json:"formatOffset"`
+	TitlePlateImage        string                 `toml:"titlePlateImage,omitempty" json:"titlePlateImage,omitempty"`
+	FormatPlateImage       string                 `toml:"formatPlateImage,omitempty" json:"formatPlateImage,omitempty"`
+	HideLogsWindow         bool                   `toml:"hideLogsWindow" json:"hideLogsWindow"`
+	DisableHotkeys         bool                   `toml:"disableHotkeys" json:"disableHotkeys"`
+	MatchFormatMode        string                 `toml:"matchFormatMode" json:"matchFormatMode"`
+	Hotkeys                map[string]string      `toml:"hotkeys" json:"hotkeys"`
 	IntegrationsSelections IntegrationsSelections `toml:"integrationsSelections" json:"integrationsSelections"`
 }
 
@@ -118,24 +127,69 @@ type Side struct {
 }
 
 type WidgetScoreboard struct {
-	Theme        string  `toml:"theme" json:"theme"`
-	TitleMatch   string  `toml:"titleMatch" json:"titleMatch"`
-	FontFamily   string  `toml:"fontFamily" json:"fontFamily"`
-	MainFontSize int     `toml:"mainFontSize" json:"mainFontSize"`
-	HideLogos    bool    `toml:"hideLogos" json:"hideLogos"`
-	HideFlags    bool    `toml:"hideFlags" json:"hideFlags"`
-	Scale        float64 `toml:"scale" json:"scale"`
-	SideGap      float64 `toml:"sideGap" json:"sideGap"`
-	SideWidth    float64 `toml:"sideWidth" json:"sideWidth"`
-	PlateMode    string  `toml:"plateMode" json:"plateMode"`
-	Format       string  `toml:"format" json:"format"`
-	P1           Side    `toml:"P1" json:"P1"`
-	P2           Side    `toml:"P2" json:"P2"`
+	Theme                string  `toml:"theme" json:"theme"`
+	TitleMatch           string  `toml:"titleMatch" json:"titleMatch"`
+	FontFamily           string  `toml:"fontFamily" json:"fontFamily"`
+	FontWeight           int     `toml:"fontWeight" json:"fontWeight"`
+	FontItalic           bool    `toml:"fontItalic" json:"fontItalic"`
+	FontUppercase        *bool   `toml:"fontUppercase" json:"fontUppercase"`
+	MainFontSize         int     `toml:"mainFontSize" json:"mainFontSize"`
+	HideLogos            bool    `toml:"hideLogos" json:"hideLogos"`
+	HideFlags            bool    `toml:"hideFlags" json:"hideFlags"`
+	Scale                float64 `toml:"scale" json:"scale"`
+	SideGap              float64 `toml:"sideGap" json:"sideGap"`
+	SideWidth            float64 `toml:"sideWidth" json:"sideWidth"`
+	PlateMode            string  `toml:"plateMode" json:"plateMode"`
+	Format               string  `toml:"format" json:"format"`
+	Hidden               bool    `toml:"hidden,omitempty" json:"hidden"`
+	ShowAnimation        string  `toml:"showAnimation,omitempty" json:"showAnimation"`
+	HideAnimation        string  `toml:"hideAnimation,omitempty" json:"hideAnimation"`
+	ScoreAnimation       string  `toml:"scoreAnimation,omitempty" json:"scoreAnimation"`
+	ElementShadow        *bool   `toml:"elementShadow,omitempty" json:"elementShadow"`
+	TextShadow           *bool   `toml:"textShadow,omitempty" json:"textShadow"`
+	TextStroke           bool    `toml:"textStroke,omitempty" json:"textStroke"`
+	TextStrokeColor      string  `toml:"textStrokeColor,omitempty" json:"textStrokeColor"`
+	TextStrokeWidth      int     `toml:"textStrokeWidth,omitempty" json:"textStrokeWidth"`
+	TitleOffsetY         int     `toml:"titleOffsetY,omitempty" json:"titleOffsetY"`
+	SideOffsetY          int     `toml:"sideOffsetY,omitempty" json:"sideOffsetY"`
+	ShowAnimDuration     int     `toml:"showAnimationDuration,omitempty" json:"showAnimationDuration"`
+	HideAnimDuration     int     `toml:"hideAnimationDuration,omitempty" json:"hideAnimationDuration"`
+	ScoreAnimDuration    int     `toml:"scoreAnimationDuration,omitempty" json:"scoreAnimationDuration"`
+	PreviewMode          string  `toml:"previewMode" json:"previewMode"`
+	PreviewResolution    string  `toml:"previewResolution" json:"previewResolution"`
+	FormatOffset         int     `toml:"formatOffset" json:"formatOffset"`
+	TitlePlateImage      string  `toml:"titlePlateImage" json:"titlePlateImage"`
+	FormatPlateImage     string  `toml:"formatPlateImage" json:"formatPlateImage"`
+	PlateBackdropImage   string  `toml:"plateBackdropImage" json:"plateBackdropImage"`
+	PlateBackdropEnabled *bool   `toml:"plateBackdropEnabled,omitempty" json:"plateBackdropEnabled"`
+	SeamlessPlates       bool    `toml:"seamlessPlates,omitempty" json:"seamlessPlates"`
+	AssetsVersion        int64   `toml:"-" json:"assetsVersion"`
+	SyncWithQueue        bool    `toml:"syncWithQueue" json:"syncWithQueue"`
+	P1                   Side    `toml:"P1" json:"P1"`
+	P2                   Side    `toml:"P2" json:"P2"`
+}
+
+type WidgetElectronicQueue struct {
+	Theme                string `toml:"theme" json:"theme"`
+	Mode                 string `toml:"mode" json:"mode"`
+	OnlineScale          int    `toml:"onlineScale" json:"onlineScale"`
+	OfflineScale         int    `toml:"offlineScale" json:"offlineScale"`
+	LobbyScale           int    `toml:"lobbyScale" json:"lobbyScale"`
+	TrialPointValue      int    `toml:"trialPointValue" json:"trialPointValue"`
+	TrialFailPenalty     int    `toml:"trialFailPenalty" json:"trialFailPenalty"`
+	TrialWinStreakBonus  int    `toml:"trialWinStreakBonus" json:"trialWinStreakBonus"`
+	LobbyPointValue      int    `toml:"lobbyPointValue" json:"lobbyPointValue"`
+	LobbyWinStreakBonus  int    `toml:"lobbyWinStreakBonus" json:"lobbyWinStreakBonus"`
+	LobbyRoundPointValue int    `toml:"lobbyRoundPointValue" json:"lobbyRoundPointValue"`
+	LobbyWinStreakLimit  int    `toml:"lobbyWinStreakLimit" json:"lobbyWinStreakLimit"`
+	LobbyRoundCells      int    `toml:"lobbyRoundCells" json:"lobbyRoundCells"`
+	Muted                bool   `toml:"muted" json:"muted"`
 }
 
 type WidgetsCfg struct {
-	Bracket    WidgetBracket    `toml:"bracket" json:"bracket"`
-	Scoreboard WidgetScoreboard `toml:"scoreboard" json:"scoreboard"`
+	Bracket         WidgetBracket         `toml:"bracket" json:"bracket"`
+	Scoreboard      WidgetScoreboard      `toml:"scoreboard" json:"scoreboard"`
+	ElectronicQueue WidgetElectronicQueue `toml:"electronicQueue" json:"electronicQueue"`
 
 	BracketSlots         []WidgetBracket    `toml:"bracketSlots" json:"bracketSlots"`
 	ScoreboardSlots      []WidgetScoreboard `toml:"scoreboardSlots" json:"scoreboardSlots"`

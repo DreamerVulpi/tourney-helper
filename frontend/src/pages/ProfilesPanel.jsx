@@ -3,7 +3,6 @@ import {
   UserPlus,
   CopyPlus,
   Pencil,
-  Share,
   Trash2,
   FileDown,
   FileUp,
@@ -17,6 +16,7 @@ import PromptModal from "../components/modals/PromptModal.jsx";
 import { useThemeClasses } from "../hooks/App/useThemeClasses";
 import { getThemeClasses } from "../utils/themeClasses";
 import { useProfiles } from "../hooks/Profiles/useProfiles";
+import { useHotkeyAction } from "../hooks/App/useHotkeys.jsx";
 import { useAppStore } from "../store/useAppStore";
 import { ValidationModal } from "../components/ValidationModal.jsx";
 import { SuccessModal } from "../components/modals/SuccessModal.jsx";
@@ -26,13 +26,15 @@ import { TableBody } from "../components/ui/TableBody.jsx";
 const PROFILE_NAME_RE = /^[A-Za-z0-9 _\-()#\u0400-\u04FF]+$/;
 const PROFILES_PAGE_SIZE = 5;
 
-const ToolbarButton = ({ icon, label, onClick, className = "" }) => (
+const ToolbarButton = ({ icon, label, onClick, className = "", compact = false }) => (
   <button
     type="button"
     onClick={onClick}
-    className={`flex shrink-0 items-center justify-center gap-2 h-11 px-4 rounded-xl
-      text-[10px] font-black uppercase italic tracking-wider whitespace-nowrap
-      transition-colors ${className}`}
+    className={`flex shrink-0 items-center justify-center gap-2 rounded-xl
+      font-black uppercase italic tracking-wider whitespace-nowrap
+      transition-colors ${
+        compact ? "h-8 px-3 text-[9px]" : "h-11 px-4 text-[10px]"
+      } ${className}`}
   >
     {icon}
     <span>{label}</span>
@@ -66,6 +68,8 @@ const ProfilesPanel = ({ locale }) => {
   const [duplicateSource, setDuplicateSource] = useState("");
   const [renamePromptOpen, setRenamePromptOpen] = useState(false);
   const [renameSource, setRenameSource] = useState("");
+  const [exportConfirmOpen, setExportConfirmOpen] = useState(false);
+  const [exportContentConfirmOpen, setExportContentConfirmOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState(null);
   const confirmMsgParts = locale.ValidationProfile?.ConfirmMsg?.split("%v");
 
@@ -94,12 +98,29 @@ const ProfilesPanel = ({ locale }) => {
     exportWidgetsContent, importWidgetsContent,
   } = useProfiles();
 
+  useHotkeyAction("nextMode", () => {
+    if (!profiles?.length) return;
+
+    const currentIndex = profiles.findIndex((profile) => profile.name === active);
+    const next = profiles[(currentIndex + 1) % profiles.length];
+
+    if (next && next.name !== active) {
+      switchTo(next.name);
+    }
+  });
+
   // --- Экспорт ---
-  const handleExport = useCallback(async (profileName) => {
-    const target = profileName || active;
-    if (!target) return;
+  const handleExportCurrentProfile = useCallback(() => {
+    if (!active) return;
+    setExportConfirmOpen(true);
+  }, [active]);
+
+  const confirmExportCurrentProfile = useCallback(async () => {
+    if (!active) return;
+    setPendingAction("exportProfile");
     try {
-      const savedPath = await exportCurrent(target);
+      const savedPath = await exportCurrent(active);
+      setExportConfirmOpen(false);
       if (savedPath) {
         showSuccess(
           locale.ExportSuccessTitle,
@@ -107,7 +128,10 @@ const ProfilesPanel = ({ locale }) => {
         );
       }
     } catch (e) {
+      setExportConfirmOpen(false);
       showError(String(e?.message ?? e ?? "Unable to export the profile"));
+    } finally {
+      setPendingAction(null);
     }
   }, [active, exportCurrent, showError, showSuccess, locale]);
 
@@ -124,9 +148,15 @@ const ProfilesPanel = ({ locale }) => {
   }, [importNew, showError, showSuccess, locale]);
 
   // --- Виджеты: контент ---
-  const handleExportWidgetsContent = useCallback(async () => {
+  const handleExportWidgetsContent = useCallback(() => {
+    setExportContentConfirmOpen(true);
+  }, []);
+
+  const confirmExportWidgetsContent = useCallback(async () => {
+    setPendingAction("exportContent");
     try {
       const savedPath = await exportWidgetsContent();
+      setExportContentConfirmOpen(false);
       if (savedPath) {
         showSuccess(
           locale.ExportSuccessTitle,
@@ -134,7 +164,10 @@ const ProfilesPanel = ({ locale }) => {
         );
       }
     } catch (e) {
+      setExportContentConfirmOpen(false);
       showError(String(e?.message ?? e ?? "Unable to export widgets content"));
+    } finally {
+      setPendingAction(null);
     }
   }, [exportWidgetsContent, showError, showSuccess, locale]);
 
@@ -342,18 +375,6 @@ const ProfilesPanel = ({ locale }) => {
             onClick={() => handleDeleteProfile(p.name)}
             className="bg-red-600/10 text-red-500 border-red-500/20 hover:bg-red-600 hover:text-white"
           />
-          <IconAction
-            icon={<CopyPlus size={13} />}
-            label={locale.Duplicate}
-            onClick={() => handleDuplicateProfile(p.name)}
-            className="bg-amber-600/10 text-amber-500 border-amber-500/20 hover:bg-amber-600 hover:text-white"
-          />
-          <IconAction
-            icon={<Share size={13} />}
-            label={locale.Share}
-            onClick={() => handleExport(p.name)}
-            className="bg-emerald-600/10 text-emerald-500 border-emerald-500/20 hover:bg-emerald-600 hover:text-white"
-          />
         </div>
       ),
     },
@@ -363,9 +384,7 @@ const ProfilesPanel = ({ locale }) => {
     theme,
     formatDateTime,
     handleDeleteProfile,
-    handleDuplicateProfile,
     handleRenameProfile,
-    handleExport,
   ]);
 
   const filteredProfiles = useMemo(() => {
@@ -424,51 +443,106 @@ const ProfilesPanel = ({ locale }) => {
   return (
     <PanelTemplate themeClasses={themeClasses}>
       <div className="w-full flex-1 min-h-0 flex flex-col gap-4 p-4">
-        {/* Toolbar: search + actions */}
-        <div className="flex flex-col lg:flex-row items-center gap-3 w-full">
-          <div className="flex-1 relative w-full">
-            <Search
-              size={16}
-              className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-500"
-            />
-            <input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              type="text"
-              placeholder={locale.SearchLabel}
-              className={`w-full pl-12 pr-6 h-11 rounded-xl border text-[12px] font-bold outline-none focus:ring-2 focus:ring-blue-600/20 ${
-                theme === "dark"
-                  ? "bg-black/40 border-white/10 text-white"
-                  : "bg-white border-slate-200"
-              }`}
-            />
+        {/* Toolbar */}
+        <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,0.9fr)_minmax(0,0.9fr)] gap-3 w-full items-stretch">
+          <div className="flex flex-col gap-2 w-full">
+            <div className="relative w-full">
+              <Search
+                size={16}
+                className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-500"
+              />
+              <input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                type="text"
+                placeholder={locale.SearchLabel}
+                className={`w-full pl-12 pr-6 h-9 rounded-xl border text-[12px] font-bold outline-none focus:ring-2 focus:ring-blue-600/20 ${
+                  theme === "dark"
+                    ? "bg-black/40 border-white/10 text-white"
+                    : "bg-white border-slate-200"
+                }`}
+              />
+            </div>
+            <div className="flex gap-2">
+              <div className="flex-1 min-w-0">
+                <ToolbarButton
+                  icon={<UserPlus size={16} />}
+                  label={locale.Add}
+                  onClick={handleAddProfile}
+                  compact
+                  className="w-full bg-blue-700 hover:bg-blue-600 text-white"
+                />
+              </div>
+              <div className="flex-1 min-w-0">
+                <ToolbarButton
+                  icon={<CopyPlus size={16} />}
+                  label={locale.Duplicate}
+                  onClick={() => handleDuplicateProfile(active)}
+                  compact
+                  className="w-full bg-amber-700 hover:bg-amber-600 text-white"
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <ToolbarButton
-              icon={<UserPlus size={16} />}
-              label={locale.Add}
-              onClick={handleAddProfile}
-              className="bg-blue-700 hover:bg-blue-600 text-white"
-            />
-            <ToolbarButton
-              icon={<FileUp size={16} />}
-              label={locale.ImportProfile}
-              onClick={handleImport}
-              className="bg-emerald-700 hover:bg-emerald-600 text-white"
-            />
-            <ToolbarButton
-              icon={<FileDown size={16} />}
-              label={locale.ExportWidgetsContent}
-              onClick={handleExportWidgetsContent}
-              className="bg-sky-700 hover:bg-sky-600 text-white"
-            />
-            <ToolbarButton
-              icon={<FileUp size={16} />}
-              label={locale.ImportWidgetsContent}
-              onClick={handleImportWidgetsContent}
-              className="bg-sky-700 hover:bg-sky-600 text-white"
-            />
+          <div
+            className={`flex flex-col gap-2 rounded-xl border p-2 w-full ${themeClasses.section}`}
+          >
+            <span
+              className={`px-1 text-[9px] font-black uppercase italic tracking-wider ${themeClasses.label}`}
+            >
+              {locale.ProfileBlockLabel}
+            </span>
+            <div className="flex gap-2">
+              <div className="flex-1 min-w-0">
+                <ToolbarButton
+                  icon={<FileDown size={16} />}
+                  label={locale.ExportCurrentProfile}
+                  compact
+                  onClick={handleExportCurrentProfile}
+                  className="w-full bg-emerald-700 hover:bg-emerald-600 text-white"
+                />
+              </div>
+              <div className="flex-1 min-w-0">
+                <ToolbarButton
+                  icon={<FileUp size={16} />}
+                  label={locale.ImportProfile}
+                  compact
+                  onClick={handleImport}
+                  className="w-full bg-emerald-700 hover:bg-emerald-600 text-white"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div
+            className={`flex flex-col gap-2 rounded-xl border p-2 w-full ${themeClasses.section}`}
+          >
+            <span
+              className={`px-1 text-[9px] font-black uppercase italic tracking-wider ${themeClasses.label}`}
+            >
+              {locale.WidgetsContentBlockLabel}
+            </span>
+            <div className="flex gap-2">
+              <div className="flex-1 min-w-0">
+                <ToolbarButton
+                  icon={<FileDown size={16} />}
+                  label={locale.ExportWidgetsContent}
+                  compact
+                  onClick={handleExportWidgetsContent}
+                  className="w-full bg-sky-700 hover:bg-sky-600 text-white"
+                />
+              </div>
+              <div className="flex-1 min-w-0">
+                <ToolbarButton
+                  icon={<FileUp size={16} />}
+                  label={locale.ImportWidgetsContent}
+                  compact
+                  onClick={handleImportWidgetsContent}
+                  className="w-full bg-sky-700 hover:bg-sky-600 text-white"
+                />
+              </div>
+            </div>
           </div>
         </div>
 
@@ -552,6 +626,46 @@ const ProfilesPanel = ({ locale }) => {
       onClose={()=> setErrorOpen(false)}
       message={errorMessage}
       locale={locale}
+      themeClasses={themeClasses}
+    />
+    <ConfirmModal
+      isOpen={exportConfirmOpen}
+      onClose={() => setExportConfirmOpen(false)}
+      onConfirm={confirmExportCurrentProfile}
+      loading={pendingAction === "exportProfile"}
+      title={locale.ExportProfileWarningTitle}
+      message={locale.ExportProfileWarningMessage}
+      confirmLabel={locale.ExportProfileConfirmButton}
+      borderClass={
+        theme === "dark"
+          ? "bg-amber-500/10 border-amber-500/20"
+          : "bg-amber-50 border-amber-200"
+      }
+      iconColor="amber"
+      iconColorClass="text-amber-500"
+      danger={false}
+      confirmTone="amber"
+      theme={theme}
+      themeClasses={themeClasses}
+    />
+    <ConfirmModal
+      isOpen={exportContentConfirmOpen}
+      onClose={() => setExportContentConfirmOpen(false)}
+      onConfirm={confirmExportWidgetsContent}
+      loading={pendingAction === "exportContent"}
+      title={locale.ExportContentWarningTitle}
+      message={locale.ExportContentWarningMessage}
+      confirmLabel={locale.ExportContentConfirmButton}
+      borderClass={
+        theme === "dark"
+          ? "bg-amber-500/10 border-amber-500/20"
+          : "bg-amber-50 border-amber-200"
+      }
+      iconColor="amber"
+      iconColorClass="text-amber-500"
+      danger={false}
+      confirmTone="amber"
+      theme={theme}
       themeClasses={themeClasses}
     />
     <ConfirmModal

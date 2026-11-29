@@ -4,10 +4,11 @@ import { ImagePlus, Link2, FolderOpen } from "lucide-react";
 import { Modal } from "./Modal.jsx";
 import { Field } from "../ui/Field.jsx";
 import {
-  DownloadLogoFromURL,
-  ImportLogoFile,
+  LoadImageDataURL,
   OpenImportImage,
+  SaveLogoImageWithSource,
 } from "../../../wailsjs/go/application/App.js";
+import ImageCropModal from "./ImageCropModal.jsx";
 
 const AddLogoModal = ({
   isOpen,
@@ -20,6 +21,7 @@ const AddLogoModal = ({
   const [filePath, setFilePath] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [crop, setCrop] = useState(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -27,6 +29,7 @@ const AddLogoModal = ({
     setFilePath("");
     setLoading(false);
     setError("");
+    setCrop(null);
   }, [isOpen]);
 
   if (!isOpen) return null;
@@ -56,17 +59,35 @@ const AddLogoModal = ({
     setError("");
 
     try {
-      const info = trimmedURL
-        ? await DownloadLogoFromURL(trimmedURL)
-        : await ImportLogoFile(filePath);
+      const source = trimmedURL || filePath;
+      const dataUrl = await LoadImageDataURL(source);
+      const name = (() => {
+        if (filePath) return filePath.split(/[\/]/).pop() || "logo";
+        try {
+          const parsed = new URL(trimmedURL);
+          return decodeURIComponent(parsed.pathname.split("/").pop() || "") || "logo";
+        } catch {
+          return "logo";
+        }
+      })();
 
-      await onAdded?.(info);
-      onClose?.();
+      setCrop({ dataUrl, sourceName: name });
     } catch (err) {
       setError(String(err?.message ?? err));
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleCropApply = async (dataUrl) => {
+    const info = await SaveLogoImageWithSource(
+      dataUrl,
+      crop?.dataUrl || "",
+      crop?.sourceName || "logo",
+    );
+    await onAdded?.(info);
+    setCrop(null);
+    onClose?.();
   };
 
   const footer = (
@@ -88,8 +109,9 @@ const AddLogoModal = ({
   );
 
   return (
-    <Modal
-      isOpen={isOpen}
+    <>
+      <Modal
+        isOpen={isOpen}
       onClose={loading ? undefined : onClose}
       title={locale.AddLogoModalTitle}
       icon={ImagePlus}
@@ -141,7 +163,21 @@ const AddLogoModal = ({
           {locale.AddLogoUrlHint}
         </p>
       </div>
-    </Modal>
+      </Modal>
+
+      <ImageCropModal
+        isOpen={Boolean(crop)}
+        imageSrc={crop?.dataUrl}
+        aspectRatio={1}
+        outputWidth={256}
+        outputHeight={256}
+        title={locale.CropTitle}
+        onClose={() => setCrop(null)}
+        onApply={handleCropApply}
+        themeClasses={themeClasses}
+        locale={locale}
+      />
+    </>
   );
 };
 

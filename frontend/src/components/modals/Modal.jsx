@@ -14,6 +14,7 @@ export function Modal({
   layer = "100",
   width = "max-w-lg",
   showCloseButton = true,
+  closeOnOverlay = true,
   headerRight = null,
   position = "screen",
   overlay = true,
@@ -21,6 +22,8 @@ export function Modal({
   anchorRect = null,
   offset = 8,
   placement = "top",
+  portal = false,
+  cardClassName = "",
 }) {
   if (!isOpen) return null;
 
@@ -45,6 +48,8 @@ export function Modal({
       anchorRect={anchorRect}
       offset={offset}
       placement={placement}
+      portal={portal}
+      closeOnOverlay={closeOnOverlay}
     >
       <div
         className={`
@@ -53,6 +58,7 @@ export function Modal({
           overflow-hidden
           border
           ${themeClasses.card}
+          ${cardClassName}
         `}
       >
         {/* Header */}

@@ -1,5 +1,7 @@
 import { useMemo } from "react";
 import { debounce } from "../../utils/debounce";
+import { normalizePreviewResolution } from "../../utils/widgetPreview.js";
+import { normalizeFlagCode } from "../../utils/flagCodes.js";
 
 import {
   SaveToolsCfg,
@@ -15,7 +17,7 @@ const serializeSide = (side, fallbackName) => ({
   resetIconData: side?.resetIconData ?? "",
   resetIconScale: side?.resetIconScale ?? 1,
   logoPath:   side?.logoPath   ?? "",
-  flag:       side?.flag       ?? "",
+  flag:       normalizeFlagCode(side?.flag ?? ""),
   plateImage:   side?.plateImage   ?? "",
   points:       side?.points       ?? 0,
   scoreOffsetX: side?.scoreOffsetX ?? 0,
@@ -37,10 +39,30 @@ const serializeBracket = (b) => ({
   autoRefresh:     b?.autoRefresh     ?? false,
 });
 
+const serializeElectronicQueue = (e) => ({
+  theme: e?.theme || "default",
+  mode: e?.mode || "online",
+  onlineScale: e?.onlineScale ?? 150,
+  offlineScale: e?.offlineScale ?? 130,
+  lobbyScale: e?.lobbyScale ?? 180,
+  trialPointValue: e?.trialPointValue ?? 1,
+  trialFailPenalty: e?.trialFailPenalty ?? 1,
+  trialWinStreakBonus: e?.trialWinStreakBonus ?? 1,
+  lobbyPointValue: e?.lobbyPointValue ?? 1,
+  lobbyWinStreakBonus: e?.lobbyWinStreakBonus ?? 1,
+  lobbyRoundPointValue: e?.lobbyRoundPointValue ?? 1,
+  lobbyWinStreakLimit: e?.lobbyWinStreakLimit ?? 3,
+  lobbyRoundCells: e?.lobbyRoundCells ?? 5,
+  muted: Boolean(e?.muted),
+});
+
 const serializeScoreboard = (s) => ({
   theme:           s?.theme           || "default",
   titleMatch:      s?.titleMatch      ?? "",
   fontFamily:      s?.fontFamily      ?? "",
+  fontWeight:      s?.fontWeight      ?? 700,
+  fontItalic:      Boolean(s?.fontItalic),
+  fontUppercase:   s?.fontUppercase !== false,
   mainFontSize:    s?.mainFontSize    ?? 24,
   hideLogos:       s?.hideLogos       ?? false,
   hideFlags:       s?.hideFlags       ?? false,
@@ -49,6 +71,31 @@ const serializeScoreboard = (s) => ({
   sideWidth:       s?.sideWidth       ?? 460,
   plateMode:       s?.plateMode       || "builtin",
   format:          s?.format          ?? "FT2",
+  hidden:          Boolean(s?.hidden),
+  showAnimation:   s?.showAnimation   || "default",
+  hideAnimation:   s?.hideAnimation   || "default",
+  scoreAnimation:  s?.scoreAnimation  || "slide",
+  showAnimationDuration: s?.showAnimationDuration ?? 500,
+  hideAnimationDuration: s?.hideAnimationDuration ?? 500,
+  scoreAnimationDuration: s?.scoreAnimationDuration ?? 220,
+  elementShadow: s?.elementShadow !== false,
+  textShadow: s?.textShadow !== false,
+  textStroke: Boolean(s?.textStroke),
+  textStrokeColor: /^#[0-9a-fA-F]{6}$/.test(String(s?.textStrokeColor || ""))
+    ? String(s.textStrokeColor)
+    : "#000000",
+  textStrokeWidth: Math.max(1, Math.min(8, Number(s?.textStrokeWidth) || 1)),
+  titleOffsetY: Number(s?.titleOffsetY) || 0,
+  sideOffsetY: Number(s?.sideOffsetY) || 0,
+  formatOffset:    s?.formatOffset    ?? 0,
+  syncWithQueue:   Boolean(s?.syncWithQueue),
+  previewMode:     s?.previewMode === "fixed" ? "fixed" : "auto",
+  previewResolution: normalizePreviewResolution(s?.previewResolution),
+  titlePlateImage: s?.titlePlateImage ?? "",
+  formatPlateImage: s?.formatPlateImage ?? "",
+  plateBackdropImage: s?.plateBackdropImage ?? "",
+  plateBackdropEnabled: s?.plateBackdropEnabled !== false,
+  seamlessPlates: s?.seamlessPlates === true,
   P1: serializeSide(s?.P1, "Player 1"),
   P2: serializeSide(s?.P2, "Player 2"),
 });
@@ -81,6 +128,7 @@ export function useAutoSave() {
           const dataToSend = {
             bracket: serializeBracket(cfg.bracket),
             scoreboard: serializeScoreboard(cfg.scoreboard),
+            electronicQueue: serializeElectronicQueue(cfg.electronicQueue),
             bracketSlots: Array.isArray(cfg.bracketSlots)
               ? cfg.bracketSlots.map(serializeBracket)
               : [],

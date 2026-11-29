@@ -1,4 +1,4 @@
-/* scoreboard-startgg-theme-v17 */
+/* scoreboard-startgg-theme-v20 */
 /*
  * Start.gg theme for tourney-helper scoreboard widget.
  *
@@ -24,14 +24,15 @@
     --sb-name-color: #111111;
     --sb-score-color: #ffffff;
     --sb-reset-color: #ffffff;
-    --sb-reset-bg: #3b4350;
+    --sb-reset-bg: transparent;
     --sb-reset-radius: 3px;
-    --sb-reset-shadow: 0 2px 6px rgba(59, 67, 80, 0.25);
+    --sb-reset-border: transparent;
+    --sb-reset-shadow: none;
     --sb-score-box: #1f9e46;
     --sb-score-box-shadow: 0 0 10px rgba(31, 158, 70, 0.35);
 
-    --sb-logo-bg: #f9fafb;
-    --sb-logo-border: #e5e7eb;
+    --sb-logo-bg: transparent;
+    --sb-logo-border: transparent;
 
     --sb-flag-border: transparent;
     --sb-center-border: transparent;
@@ -138,7 +139,7 @@ html.transparent-bg .scoreboard {
     height: var(--sb-logo-size);
     flex: 0 0 var(--sb-logo-size);
     background: var(--sb-logo-bg);
-    border: 1px solid var(--sb-logo-border);
+    border: none;
     border-radius: 4px;
 }
 
@@ -149,7 +150,7 @@ html.transparent-bg .scoreboard {
     background: transparent;
     border: none;
     border-radius: 2px;
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12), 0 2px 5px rgba(0, 0, 0, 0.22);
+    box-shadow: none;
 }
 
 .flag img {
@@ -157,7 +158,7 @@ html.transparent-bg .scoreboard {
     height: 28px;
     object-fit: contain;
     border-radius: 2px;
-    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+    filter: none;
 }
 
 /* ============================================================
@@ -244,8 +245,8 @@ html.transparent-bg .scoreboard {
 .center {
     position: absolute;
     left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
+    top: 0;
+    transform: translateX(-50%);
     width: auto;
     max-width: var(--sb-center-gap);
     padding: 0;
@@ -278,16 +279,6 @@ html.transparent-bg .scoreboard {
 
 .center.title-empty .title {
     display: none;
-}
-
-.center.title-empty {
-    top: 0;
-    transform: translateX(-50%);
-}
-
-.center.format-empty {
-    top: 0;
-    transform: translateX(-50%);
 }
 
 .title::before {

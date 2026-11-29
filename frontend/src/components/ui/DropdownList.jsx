@@ -5,6 +5,7 @@ import { HIDDEN_MENU_STYLE, useFloatingMenu } from "./useFloatingMenu.jsx";
 
 export function DropdownList({
   editable = false,
+  disabled = false,
   selectedValue,
   items,
   onChange,
@@ -12,10 +13,12 @@ export function DropdownList({
   iconSize = 16,
   themeClasses,
   className = "",
+  selectedTextClassName = "",
   style = {},
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
+  const selectedItemRef = useRef(null);
   const { menuRef, menuStyle } = useFloatingMenu({
     anchorRef: dropdownRef,
     open: isOpen,
@@ -26,6 +29,23 @@ export function DropdownList({
   useEffect(() => {
     setInputValue(displayValue);
   }, [displayValue]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const menu = menuRef.current;
+    const item = selectedItemRef.current;
+    if (!menu || !item) return;
+
+    const frame = requestAnimationFrame(() => {
+      menu.scrollTop = Math.max(
+        0,
+        item.offsetTop - (menu.clientHeight - item.offsetHeight) / 2,
+      );
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, [isOpen]);
 
   useEffect(() => {
     const handler = (e) => {
@@ -49,12 +69,13 @@ export function DropdownList({
   const isSearching =
     editable && inputValue !== (selectedLabel ?? String(selectedValue));
 
+  const query = inputValue.trim().toLowerCase();
   const filteredItems =
     editable && isSearching
       ? items.filter(
           (item) =>
-            item.label.toLowerCase().includes(inputValue.toLowerCase()) ||
-            item.value.toLowerCase().includes(inputValue.toLowerCase()),
+            String(item.label ?? "").toLowerCase().includes(query) ||
+            String(item.value ?? "").toLowerCase().includes(query),
         )
       : items;
 
@@ -63,6 +84,7 @@ export function DropdownList({
       <button
         type="button"
         style={style}
+        disabled={disabled}
         onClick={() => setIsOpen((prev) => !prev)}
         className={`
           w-full
@@ -74,6 +96,8 @@ export function DropdownList({
           overflow-hidden
           rounded-xl
           border
+          disabled:opacity-50
+          disabled:cursor-not-allowed
           
           ${themeClasses.field}
           ${className}
@@ -85,14 +109,20 @@ export function DropdownList({
           {editable ? (
             <input
               value={inputValue}
+              disabled={disabled}
               onChange={(e) => {
                 const value = e.target.value.replace(/^\s+/, "");
                 setInputValue(value);
-                onChange(value);
                 setIsOpen(true);
               }}
               onClick={(e) => e.stopPropagation()}
               onFocus={() => setIsOpen(true)}
+              onBlur={() => {
+                const value = inputValue.trim();
+                if (value !== String(selectedValue ?? "")) {
+                  onChange(value);
+                }
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   const value = inputValue.trim();
@@ -102,6 +132,7 @@ export function DropdownList({
                 }
 
                 if (e.key === "Escape") {
+                  setInputValue(displayValue);
                   setIsOpen(false);
                 }
               }}
@@ -115,7 +146,11 @@ export function DropdownList({
               `}
             />
           ) : (
-            <span className="truncate flex-1 min-w-0 text-xs font-bold">{selectedValue}</span>
+            <span
+              className={`truncate flex-1 min-w-0 text-xs font-bold ${selectedTextClassName}`}
+            >
+              {selectedValue}
+            </span>
           )}
         </div>
 
@@ -127,7 +162,7 @@ export function DropdownList({
         />
       </button>
 
-      {isOpen &&
+      {isOpen && !disabled &&
         createPortal(
           <div
             ref={menuRef}
@@ -139,35 +174,43 @@ export function DropdownList({
               rounded-xl
               border
               shadow-xl
-              ${themeClasses.field}
+              ${themeClasses.listMenu || themeClasses.solidField || themeClasses.field}
             `}
           >
-            {filteredItems.map((item) => (
-              <button
-                key={item.value}
-                type="button"
-                onClick={() => {
-                  setInputValue(item.label);
-                  onChange(item.value);
-                  setIsOpen(false);
-                }}
-                className={`
-                  w-full
-                  truncate
-                  text-left
-                  px-4
-                  py-2
-                  text-xs
-                  font-bold
-                  transition-colors
-                  hover:bg-blue-600
-                  hover:text-white
-                  ${themeClasses.listMenu}
-                `}
-              >
-                {item.label}
-              </button>
-            ))}
+            {filteredItems.map((item) => {
+              const isSelected =
+                String(item.value) === String(selectedValue);
+              return (
+                <button
+                  key={item.value}
+                  ref={isSelected ? selectedItemRef : null}
+                  type="button"
+                  aria-selected={isSelected}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    setInputValue(item.label);
+                    onChange(item.value);
+                    setIsOpen(false);
+                  }}
+                  className={`
+                    w-full
+                    truncate
+                    text-left
+                    px-4
+                    py-2
+                    text-xs
+                    font-bold
+                    transition-colors
+                    hover:bg-blue-600
+                    hover:text-white
+                    ${themeClasses.listMenu}
+                    ${isSelected ? "bg-blue-600/10 text-blue-500" : ""}
+                  `}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
           </div>,
           document.body,
         )}

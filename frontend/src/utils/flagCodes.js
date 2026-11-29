@@ -253,7 +253,18 @@ const FLAG_CODES = {
   zw: "ZWE",
 };
 
+const FLAG_CODES_BY_3 = Object.fromEntries(
+  Object.entries(FLAG_CODES).map(([code2, code3]) => [code3, code2]),
+);
+
 export function flagCode3(code) {
   const key = String(code || "").trim().toLowerCase().replace(/\.png$/, "");
   return FLAG_CODES[key] || key.toUpperCase();
+}
+
+export function normalizeFlagCode(code) {
+  const key = String(code || "").trim().replace(/\.png$/i, "");
+  const lower = key.toLowerCase();
+  if (FLAG_CODES[lower]) return lower;
+  return FLAG_CODES_BY_3[key.toUpperCase()] || lower;
 }

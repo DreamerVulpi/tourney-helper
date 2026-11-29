@@ -8,6 +8,7 @@ import NotificationSystemPanel from "./pages/NotificationSystemPanel.jsx";
 import DatabasePanel from "./pages/DatabasePanel.jsx";
 import WidgetBracketPanel from "./pages/WidgetBracketPanel.jsx";
 import WidgetScoreboardPanel from "./pages/WidgetScoreboardPanel.jsx";
+import WidgetElectronicQueue from "./pages/WidgetElectronicQueue.jsx";
 import LoggerPlate from "./pages/LoggerPlate.jsx";
 
 
@@ -20,14 +21,21 @@ import { getThemeClasses } from "./utils/themeClasses.jsx";
 import { useThemeClasses } from "./hooks/App/useThemeClasses";
 import { useCheckUpdate } from "./hooks/App/useCheckUpdate.jsx";
 import { useAuthEvents } from "./hooks/App/useAuthEvents.jsx";
-import { InstallUpdate } from "../wailsjs/go/application/App.js";
+import { useHotkeyAction, useHotkeysEngine } from "./hooks/App/useHotkeys.jsx";
+import {
+  InstallUpdate,
+  GetPendingPanelPasswords,
+  AcknowledgePendingPanelPasswords,
+} from "../wailsjs/go/application/App.js";
 import { EventsOn, EventsOff } from "../wailsjs/runtime/runtime.js"
 import { useBracketFlagsSync } from "./hooks/App/useBracketFlagsSync.jsx";
 import { useAppStore } from "./store/useAppStore"
 import IntegrationsPanel from "./pages/IntegrationsPanel.jsx";
 import ProfilesPanel from "./pages/ProfilesPanel.jsx";
+import SettingsPanel from "./pages/SettingsPanel.jsx";
 import { useToolsLocked } from "./hooks/App/useToolsLocked.jsx";
 import WindowTitleBar from "./components/WindowTitleBar.jsx";
+import PanelPasswordsModal from "./components/modals/PanelPasswordsModal.jsx";
 
 const App = () => {
   // ---- UI ----
@@ -37,6 +45,8 @@ const App = () => {
 
   // ---- Configs ----
   const settings      = useAppStore((s) => s.settings);
+  const hideLogsWindow =
+    settings?.HideLogsWindow ?? settings?.hideLogsWindow ?? false;
 
   // Scale UI
   const scale = useScale();
@@ -57,11 +67,48 @@ const App = () => {
     debouncedSaveTools,
   });
 
+  useEffect(() => {
+    const flushPendingSaves = () => {
+      debouncedSaveSettings.flush?.();
+      debouncedSaveWidgets.flush?.();
+      debouncedSaveAuthorizations.flush?.();
+      debouncedSaveTools.flush?.();
+    };
+
+    window.addEventListener("beforeunload", flushPendingSaves);
+    window.addEventListener("pagehide", flushPendingSaves);
+    return () => {
+      flushPendingSaves();
+      window.removeEventListener("beforeunload", flushPendingSaves);
+      window.removeEventListener("pagehide", flushPendingSaves);
+    };
+  }, [
+    debouncedSaveSettings,
+    debouncedSaveWidgets,
+    debouncedSaveAuthorizations,
+    debouncedSaveTools,
+  ]);
+
   useAuthEvents();
   useBracketFlagsSync();
+  useHotkeysEngine();
 
   const toolsLocked = useToolsLocked();
   const setActiveTab = useAppStore((s) => s.setActiveTab);
+
+  useHotkeyAction("pageNotifications", () => setActiveTab("notifications"));
+  useHotkeyAction("pageDatabase", () => setActiveTab("dbPlayers"));
+  useHotkeyAction("pageWidgetBracket", () => setActiveTab("widgetBracket"));
+  useHotkeyAction("pageWidgetScoreboard", () => setActiveTab("widgetScoreboard"));
+  useHotkeyAction("pageWidgetElectronicQueue", () =>
+    setActiveTab("widgetElectronicQueue"),
+  );
+  useHotkeyAction("pageIntegrations", () => setActiveTab("integrations"));
+  useHotkeyAction("pageProfiles", () => setActiveTab("profiles"), !toolsLocked);
+  useHotkeyAction("pageSettings", () => setActiveTab("settings"));
+  useHotkeyAction("toggleLogsWindow", () => {
+    updateConfig("settings", { HideLogsWindow: !hideLogsWindow });
+  });
 
   useEffect(() => {
     if (toolsLocked && activeTab === "profiles") {
@@ -81,6 +128,7 @@ const App = () => {
   const [isProcessingNS, setIsProcessing] = useState(false);
   const [isProcessingWB, setIsProcessingWB] = useState(false);
   const [isProcessingWS, setIsProcessingWS] = useState(false);
+  const [isProcessingWEQ, setIsProcessingWEQ] = useState(false);
   
   // Detail description components for Light/Dark themes 
   const themeClasses = useThemeClasses(getThemeClasses);
@@ -92,6 +140,33 @@ const App = () => {
   const [isMailingRunning, setIsMailingRunning] = useState(false);
   const [isWidgetBracketRunning, setIsWidgetBracketRunning] = useState(false);
   const [isWidgetScoreboardRunning, setIsWidgetScoreboardRunning] = useState(false);
+  const [isWidgetElectronicQueueRunning, setIsWidgetElectronicQueueRunning] = useState(false);
+
+  const [pendingPanelPasswords, setPendingPanelPasswords] = useState([]);
+
+  useEffect(() => {
+    if (!isLoaded) return;
+    let cancelled = false;
+    GetPendingPanelPasswords()
+      .then((passwords) => {
+        if (!cancelled && Array.isArray(passwords) && passwords.length > 0) {
+          setPendingPanelPasswords(passwords);
+        }
+      })
+      .catch((err) => {
+        console.error("[panel security] pending passwords load failed:", err);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoaded]);
+
+  const closePendingPanelPasswords = () => {
+    setPendingPanelPasswords([]);
+    AcknowledgePendingPanelPasswords().catch((err) => {
+      console.error("[panel security] acknowledge failed:", err);
+    });
+  };
 
   // Statement for update modal window
   const { updateInfo, check } = useCheckUpdate();
@@ -197,6 +272,18 @@ const App = () => {
   const iframeRef_WidgetBracket = useRef(null);
   const iframeRef_WidgetScoreboard = useRef(null);
 
+  useEffect(() => {
+    EventsOn("widgets:config-changed", (widgets) => {
+      if (widgets) {
+        useAppStore.getState().setWidgets(widgets);
+      }
+    });
+
+    return () => {
+      EventsOff("widgets:config-changed");
+    };
+  }, []);
+
   return (
     <div className={`flex flex-col h-screen min-w-[80rem] max-w-full overflow-hidden transition-colors duration-300 ${themeClasses.app}`}>
       <WindowTitleBar/>
@@ -219,6 +306,10 @@ const App = () => {
             <HeaderPlate
               locale={locale.HeaderPanel}
               updateConfig={updateConfig}
+              integrationsLocked={
+                activeTab === "notifications" &&
+                (isMailingRunning || isProcessingNS)
+              }
               updateInfo={updateInfo}
               check={check}
               handleInstallUpdate={handleInstallUpdate}
@@ -253,7 +344,11 @@ const App = () => {
                     locale={locale.DatabasePanel}
                   />
                 )}
-                {activeTab === "widgetBracket" && (
+                <div
+                  className={
+                    activeTab === "widgetBracket" ? "contents" : "hidden"
+                  }
+                >
                   <WidgetBracketPanel
                     locale={locale.WidgetBracketPanel}
                     updateConfig={updateConfig}
@@ -268,7 +363,7 @@ const App = () => {
                     urlValidation={urlValidationWidgetBracket}
                     setURLValidation={setURLValidationWidgetBracket}
                   />
-                )}
+                </div>
 
                 {activeTab === "integrations" && (
                   <IntegrationsPanel
@@ -283,11 +378,27 @@ const App = () => {
                     updateConfig={updateConfig}
                   />
                 )}
+                {activeTab === "settings" && (
+                  <SettingsPanel
+                    locale={locale.SettingsPanel}
+                    scoreboardLocale={locale.WidgetScoreboardPanel}
+                    selectWidgetSlot={selectWidgetSlot}
+                    renameWidgetSlot={renameWidgetSlot}
+                    resetWidgetSlot={resetWidgetSlot}
+                    updateConfig={updateConfig}
+                  />
+                )}
 
                 
-                {activeTab === "widgetScoreboard" && (
+                <div
+                  className={
+                    activeTab === "widgetScoreboard" ? "contents" : "hidden"
+                  }
+                >
                   <WidgetScoreboardPanel
                     locale={locale.WidgetScoreboardPanel}
+                    pickerLocale={locale.WidgetElectronicQueuePanel}
+                    isActive={activeTab === "widgetScoreboard"}
                     updateConfig={updateConfig}
                     selectWidgetSlot={selectWidgetSlot}
                     renameWidgetSlot={renameWidgetSlot}
@@ -298,16 +409,43 @@ const App = () => {
                     setIsWidgetScoreboardRunning={setIsWidgetScoreboardRunning}
                     iframeRef_WidgetScoreboard={iframeRef_WidgetScoreboard}
                   />
-                )}
+                </div>
+
+                <div
+                  className={
+                    activeTab === "widgetElectronicQueue"
+                      ? "contents"
+                      : "hidden"
+                  }
+                >
+                  <WidgetElectronicQueue
+                    locale={locale.WidgetElectronicQueuePanel}
+                    updateConfig={updateConfig}
+                    isProcessing={isProcessingWEQ}
+                    setIsProcessingWEQ={setIsProcessingWEQ}
+                    isWidgetElectronicQueueRunning={isWidgetElectronicQueueRunning}
+                    setIsWidgetElectronicQueueRunning={setIsWidgetElectronicQueueRunning}
+                  />
+                </div>
               </main>
 
-              <LoggerPlate
-                locale={locale.LogPanel}
-              />
+              {!hideLogsWindow && (
+                <LoggerPlate
+                  locale={locale.LogPanel}
+                />
+              )}
             </div>
           </div>
         )}
       </div>
+
+      <PanelPasswordsModal
+        isOpen={pendingPanelPasswords.length > 0}
+        passwords={pendingPanelPasswords}
+        locale={locale?.SettingsPanel}
+        themeClasses={themeClasses}
+        onClose={closePendingPanelPasswords}
+      />
       </div>
   );
 };

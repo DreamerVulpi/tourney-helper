@@ -1,3 +1,7 @@
+export interface Hotkeys {
+  [actionId: string]: string;
+}
+
 export interface Settings {
   Language: string;
   Theme: string;
@@ -5,6 +9,13 @@ export interface Settings {
   IgnoredVersion: string;
   SidePanelCollapsed: boolean;
   DebugMode: boolean;
+  UiScale: number;
+  FormatOffset: number;
+  HideLogsWindow: boolean;
+  DisableHotkeys: boolean;
+  MatchFormatMode: string;
+  BracketWidgetLanguage: string;
+  Hotkeys: Hotkeys;
 }
 
 export interface WidgetBracket {
@@ -41,6 +52,9 @@ export interface WidgetScoreboard {
   theme: string;
   titleMatch: string;
   fontFamily: string;
+  fontWeight: number;
+  fontItalic: boolean;
+  fontUppercase: boolean;
   mainFontSize: number;
   hideLogos: boolean;
   hideFlags: boolean;
@@ -49,13 +63,55 @@ export interface WidgetScoreboard {
   sideWidth: number;
   plateMode: string;
   format: string;
+  hidden: boolean;
+  showAnimation: string;
+  hideAnimation: string;
+  scoreAnimation: string;
+  showAnimationDuration: number;
+  hideAnimationDuration: number;
+  scoreAnimationDuration: number;
+  elementShadow: boolean;
+  textShadow: boolean;
+  textStroke: boolean;
+  textStrokeColor: string;
+  textStrokeWidth: number;
+  titleOffsetY: number;
+  sideOffsetY: number;
+  syncWithQueue: boolean;
+  previewMode: string;
+  previewResolution: string;
+  formatOffset: number;
+  titlePlateImage: string;
+  formatPlateImage: string;
+  plateBackdropImage: string;
+  plateBackdropEnabled: boolean;
+  seamlessPlates: boolean;
+  swapSidesSeq?: number;
   P1: ScoreboardSide;
   P2: ScoreboardSide;
+}
+
+export interface WidgetElectronicQueue {
+  theme: string;
+  mode: string;
+  onlineScale: number;
+  offlineScale: number;
+  lobbyScale: number;
+  trialPointValue: number;
+  trialFailPenalty: number;
+  trialWinStreakBonus: number;
+  lobbyPointValue: number;
+  lobbyWinStreakBonus: number;
+  lobbyRoundPointValue: number;
+  lobbyWinStreakLimit: number;
+  lobbyRoundCells: number;
+  muted: boolean;
 }
 
 export interface WidgetsCfg {
   bracket: WidgetBracket;
   scoreboard: WidgetScoreboard;
+  electronicQueue: WidgetElectronicQueue;
   bracketSlots: WidgetBracket[];
   scoreboardSlots: WidgetScoreboard[];
   bracketSlotNames: string[];

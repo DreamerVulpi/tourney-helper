@@ -40,6 +40,7 @@ interface AppState {
   statusDatabase: string;
   statusWidgetBracket: string;
   statusWidgetScoreboard: string;
+  statusWidgetElectronicQueue: string;
 
   // Selection
   activeTournamentPlatform: string;
@@ -80,6 +81,7 @@ interface AppState {
   setStatusDatabase: (s: string) => void;
   setStatusWidgetBracket: (s: string) => void;
   setStatusWidgetScoreboard: (s: string) => void;
+  setStatusWidgetElectronicQueue: (s: string) => void;
 
   setActiveTournamentPlatform: (p: string) => void;
   setActiveDeliveryMethod: (m: string) => void;
@@ -134,6 +136,7 @@ export const useAppStore = create<AppState>((set) => ({
   statusDatabase: SERVICE_STATUS.RUNNING,
   statusWidgetBracket: SERVICE_STATUS.OFF,
   statusWidgetScoreboard: SERVICE_STATUS.OFF,
+  statusWidgetElectronicQueue: SERVICE_STATUS.OFF,
 
   // Selection
   activeTournamentPlatform: '',
@@ -200,6 +203,8 @@ export const useAppStore = create<AppState>((set) => ({
     set({ statusWidgetBracket }),
   setStatusWidgetScoreboard: ( statusWidgetScoreboard ) =>
     set({ statusWidgetScoreboard}),
+  setStatusWidgetElectronicQueue: (statusWidgetElectronicQueue) =>
+    set({ statusWidgetElectronicQueue }),
   setActiveTournamentPlatform: (activeTournamentPlatform) =>
     set({ activeTournamentPlatform }),
   setActiveDeliveryMethod: (activeDeliveryMethod) =>

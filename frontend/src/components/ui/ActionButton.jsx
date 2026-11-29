@@ -6,13 +6,12 @@ export const ActionButton = React.memo(function ActionButton({
 
   loading = false,
   disabled = false,
-
-  expandOnHover = false,
-  collapsedWidth = "w-14",
-  expandedWidth = "hover:w-52",
+  compact = false,
+  iconOnly = false,
 
   className = "",
   iconClassName = "",
+  title,
 
   onClick,
 }) {
@@ -23,13 +22,15 @@ export const ActionButton = React.memo(function ActionButton({
       type="button"
       disabled={isDisabled}
       onClick={onClick}
+      title={title}
+      aria-label={title}
       className={`
         relative
         flex
         items-center
         justify-center
         overflow-hidden
-        h-14
+        ${compact ? "h-11" : "h-14"}
         rounded-2xl
         font-black
         text-lg
@@ -41,49 +42,30 @@ export const ActionButton = React.memo(function ActionButton({
         group
         text-white
 
-        ${
-          expandOnHover
-            ? `${collapsedWidth} px-0 ${expandedWidth}`
-            : "px-10"
-        }
+        ${iconOnly ? "w-11 px-0" : compact ? "px-4" : "px-10"}
 
         ${
           isDisabled
             ? "opacity-40 cursor-not-allowed grayscale"
-            : "hover:scale-[1.02] active:scale-95"
+            : "active:scale-95"
         }
 
         ${className}
       `}
     >
+      {!isDisabled && (
+        <span className="pointer-events-none absolute inset-0 -translate-x-full skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent opacity-0 transition-all duration-700 ease-out group-hover:translate-x-full group-hover:opacity-100" />
+      )}
+
       {/* Центрирующий контейнер по обеим осям */}
       <div
-        className={`
-          flex items-center justify-center
-          ${expandOnHover ? "gap-0 group-hover:gap-3 duration-300" : "gap-4"}
-        `}
+        className={`flex items-center justify-center ${iconOnly ? "gap-0" : "gap-4"}`}
       >
         {loading ? (
           <>
             <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin shrink-0" />
 
-            <span
-              className={
-                expandOnHover
-                  ? `
-                    max-w-0
-                    overflow-hidden
-                    whitespace-nowrap
-                    opacity-0
-                    duration-300
-                    group-hover:max-w-[200px]
-                    group-hover:opacity-100
-                  `
-                  : ""
-              }
-            >
-              {children}
-            </span>
+            {!iconOnly && <span>{children}</span>}
           </>
         ) : (
           <>
@@ -93,25 +75,7 @@ export const ActionButton = React.memo(function ActionButton({
               </div>
             )}
 
-            <span
-              className={
-                expandOnHover
-                  ? `
-                    flex
-                    items-center
-                    max-w-0
-                    overflow-hidden
-                    whitespace-nowrap
-                    opacity-0
-                    duration-300
-                    group-hover:max-w-[200px]
-                    group-hover:opacity-100
-                  `
-                  : ""
-              }
-            >
-              {children}
-            </span>
+            {!iconOnly && <span>{children}</span>}
           </>
         )}
       </div>

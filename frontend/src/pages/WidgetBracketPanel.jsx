@@ -25,22 +25,27 @@ import {
   Boxes,
   Pencil,
   RotateCcw,
+  ShieldCog,
 } from "lucide-react";
 import PanelTemplate from "../components/layout/PanelTemplate.jsx";
 import { getLaunchButtonStyle } from "../utils/themeClasses.jsx";
 import { Field } from "../components/ui/Field.jsx";
+import { HotkeyHint } from "../components/ui/HotkeyHint.jsx";
 import { ButtonFooter } from "../components/ui/ButtonFooter.jsx";
 import { ActionButton } from "../components/ui/ActionButton.jsx";
 import { useStartToggle } from "../hooks/WidgetBracketPanel/useStartToggle.jsx";
 import { ToggleSwitch } from "../components/ui/ToggleSwitch.jsx";
 import { useGetListThemes } from "../hooks/WidgetBracketPanel/useGetListThemes.jsx";
 import { EmptyState } from "../components/ui/EmptyState.jsx";
+import { CopyButton } from "../components/ui/CopyButton.jsx";
+import { HelpHint } from "../components/ui/HelpHint.jsx";
 import PromptModal from "../components/modals/PromptModal.jsx";
 import ConfirmModal from "../components/modals/ConfirmModal.jsx";
-import { ValidateTournamentURL, ParseTournamentURLForWidget } from "../../wailsjs/go/application/App.js"
+import { ValidateTournamentURL, ParseTournamentURLForWidget, OpenURL } from "../../wailsjs/go/application/App.js"
 import { debounce } from "../utils/debounce.jsx";
 import { UrlValidationMessage } from "../hooks/App/useValidationUrl.jsx";
 import { useThemeClasses } from "../hooks/App/useThemeClasses"
+import { useHotkeyAction } from "../hooks/App/useHotkeys.jsx";
 import { getThemeClasses } from "../utils/themeClasses";
 import { useAppStore } from "../store/useAppStore";
 
@@ -61,7 +66,6 @@ const buildBracketURL = (
     clearBackground,
     hideStages,
     bracketMode,
-    scale,
     autoRefresh,
     preview = false,
     cacheBust = false,
@@ -77,7 +81,6 @@ const buildBracketURL = (
   params.set("transparent", clearBackground ? "1" : "0");
   params.set("hideRounds", hideStages ? "1" : "0");
   params.set("bracketMode", bracketMode || "all");
-  params.set("scale", String(clampScale(scale)));
   params.set("autoRefresh", autoRefresh ? "1" : "0");
 
   if (cacheBust) params.set("_ts", String(Date.now()));
@@ -104,6 +107,8 @@ const WidgetBracketPanel = ({
   const lang           = useAppStore((s) => s.lang);
   const widgetBaseUrl  = useAppStore((s) => s.widgetBaseUrl);
   const setStatusWidgetBracket = useAppStore((s) => s.setStatusWidgetBracket);
+  const activeTab = useAppStore((s) => s.activeTab);
+  const isHotkeyPageActive = activeTab === "widgetBracket";
   
   // ---- производные ----
   const themeClasses = useThemeClasses(getThemeClasses);
@@ -137,16 +142,24 @@ const WidgetBracketPanel = ({
   const themeOptions = useGetListThemes();
 
   const [iframeLoaded, setIframeLoaded] = useState(false);
+  const [bracketScale, setBracketScale] = useState(1.0);
+  const [playerPathActive, setPlayerPathActive] = useState(false);
   const [slotRename, setSlotRename] = useState({ open: false, index: null });
   const [slotReset, setSlotReset] = useState({ open: false, index: null });
 
   const clearBackground = bracket?.clearBackground ?? false;
   const hideStages      = bracket?.hideStages      ?? false;
   const bracketMode     = bracket?.bracketMode     ?? "all";
-  const scale           = bracket?.scale           ?? 1.0;
   const autoRefresh     = bracket?.autoRefresh     ?? false;
 
   const settings = useAppStore((s) => s.settings);
+  const rawBracketWidgetLanguage = String(
+    settings?.BracketWidgetLanguage ?? settings?.bracketWidgetLanguage ?? "",
+  ).toUpperCase();
+  const bracketWidgetLanguage = ["EN", "RU"].includes(rawBracketWidgetLanguage)
+    ? rawBracketWidgetLanguage
+    : "";
+  const widgetLang = bracketWidgetLanguage || lang;
   const selections = settings?.integrationsSelections || {};
   const authorizations = useAppStore((s) => s.authorizations);
 
@@ -180,7 +193,7 @@ const WidgetBracketPanel = ({
     setSlotReset({ open: false, index: null });
   }, [slotReset.index, resetWidgetSlot, locale.SlotLabel]);
 
-  const readyScale = clampScale(scale);
+  const readyScale = clampScale(bracketScale);
 
   const debouncedParseGridId = useMemo(
   () => debounce(async (rawUrl) => {
@@ -288,10 +301,16 @@ const WidgetBracketPanel = ({
 
   const handleScaleChange = useCallback((value) => {
     const num = clampScale(value);
-    updateConfig("widgets", {
-      bracket: { scale: num },
-    });
-  }, [updateConfig]);
+    setBracketScale(num);
+
+    const iframe = iframeRef_WidgetBracket?.current;
+    if (iframe?.contentWindow) {
+      iframe.contentWindow.postMessage(
+        { type: "bracket:scale-changed", scale: num },
+        "*",
+      );
+    }
+  }, [iframeRef_WidgetBracket]);
 
   const handleAutoRefreshChange = useCallback((value) => {
     updateConfig("widgets", {
@@ -301,16 +320,16 @@ const WidgetBracketPanel = ({
 
   const getButtonStyle = getLaunchButtonStyle(isWidgetBracketRunning, false);
 
-  // Полный URL с флагами — нужен только для отображения в UI (LinkOfWidget)
-  const bracketUrl = useMemo(() => buildBracketURL(widgetBaseUrl, bracketId, {
-      theme: themeBracket,
-      lang,
-      clearBackground,
-      hideStages,
-      bracketMode,
-      scale,
-      autoRefresh,
-  }), [widgetBaseUrl, bracketId, themeBracket, lang, clearBackground, hideStages, bracketMode, scale, autoRefresh]);
+  // Короткая ссылка для показа и копирования; состояние берётся с сервера.
+  const bracketUrl = useMemo(
+    () => (widgetBaseUrl ? `${widgetBaseUrl}/b` : ""),
+    [widgetBaseUrl],
+  );
+
+  const settingsPanelUrl = useMemo(
+    () => (widgetBaseUrl ? `${widgetBaseUrl}/p/b` : ""),
+    [widgetBaseUrl],
+  );
 
 
   // ---------- URL iframe на момент старта ----------
@@ -329,18 +348,22 @@ const WidgetBracketPanel = ({
 
       setIframeSrc(buildBracketURL(widgetBaseUrl, bracketId, {
           theme: themeBracket,
-          lang,
+          lang: widgetLang,
           clearBackground,
           hideStages,
           bracketMode,
-          scale,
           autoRefresh,
           preview: true,
           cacheBust: true,
       }));
       setIframeLoaded(false);
       // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isWidgetBracketRunning, widgetBaseUrl, bracketId, themeBracket, lang]);
+  }, [isWidgetBracketRunning, widgetBaseUrl, bracketId, themeBracket, widgetLang]);
+
+  // При смене сетки/перезагрузке iframe путь игрока сбрасывается.
+  useEffect(() => {
+      setPlayerPathActive(false);
+  }, [bracketId, iframeSrc]);
 
  
 
@@ -359,8 +382,8 @@ const WidgetBracketPanel = ({
                       transparent: clearBackground,
                       hideRounds: hideStages,
                       bracketMode: bracketMode,
-                      scale: readyScale,
                       autoRefresh: autoRefresh,
+                      lang: widgetLang,
                   },
               },
               "*",
@@ -374,17 +397,16 @@ const WidgetBracketPanel = ({
       clearBackground,
       hideStages,
       bracketMode,
-      readyScale,
       autoRefresh,
+      widgetLang,
       isWidgetBracketRunning,
       iframeSrc,
       iframeRef_WidgetBracket,
   ]);
 
   // ---------- Синхронизация зума из виджета ----------
-  // Внутри iframe есть кнопки зума и Ctrl+колесо. Когда пользователь
-  // меняет масштаб там, виджет сообщает об этом хосту, чтобы значение
-  // сохранилось в конфиге и не сбрасывалось при следующем изменении флагов.
+  // Внутри iframe есть кнопки зума и Ctrl+колесо. Виджет сообщает
+  // актуальный масштаб, чтобы ползунок панели показывал текущее значение.
   useEffect(() => {
       if (!isWidgetBracketRunning) return;
 
@@ -392,17 +414,29 @@ const WidgetBracketPanel = ({
           const data = event.data;
           if (!data || data.type !== "bracket:zoom-changed") return;
 
-          const next = clampScale(data.scale);
-          if (Math.abs(next - readyScale) < 0.001) return;
-
-          updateConfig("widgets", {
-              bracket: { scale: next },
-          });
+          setBracketScale(clampScale(data.scale));
       };
 
       window.addEventListener("message", handleMessage);
       return () => window.removeEventListener("message", handleMessage);
-  }, [isWidgetBracketRunning, readyScale, updateConfig]);
+  }, [isWidgetBracketRunning]);
+
+  // ---------- Блокировка режима отображения в режиме пути игрока ----------
+  useEffect(() => {
+      if (!isWidgetBracketRunning) {
+          setPlayerPathActive(false);
+          return;
+      }
+
+      const handlePlayerPathState = (event) => {
+          const data = event.data;
+          if (!data || data.type !== "bracket:player-search-active") return;
+          setPlayerPathActive(!!data.active);
+      };
+
+      window.addEventListener("message", handlePlayerPathState);
+      return () => window.removeEventListener("message", handlePlayerPathState);
+  }, [isWidgetBracketRunning]);
     // Start доступен, только если:
   //  - виджет ещё не запущен
   //  - URL валиден
@@ -428,9 +462,60 @@ const WidgetBracketPanel = ({
   // Блокируется только во время обработки.
   const isStopDisabled = isProcessing; 
 
+  useHotkeyAction("pageStart", () => {
+    if (isStartDisabled) return;
+    handleWidgetBracketToggle();
+  }, isHotkeyPageActive);
+
+  useHotkeyAction("pageStop", () => {
+    if (!isWidgetBracketRunning || isStopDisabled) return;
+    handleWidgetBracketToggle();
+  }, isHotkeyPageActive);
+
+  useHotkeyAction("widgetNextTheme", () => {
+    if (themeOptions.length === 0) return;
+    const currentIndex = themeOptions.findIndex(
+      (option) => option.value === themeBracket,
+    );
+    const next = themeOptions[(currentIndex + 1) % themeOptions.length];
+    if (next) handleThemeBracketChange(next.value);
+  }, isHotkeyPageActive);
+
+  useHotkeyAction("widgetNextSlot", () => {
+    const slotCount = bracketSlotItems.length || 5;
+    const next = (Number(activeBracketSlot) + 1) % slotCount;
+    selectWidgetSlot?.("bracket", next);
+  }, isHotkeyPageActive);
+
+  useHotkeyAction("nextMode", () => {
+    const modes = ["all", "winners", "losers"];
+    const currentIndex = modes.indexOf(bracketMode);
+    handleBracketModeChange(modes[(currentIndex + 1) % modes.length]);
+  }, isHotkeyPageActive);
+
+  useHotkeyAction("scaleUp", () => {
+    handleScaleChange(clampScale(readyScale + 0.05));
+  }, isHotkeyPageActive);
+
+  useHotkeyAction("scaleDown", () => {
+    handleScaleChange(clampScale(readyScale - 0.05));
+  }, isHotkeyPageActive);
+
+  useHotkeyAction("bracketClearBackground", () => {
+    handleClearBackgroundChange(!clearBackground);
+  });
+
+  useHotkeyAction("bracketHideStages", () => {
+    handleHideStagesChange(!hideStages);
+  });
+
+  useHotkeyAction("bracketAutoRefresh", () => {
+    handleAutoRefreshChange(!autoRefresh);
+  });
+
   return (
     <PanelTemplate themeClasses={themeClasses}>
-      <div className="grid grid-cols-16 gap-8 items-stretch flex-1 min-h-0">
+      <div className="grid grid-cols-17 gap-8 items-stretch flex-1 min-h-0">
         <div className="col-span-12 min-h-0 h-full">
           <div className={`relative w-full h-full rounded-[0.5rem] ${themeClasses.button}`}>
             {/* ============================================================
@@ -482,20 +567,32 @@ const WidgetBracketPanel = ({
             {urlValidation.valid !== false && isWidgetBracketRunning && bracketUrl && iframeSrc && (
                 <>
                     <iframe
+                        key={iframeSrc}
                         src={iframeSrc}
                         ref={iframeRef_WidgetBracket}
                         className="absolute inset-0 block w-full h-full border-0 rounded-[0.5rem]"
                         title="Tournament Bracket"
                         allowtransparency="true"
+                        draggable={false}
                         onLoad={() => setIframeLoaded(true)}
-                        style={{ background: "transparent" }}
+                        style={{ background: "transparent", userSelect: "none" }}
                     />
 
                     {/* Плавающая панель сверху */}
                     <div className="absolute top-4 right-4 z-10 flex flex-col gap-2 w-80">
                         <ToggleSwitch
                             solid={true}
-                            label={locale.BracketDisplayMode}
+                            disabled={playerPathActive}
+                            label={
+                                <>
+                                    {locale.BracketDisplayMode}
+                                    <HotkeyHint
+                                        actionId="nextMode"
+                                        hint={locale.BracketDisplayModeHint}
+                                        themeClasses={themeClasses}
+                                    />
+                                </>
+                            }
                             value={bracketMode}
                             options={[
                                 { value: "all", label: locale.AllMode, icon: Layers },
@@ -508,12 +605,60 @@ const WidgetBracketPanel = ({
                         />
                     </div>
 
-                    <div className="absolute bottom-4 left-3 z-10 w-72">
+                    <div className="absolute bottom-4 left-3 z-10 flex w-72 flex-col gap-2">
+                      {isWidgetBracketRunning && settingsPanelUrl && (
+                        <div
+                          role="link"
+                          tabIndex={0}
+                          onClick={() => OpenURL(settingsPanelUrl)}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter" || event.key === " ") {
+                              event.preventDefault();
+                              OpenURL(settingsPanelUrl);
+                            }
+                          }}
+                          style={{ height: "2rem" }}
+                          className={`relative flex cursor-pointer items-center rounded-xl border px-3 font-mono text-xs font-bold transition-colors ${
+                            theme === "dark"
+                              ? "bg-[#1d293d] border-white/10 text-amber-400 hover:bg-[#2a3a55] hover:text-amber-300"
+                              : "bg-[#c1c4c7] border-slate-300 text-amber-700 hover:bg-[#d1d4d7] hover:text-amber-800"
+                          }`}
+                        >
+                          <div className="flex w-full min-w-0 items-center gap-2">
+                            <span
+                              className="flex shrink-0 items-center"
+                              onClick={(event) => event.stopPropagation()}
+                            >
+                              <ShieldCog size={14} className="shrink-0" />
+                              <HelpHint
+                                hint={locale.SettingsPanelLinkHint}
+                                themeClasses={themeClasses}
+                              />
+                            </span>
+
+                            <span className="min-w-0 flex-1 truncate text-center text-xs font-mono font-bold leading-none select-text">
+                              {settingsPanelUrl}
+                            </span>
+
+                            <span
+                              className="shrink-0"
+                              onClick={(event) => event.stopPropagation()}
+                            >
+                              <CopyButton
+                                text={settingsPanelUrl}
+                                themeClasses={themeClasses}
+                              />
+                            </span>
+                          </div>
+                        </div>
+                      )}
+
                       {isWidgetBracketRunning && bracketUrl && (
                         <Field
                           solid={true}
                           variant="copy"
                           icon={Link2}
+                          iconHint={locale.LinkOfWidgetHint}
                           value={bracketUrl}
                           height="2rem"
                           themeClasses={themeClasses}
@@ -532,6 +677,8 @@ const WidgetBracketPanel = ({
                             step={0.05}
                             onChange={handleScaleChange}
                             value={readyScale}
+                            valueHint={locale.ScaleHint}
+                            valueHintActions={["scaleUp", "scaleDown"]}
                             themeClasses={themeClasses}
                         />
                     </div>
@@ -554,12 +701,21 @@ const WidgetBracketPanel = ({
         </div>
 
         {/* Правая часть */}
-        <div className="col-span-4 flex flex-col h-full">
+        <div className="col-span-5 flex flex-col h-full">
           <div className="space-y-2">
             <Field
               variant="multiselect"
               single
-              label={locale.SlotLabel}
+              label={
+                <>
+                  {locale.SlotLabel}
+                  <HotkeyHint
+                    actionId="widgetNextSlot"
+                    hint={locale.SlotHint}
+                    themeClasses={themeClasses}
+                  />
+                </>
+              }
               icon={Boxes}
               value={[String(activeBracketSlot)]}
               onChange={(values) =>
@@ -627,7 +783,16 @@ const WidgetBracketPanel = ({
             </div>
             <Field
               variant="select"
-              label={locale.ListOfThemes}
+              label={
+                <>
+                  {locale.ListOfThemes}
+                  <HotkeyHint
+                    actionId="widgetNextTheme"
+                    hint={locale.ThemeHint}
+                    themeClasses={themeClasses}
+                  />
+                </>
+              }
               icon={Paintbrush}
               onChange={handleThemeBracketChange}
               value={themeBracket}
@@ -635,7 +800,16 @@ const WidgetBracketPanel = ({
               items={themeOptions}
             />
             <ToggleSwitch
-              label={locale.ClearBackground}
+              label={
+                <>
+                  {locale.ClearBackground}
+                  <HotkeyHint
+                    actionId="bracketClearBackground"
+                    hint={locale.ClearBackgroundHint}
+                    themeClasses={themeClasses}
+                  />
+                </>
+              }
               icon={Wallpaper}
               checked={clearBackground}
               color="amber"
@@ -643,7 +817,16 @@ const WidgetBracketPanel = ({
               onChange={handleClearBackgroundChange}
             />
             <ToggleSwitch
-              label={locale.HideTheStages}
+              label={
+                <>
+                  {locale.HideTheStages}
+                  <HotkeyHint
+                    actionId="bracketHideStages"
+                    hint={locale.HideStagesHint}
+                    themeClasses={themeClasses}
+                  />
+                </>
+              }
               icon={List}
               checked={hideStages}
               color="amber"
@@ -651,7 +834,16 @@ const WidgetBracketPanel = ({
               onChange={handleHideStagesChange}
             />
             <ToggleSwitch
-              label={locale.AutoRefresh}
+              label={
+                <>
+                  {locale.AutoRefresh}
+                  <HotkeyHint
+                    actionId="bracketAutoRefresh"
+                    hint={locale.AutoRefreshHint}
+                    themeClasses={themeClasses}
+                  />
+                </>
+              }
               icon={RefreshCw}
               checked={autoRefresh}
               color="amber"
@@ -667,7 +859,6 @@ const WidgetBracketPanel = ({
                 icon={isWidgetBracketRunning ? Square : Play}
                 loading={isProcessing}
                 disabled={isWidgetBracketRunning ? isStopDisabled : isStartDisabled}
-                expandOnHover={isWidgetBracketRunning && !isProcessing}
                 className={getButtonStyle}
                 iconClassName="fill-white"
                 onClick={handleWidgetBracketToggle}

@@ -28,11 +28,15 @@ import {
   Link2,
   Layers,
   Move,
-  Boxes
+  Boxes,
+  Crop,
+  ShieldCog
 } from "lucide-react";
 import PanelTemplate from "../components/layout/PanelTemplate.jsx";
 import { getLaunchButtonStyle } from "../utils/themeClasses.jsx";
 import { Field } from "../components/ui/Field.jsx";
+import { HelpHint } from "../components/ui/HelpHint.jsx";
+import { HotkeyHint } from "../components/ui/HotkeyHint.jsx";
 import { TabbedRange } from "../components/ui/TabbedRange.jsx";
 import { ScoreOffsetPad } from "../components/ui/ScoreOffsetPad.jsx";
 import { CompactStepper } from "../components/ui/CompactStepper.jsx";
@@ -48,30 +52,67 @@ import { useGetSystemFonts } from "../hooks/WidgetScoreboardPanel/useGetSystemFo
 import AddLogoModal from "../components/modals/AddLogoModal.jsx";
 import AddPlankModal from "../components/modals/AddPlankModal.jsx";
 import AddIconModal from "../components/modals/AddIconModal.jsx";
+import ImageCropModal from "../components/modals/ImageCropModal.jsx";
+import ElectronicQueueParticipantPickerModal from "../components/modals/ElectronicQueueParticipantPickerModal.jsx";
 import { ResetIconPicker, ResetIconPreview } from "../components/ui/ResetIconPicker.jsx";
 import { ToggleSwitch } from "../components/ui/ToggleSwitch.jsx";
 import ConfirmModal from "../components/modals/ConfirmModal.jsx";
 import PromptModal from "../components/modals/PromptModal.jsx";
 import { ValidationModal } from "../components/ValidationModal.jsx";
-import { DeleteIcon, DeleteLogo, DeletePlank, RenameIcon, RenameLogo, RenamePlank } from "../../wailsjs/go/application/App.js";
+import { CopyButton } from "../components/ui/CopyButton.jsx";
+import {
+  DeleteIcon,
+  DeleteLogo,
+  DeletePlank,
+  GetIconCropSource,
+  GetLogoCropSource,
+  GetPlankCropSource,
+  OpenURL,
+  RenameIcon,
+  RenameLogo,
+  RenamePlank,
+  SaveIconImage,
+  SaveLogoImage,
+  SavePlankImage,
+} from "../../wailsjs/go/application/App.js";
 import { EmptyState } from "../components/ui/EmptyState.jsx";
 import { getThemeClasses } from "../utils/themeClasses.jsx";
 import { useThemeClasses } from "../hooks/App/useThemeClasses";
+import { useHotkeyAction } from "../hooks/App/useHotkeys.jsx";
+import { resolveHotkeys } from "../utils/hotkeys.js";
 import { useAppStore } from "../store/useAppStore";
-import { FORMAT_OPTIONS } from "../utils/formatMatches.js"
+import {
+  FORMAT_OPTIONS,
+  filterFormatOptions,
+} from "../utils/formatMatches.js"
 import { DEFAULT_SCOREBOARD_SIDE as DEFAULT_SIDE, defaultScoreboardSide as defaultSideFor } from "../utils/widgetDefaults.js";
+import { PREVIEW_RESOLUTIONS, normalizePreviewResolution } from "../utils/widgetPreview.js";
+import { DEFAULT_FORMAT_OFFSET, normalizeFormatOffset } from "../utils/formatOffset.js";
+import { normalizeFlagCode } from "../utils/flagCodes.js";
+import { buildScoreboardWidgetState } from "../utils/scoreboardWidgetState.js";
 import { TabbedSection } from "../components/ui/tabbedSection.jsx";
+
+const SCALE_STEP = 0.05;
+const SCALE_UI_MIN = 0.5;
+const SCALE_UI_MAX = 2.0;
+const PREVIEW_CACHE_BUST = Date.now().toString(36);
 
 const clampScale = (s) => {
   const n = parseFloat(s);
   if (!Number.isFinite(n) || n <= 0) return 1.0;
-  return Math.max(0.5, Math.min(2.0, n));
+  return Math.max(SCALE_UI_MIN, Math.min(SCALE_UI_MAX, n));
 };
 
 const clampGap = (s) => {
   const n = parseFloat(s);
   if (!Number.isFinite(n)) return 480;
   return Math.max(100, Math.min(900, n));
+};
+
+const clampCenterGap = (s) => {
+  const n = parseFloat(s);
+  if (!Number.isFinite(n)) return 480;
+  return Math.max(60, Math.min(900, n));
 };
 
 const clampSideWidth = (s) => {
@@ -92,6 +133,71 @@ const clampMainFontSize = (s) => {
   return Math.max(10, Math.min(72, n));
 };
 
+const clampPoints = (value) => {
+  const n = parseInt(value, 10);
+  if (!Number.isFinite(n)) return 0;
+  return Math.max(0, Math.min(999, n));
+};
+
+const ScoreValueInput = ({ value, onChange, label }) => {
+  const cancelRef = useRef(false);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(String(value));
+
+  useEffect(() => {
+    if (!editing) setDraft(String(value));
+  }, [value, editing]);
+
+  const commit = () => {
+    if (cancelRef.current) {
+      cancelRef.current = false;
+      setDraft(String(value));
+      setEditing(false);
+      return;
+    }
+
+    const parsed = parseInt(draft, 10);
+    const next = Number.isFinite(parsed) ? clampPoints(parsed) : value;
+    setDraft(String(next));
+    setEditing(false);
+    if (next !== value) onChange(next);
+  };
+
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      maxLength={3}
+      spellCheck={false}
+      aria-label={label}
+      value={editing ? draft : String(value)}
+      onFocus={(event) => {
+        const input = event.currentTarget;
+        setEditing(true);
+        setDraft(String(value));
+        requestAnimationFrame(() => input.select());
+      }}
+      onChange={(event) => {
+        setDraft(event.target.value.replace(/[^\d]/g, "").slice(0, 3));
+      }}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          event.currentTarget.blur();
+        } else if (event.key === "Escape") {
+          event.preventDefault();
+          cancelRef.current = true;
+          setDraft(String(value));
+          setEditing(false);
+          event.currentTarget.blur();
+        }
+      }}
+      className="text-xl font-bold tabular-nums w-9 text-center translate-y-[11px] bg-transparent p-0 outline-none"
+    />
+  );
+};
+
 const clampResetIconScale = (s) => {
   const n = parseFloat(s);
   if (!Number.isFinite(n)) return 1;
@@ -106,12 +212,26 @@ const FORMAT_SELECT_OPTIONS = [
   ...FORMAT_OPTIONS,
 ];
 
+const PREVIEW_ZOOM_MIN = 0.25;
+const PREVIEW_ZOOM_MAX = 4;
+const clampPreviewZoom = (value) =>
+  Math.max(PREVIEW_ZOOM_MIN, Math.min(PREVIEW_ZOOM_MAX, value));
+const PREVIEW_BACKDROP_STYLE = {
+  backgroundColor: "#0f172a",
+  backgroundImage:
+    "linear-gradient(45deg, rgba(148,163,184,0.12) 25%, transparent 25%), linear-gradient(-45deg, rgba(148,163,184,0.12) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, rgba(148,163,184,0.12) 75%), linear-gradient(-45deg, transparent 75%, rgba(148,163,184,0.12) 75%)",
+  backgroundSize: "20px 20px",
+  backgroundPosition: "0 0, 0 10px, 10px -10px, -10px 0px",
+};
+
 // Хелпер: частичный апдейт стороны P1/P2 + titleMatch через updateConfig
 const patchScoreboard = (updateConfig, patch) =>
   updateConfig("widgets", { scoreboard: patch });
 
 const WidgetScoreboardPlate = ({
   locale,
+  pickerLocale,
+  isActive = true,
   updateConfig,
   selectWidgetSlot,
   renameWidgetSlot,
@@ -130,12 +250,24 @@ const WidgetScoreboardPlate = ({
   );
   const themeClasses = useThemeClasses(getThemeClasses);
   const widgets = useAppStore((s) => s.widgets);
+  const settings = useAppStore((s) => s.settings);
+  const activeTab = useAppStore((s) => s.activeTab);
+  const isHotkeyPageActive = activeTab === "widgetScoreboard";
   const scoreboard = widgets?.scoreboard;
+  const formatOffset = normalizeFormatOffset(
+    scoreboard?.formatOffset ?? DEFAULT_FORMAT_OFFSET,
+  );
 
   // ---- поля из конфига (единый источник истины) ----
   const themeScoreboard = scoreboard?.theme || "default";
   const titleMatch = scoreboard?.titleMatch ?? "CUSTOM NAME";
   const fontFamily = scoreboard?.fontFamily ?? "";
+  const fontWeight =
+    typeof scoreboard?.fontWeight === "number" && scoreboard.fontWeight > 0
+      ? scoreboard.fontWeight
+      : 700;
+  const fontItalic = Boolean(scoreboard?.fontItalic);
+  const fontUppercase = scoreboard?.fontUppercase !== false;
   const mainFontSize = scoreboard?.mainFontSize ?? 24;
   const hideLogos = scoreboard?.hideLogos ?? false;
   const hideFlags = scoreboard?.hideFlags ?? false;
@@ -145,6 +277,62 @@ const WidgetScoreboardPlate = ({
   const plateMode =
     scoreboard?.plateMode === "custom" ? "custom" : "builtin";
   const format = scoreboard?.format ?? "FT2";
+  const hidden = scoreboard?.hidden === true;
+  const seamlessPlates = scoreboard?.seamlessPlates === true;
+  const plateBackdropImage = scoreboard?.plateBackdropImage ?? "";
+  const plateBackdropEnabled = scoreboard?.plateBackdropEnabled !== false;
+  const hotkeysDisabled =
+    settings?.DisableHotkeys ?? settings?.disableHotkeys ?? false;
+  const visibilityHotkey = hotkeysDisabled
+    ? ""
+    : resolveHotkeys(settings?.Hotkeys ?? settings?.hotkeys)
+        .toggleScoreboardVisibility;
+  const visibilityTitleBase = hidden
+    ? locale.ShowWidgetTitle
+    : locale.HideWidgetTitle;
+  const visibilityTitle = visibilityHotkey
+    ? `${visibilityTitleBase} · ${locale.WidgetVisibilityHotkey.replace(
+        "%v",
+        visibilityHotkey,
+      )}`
+    : visibilityTitleBase;
+  const showAnimation = scoreboard?.showAnimation || "default";
+  const hideAnimation = scoreboard?.hideAnimation || "default";
+  const scoreAnimation = scoreboard?.scoreAnimation || "slide";
+  const showAnimationDuration =
+    typeof scoreboard?.showAnimationDuration === "number" && scoreboard.showAnimationDuration > 0
+      ? scoreboard.showAnimationDuration
+      : 500;
+  const hideAnimationDuration =
+    typeof scoreboard?.hideAnimationDuration === "number" && scoreboard.hideAnimationDuration > 0
+      ? scoreboard.hideAnimationDuration
+      : 500;
+  const scoreAnimationDuration =
+    typeof scoreboard?.scoreAnimationDuration === "number" && scoreboard.scoreAnimationDuration > 0
+      ? scoreboard.scoreAnimationDuration
+      : 220;
+  const elementShadow = scoreboard?.elementShadow !== false;
+  const textShadow = scoreboard?.textShadow !== false;
+  const textStroke = Boolean(scoreboard?.textStroke);
+  const textStrokeColor = /^#[0-9a-fA-F]{6}$/.test(
+    String(scoreboard?.textStrokeColor || ""),
+  )
+    ? String(scoreboard.textStrokeColor)
+    : "#000000";
+  const textStrokeWidth = Math.max(
+    1,
+    Math.min(8, Number(scoreboard?.textStrokeWidth) || 1),
+  );
+  const titleOffsetY = Number(scoreboard?.titleOffsetY) || 0;
+  const sideOffsetY = Number(scoreboard?.sideOffsetY) || 0;
+  const previewResolution =
+    PREVIEW_RESOLUTIONS.find(
+      (item) => item.value === normalizePreviewResolution(scoreboard?.previewResolution),
+    ) || PREVIEW_RESOLUTIONS[0];
+  const scoreboardFormatOptions = filterFormatOptions(
+    FORMAT_SELECT_OPTIONS,
+    settings?.MatchFormatMode ?? settings?.matchFormatMode,
+  );
   const p1 = scoreboard?.P1 ?? defaultSideFor("P1");
   const p2 = scoreboard?.P2 ?? defaultSideFor("P2");
   const activeScoreboardSlot = widgets?.activeScoreboardSlot ?? 0;
@@ -179,6 +367,12 @@ const WidgetScoreboardPlate = ({
     }
   }, [plateMode]);
 
+  const lastFormatRef = useRef(format || "FT2");
+
+  useEffect(() => {
+    if (format) lastFormatRef.current = format;
+  }, [format]);
+
   const themeOptions = useGetListScoreboardThemes();
   const flagOptions = useGetListFlags(locale.FlagNames);
   const { logos: logoOptions, reload: reloadLogos } = useGetListLogos();
@@ -193,10 +387,22 @@ const WidgetScoreboardPlate = ({
     [systemFonts, locale.FontDefaultLabel],
   );
   const readyScale = clampScale(scale);
-  const readyGap = clampGap(sideGap);
+  const clampGapForMode = (value) =>
+    seamlessPlates ? clampCenterGap(value) : clampGap(value);
+  const readyGap = clampGapForMode(sideGap);
   const readySideWidth = clampSideWidth(sideWidth);
   const [iframeLoaded, setIframeLoaded] = useState(false);
   const [activeRangeTab, setActiveRangeTab] = useState("scale");
+  const previewContainerRef = useRef(null);
+  const [previewContainerSize, setPreviewContainerSize] = useState({
+    width: 0,
+    height: 0,
+  });
+  const previewOverlayRef = useRef(null);
+  const previewDragRef = useRef(null);
+  const [previewZoom, setPreviewZoom] = useState(1);
+  const [previewPan, setPreviewPan] = useState({ x: 0, y: 0 });
+  const [previewBoardWidth, setPreviewBoardWidth] = useState(0);
   const [addLogoModal, setAddLogoModal] = useState({ open: false, side: null });
   const [addPlankModal, setAddPlankModal] = useState({ open: false, side: null });
   const [addIconModal, setAddIconModal] = useState({ open: false, side: null });
@@ -212,8 +418,188 @@ const WidgetScoreboardPlate = ({
   const [iconRename, setIconRename] = useState({ open: false, name: null });
   const [iconPending, setIconPending] = useState(false);
   const [iconError, setIconError] = useState("");
+  const [logoEdit, setLogoEdit] = useState({ open: false, name: null, dataUrl: "" });
+  const [plankEdit, setPlankEdit] = useState({ open: false, name: null, dataUrl: "" });
+  const [iconEdit, setIconEdit] = useState({ open: false, name: null, dataUrl: "" });
   const [slotRename, setSlotRename] = useState({ open: false, index: null });
   const [slotReset, setSlotReset] = useState({ open: false, index: null });
+  const [playerPicker, setPlayerPicker] = useState({ open: false, side: null });
+
+  useEffect(() => {
+    const el = previewContainerRef.current;
+    if (!el) return;
+
+    const update = () => {
+      setPreviewContainerSize({
+        width: el.clientWidth,
+        height: el.clientHeight,
+      });
+    };
+
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const previewScale = useMemo(() => {
+    const padding = 16;
+    const availableWidth = Math.max(0, previewContainerSize.width - padding);
+    if (!availableWidth) return 0.01;
+
+    const boardWidth = Math.max(
+      1,
+      previewBoardWidth || readySideWidth * 2 + readyGap,
+    );
+    const canvasWidth = Math.max(1, previewResolution.width);
+    const widgetScale = Math.max(
+      0.1,
+      Math.min(1, (canvasWidth - 32) / boardWidth),
+    );
+
+    return Math.max(0.01, availableWidth / (boardWidth * widgetScale));
+  }, [
+    previewContainerSize.width,
+    previewResolution,
+    previewBoardWidth,
+    readySideWidth,
+    readyGap,
+  ]);
+
+  const clampPreviewPan = useCallback(
+    (x, y, scale) => {
+      const visualWidth = previewResolution.width * scale;
+      const visualHeight = previewResolution.height * scale;
+      const maxX = Math.max(
+        0,
+        (previewContainerSize.width + visualWidth) / 2 - 40,
+      );
+      const maxY = Math.max(
+        0,
+        (previewContainerSize.height + visualHeight) / 2 - 40,
+      );
+
+      return {
+        x: Math.max(-maxX, Math.min(maxX, x)),
+        y: Math.max(-maxY, Math.min(maxY, y)),
+      };
+    },
+    [previewContainerSize, previewResolution],
+  );
+
+  const resetPreviewTransform = useCallback(() => {
+    setPreviewZoom(1);
+    setPreviewPan({ x: 0, y: 0 });
+  }, []);
+
+  const applyPreviewZoom = useCallback(
+    (nextZoom) => {
+      const zoom = clampPreviewZoom(nextZoom);
+      setPreviewZoom(zoom);
+      setPreviewPan((current) =>
+        clampPreviewPan(current.x, current.y, previewScale * zoom),
+      );
+    },
+    [previewScale, clampPreviewPan],
+  );
+
+  useEffect(() => {
+    resetPreviewTransform();
+  }, [
+    previewResolution.value,
+    seamlessPlates,
+    activeScoreboardSlot,
+    resetPreviewTransform,
+  ]);
+
+  useEffect(() => {
+    setPreviewBoardWidth(0);
+  }, [
+    activeScoreboardSlot,
+    readySideWidth,
+    readyGap,
+    seamlessPlates,
+    previewResolution.value,
+    themeScoreboard,
+  ]);
+
+  useEffect(() => {
+    const handler = (event) => {
+      const iframe = iframeRef_WidgetScoreboard?.current;
+      if (!iframe || event.source !== iframe.contentWindow) return;
+
+      const data = event.data;
+      if (!data || data.type !== "scoreboard:scale-limit") return;
+
+      const boardWidth = Number(data.boardWidth);
+      if (Number.isFinite(boardWidth) && boardWidth > 0) {
+        setPreviewBoardWidth(boardWidth);
+      }
+    };
+
+    window.addEventListener("message", handler);
+    return () => window.removeEventListener("message", handler);
+  }, [iframeRef_WidgetScoreboard]);
+
+  useEffect(() => {
+    setPreviewPan((current) =>
+      clampPreviewPan(current.x, current.y, previewScale * previewZoom),
+    );
+  }, [previewScale, previewZoom, clampPreviewPan]);
+
+  useEffect(() => {
+    if (!isWidgetScoreboardRunning) return;
+    const el = previewOverlayRef.current;
+    if (!el) return;
+
+    const handler = (event) => {
+      event.preventDefault();
+      applyPreviewZoom(previewZoom * (event.deltaY < 0 ? 1.1 : 0.9));
+    };
+
+    el.addEventListener("wheel", handler, { passive: false });
+    return () => el.removeEventListener("wheel", handler);
+  }, [isWidgetScoreboardRunning, previewZoom, applyPreviewZoom]);
+
+  const handlePreviewPointerDown = useCallback(
+    (event) => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+      previewDragRef.current = {
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        panX: previewPan.x,
+        panY: previewPan.y,
+      };
+    },
+    [previewPan],
+  );
+
+  const handlePreviewPointerMove = useCallback(
+    (event) => {
+      const drag = previewDragRef.current;
+      if (!drag) return;
+      event.preventDefault();
+      const scale = previewScale * previewZoom;
+      setPreviewPan(
+        clampPreviewPan(
+          drag.panX + event.clientX - drag.startX,
+          drag.panY + event.clientY - drag.startY,
+          scale,
+        ),
+      );
+    },
+    [previewScale, previewZoom, clampPreviewPan],
+  );
+
+  const handlePreviewPointerUp = useCallback((event) => {
+    if (previewDragRef.current?.pointerId === event.pointerId) {
+      previewDragRef.current = null;
+      event.currentTarget.releasePointerCapture?.(event.pointerId);
+    }
+  }, []);
 
   const handleWidgetScoreboardToggle = useStartToggle(
     isWidgetScoreboardRunning,
@@ -224,21 +610,10 @@ const WidgetScoreboardPlate = ({
     widgets,
   );
 
-  const scoreboardState = useMemo(() => ({
-    theme: themeScoreboard,
-    titleMatch,
-    fontFamily,
-    mainFontSize,
-    hideLogos,
-    hideFlags,
-    scale: readyScale,
-    sideGap: readyGap,
-    sideWidth: readySideWidth,
-    plateMode,
-    format,
-    P1: p1,
-    P2: p2,
-  }), [themeScoreboard, titleMatch, fontFamily, mainFontSize, hideLogos, hideFlags, readyScale, readyGap, readySideWidth, plateMode, format, p1, p2]);
+  const scoreboardState = useMemo(
+    () => buildScoreboardWidgetState(scoreboard, settings),
+    [scoreboard, settings],
+  );
 
   // ---------- Обработчики конфига ----------
   const handleThemeChange = useCallback(
@@ -250,8 +625,11 @@ const WidgetScoreboardPlate = ({
     [updateConfig],
   );
   const handleSideGapChange = useCallback(
-    (value) => patchScoreboard(updateConfig, { sideGap: clampGap(value) }),
-    [updateConfig],
+    (value) =>
+      patchScoreboard(updateConfig, {
+        sideGap: seamlessPlates ? clampCenterGap(value) : clampGap(value),
+      }),
+    [updateConfig, seamlessPlates],
   );
   const handleSideWidthChange = useCallback(
     (value) => patchScoreboard(updateConfig, { sideWidth: clampSideWidth(value) }),
@@ -273,6 +651,13 @@ const WidgetScoreboardPlate = ({
     (value) => patchScoreboard(updateConfig, { mainFontSize: clampMainFontSize(value) }),
     [updateConfig],
   );
+  const handlePreviewResolutionChange = useCallback(
+    (value) =>
+      patchScoreboard(updateConfig, {
+        previewResolution: normalizePreviewResolution(value),
+      }),
+    [updateConfig],
+  );
 
   const handleFormatChange = useCallback(
     (value) => {
@@ -284,12 +669,29 @@ const WidgetScoreboardPlate = ({
 
     // Смена сторон (Swap)
   const handleSwitchSides = useCallback(() => {
-    // Меняем стороны местами целиком
-    patchScoreboard(updateConfig, {
-      P1: { ...p2 },
-      P2: { ...p1 },
+    const swapSidesSeq = Number(scoreboard?.swapSidesSeq) || 0;
+    const mirrorScoreOffset = (side) => ({
+      ...side,
+      scoreOffsetX: -(Number(side?.scoreOffsetX) || 0),
     });
-  }, [updateConfig, p1, p2]);
+    const nextP1 = mirrorScoreOffset(p2);
+    const nextP2 = mirrorScoreOffset(p1);
+
+    if (plateMode === "custom") {
+      nextP1.plateImage = p1?.plateImage ?? "";
+      nextP2.plateImage = p2?.plateImage ?? "";
+    }
+
+    patchScoreboard(updateConfig, {
+      P1: nextP1,
+      P2: nextP2,
+      swapSidesSeq: swapSidesSeq + 1,
+    });
+  }, [updateConfig, p1, p2, plateMode, scoreboard]);
+
+  const handleToggleWidgetVisibility = useCallback(() => {
+    patchScoreboard(updateConfig, { hidden: !hidden });
+  }, [updateConfig, hidden]);
 
   // Сброс счета (Reset)
   const handleResetScore = useCallback(() => {
@@ -311,6 +713,22 @@ const WidgetScoreboardPlate = ({
     [updateConfig, scoreboard],
   );
 
+  const handlePlayerPicked = useCallback(
+    (player) => {
+      const name = String(
+        player?.gameNickname ||
+          player?.nickname ||
+          player?.messengerLogin ||
+          "",
+      ).trim();
+      if (!name || !playerPicker.side) return;
+
+      updateSide(playerPicker.side, { name });
+      setPlayerPicker({ open: false, side: null });
+    },
+    [playerPicker.side, updateSide],
+  );
+
   // Переключение видимости (Глазик)
   const handleToggleVisibility = useCallback(
     (side, field) => {
@@ -324,7 +742,7 @@ const WidgetScoreboardPlate = ({
   const handleScoreChange = useCallback(
     (side, delta) => {
       const current = scoreboard?.[side]?.points ?? 0;
-      updateSide(side, { points: Math.max(0, current + delta) });
+      updateSide(side, { points: clampPoints(current + delta) });
     },
     [scoreboard, updateSide],
   );
@@ -393,6 +811,15 @@ const WidgetScoreboardPlate = ({
       await DeletePlank(name);
 
       const patch = {};
+      if (scoreboard?.titlePlateImage === name) {
+        patch.titlePlateImage = "";
+      }
+      if (scoreboard?.formatPlateImage === name) {
+        patch.formatPlateImage = "";
+      }
+      if (scoreboard?.plateBackdropImage === name) {
+        patch.plateBackdropImage = "";
+      }
       if (scoreboard?.P1?.plateImage === name) {
         patch.P1 = { ...scoreboard.P1, plateImage: "" };
       }
@@ -420,6 +847,15 @@ const WidgetScoreboardPlate = ({
       const info = await RenamePlank(oldName, newName.trim());
 
       const patch = {};
+      if (scoreboard?.titlePlateImage === oldName) {
+        patch.titlePlateImage = info.name;
+      }
+      if (scoreboard?.formatPlateImage === oldName) {
+        patch.formatPlateImage = info.name;
+      }
+      if (scoreboard?.plateBackdropImage === oldName) {
+        patch.plateBackdropImage = info.name;
+      }
       if (scoreboard?.P1?.plateImage === oldName) {
         patch.P1 = { ...scoreboard.P1, plateImage: info.name };
       }
@@ -438,6 +874,62 @@ const WidgetScoreboardPlate = ({
       setPlankPending(false);
     }
   }, [scoreboard, updateConfig, reloadPlanks]);
+
+  const handleEditLogoApply = useCallback(async (dataUrl) => {
+    const oldName = logoEdit.name;
+    if (!oldName) return;
+
+    const info = await SaveLogoImage(dataUrl, oldName);
+    const finalName = info.name;
+
+    const patch = {};
+    if (scoreboard?.P1?.logoPath === oldName) {
+      patch.P1 = { ...scoreboard.P1, logoPath: finalName };
+    }
+    if (scoreboard?.P2?.logoPath === oldName) {
+      patch.P2 = { ...scoreboard.P2, logoPath: finalName };
+    }
+    if (Object.keys(patch).length) {
+      patchScoreboard(updateConfig, patch);
+    }
+
+    try {
+      await DeleteLogo(oldName);
+    } catch (err) {
+      console.warn("[logo edit] failed to delete old file:", err);
+    }
+
+    await reloadLogos();
+    setLogoEdit({ open: false, name: null, dataUrl: "" });
+  }, [logoEdit.name, scoreboard, updateConfig, reloadLogos]);
+
+  const handleEditPlankApply = useCallback(async (dataUrl) => {
+    const oldName = plankEdit.name;
+    if (!oldName) return;
+
+    const info = await SavePlankImage(dataUrl, oldName);
+    const finalName = info.name;
+
+    const patch = {};
+    if (scoreboard?.P1?.plateImage === oldName) {
+      patch.P1 = { ...scoreboard.P1, plateImage: finalName };
+    }
+    if (scoreboard?.P2?.plateImage === oldName) {
+      patch.P2 = { ...scoreboard.P2, plateImage: finalName };
+    }
+    if (Object.keys(patch).length) {
+      patchScoreboard(updateConfig, patch);
+    }
+
+    try {
+      await DeletePlank(oldName);
+    } catch (err) {
+      console.warn("[plank edit] failed to delete old file:", err);
+    }
+
+    await reloadPlanks();
+    setPlankEdit({ open: false, name: null, dataUrl: "" });
+  }, [plankEdit.name, scoreboard, updateConfig, reloadPlanks]);
 
   const handleDeleteIcon = useCallback(async () => {
     const name = iconDelete.name;
@@ -502,6 +994,108 @@ const WidgetScoreboardPlate = ({
     }
   }, [scoreboard, updateConfig, reloadIcons]);
 
+  const openLogoEditor = useCallback(async (item) => {
+    if (!item?.value) return;
+    try {
+      const dataUrl = await GetLogoCropSource(item.value);
+      setLogoEdit({
+        open: true,
+        name: item.value,
+        dataUrl: dataUrl || item.dataUrl || "",
+      });
+    } catch (err) {
+      setLogoError(String(err?.message ?? err));
+      setLogoEdit({
+        open: true,
+        name: item.value,
+        dataUrl: item.dataUrl || "",
+      });
+    }
+  }, []);
+
+  const openPlankEditor = useCallback(async (item) => {
+    if (!item?.value) return;
+    try {
+      const dataUrl = await GetPlankCropSource(item.value);
+      setPlankEdit({
+        open: true,
+        name: item.value,
+        dataUrl: dataUrl || item.dataUrl || "",
+      });
+    } catch (err) {
+      setPlankError(String(err?.message ?? err));
+      setPlankEdit({
+        open: true,
+        name: item.value,
+        dataUrl: item.dataUrl || "",
+      });
+    }
+  }, []);
+
+  const openIconEditor = useCallback(async (item) => {
+    if (!item?.value) return;
+    try {
+      const dataUrl = await GetIconCropSource(item.value);
+      setIconEdit({
+        open: true,
+        name: item.value,
+        dataUrl: dataUrl || item.dataUrl || "",
+      });
+    } catch (err) {
+      setIconError(String(err?.message ?? err));
+      setIconEdit({
+        open: true,
+        name: item.value,
+        dataUrl: item.dataUrl || "",
+      });
+    }
+  }, []);
+
+  const handleEditIconApply = useCallback(async (dataUrl) => {
+    const oldName = iconEdit.name;
+    if (!oldName) return;
+
+    setIconPending(true);
+    try {
+      const info = await SaveIconImage(dataUrl, oldName);
+      const finalName = info.name;
+
+      const patch = {};
+      if (scoreboard?.P1?.resetIcon === oldName) {
+        patch.P1 = {
+          ...scoreboard.P1,
+          resetIcon: finalName,
+          resetIconData: "",
+        };
+      }
+      if (scoreboard?.P2?.resetIcon === oldName) {
+        patch.P2 = {
+          ...scoreboard.P2,
+          resetIcon: finalName,
+          resetIconData: "",
+        };
+      }
+      if (Object.keys(patch).length) {
+        patchScoreboard(updateConfig, patch);
+      }
+
+      if (finalName !== oldName) {
+        try {
+          await DeleteIcon(oldName);
+        } catch (err) {
+          console.warn("[icon edit] failed to delete old file:", err);
+        }
+      }
+
+      await reloadIcons();
+      setIconEdit({ open: false, name: null, dataUrl: "" });
+    } catch (err) {
+      setIconError(String(err?.message ?? err));
+    } finally {
+      setIconPending(false);
+    }
+  }, [iconEdit.name, scoreboard, updateConfig, reloadIcons]);
+
   const handleRenameSlot = useCallback(
     (newName) => {
       if (slotRename.index === null) return;
@@ -523,42 +1117,40 @@ const WidgetScoreboardPlate = ({
 
   // ---------- URL ----------
   const widgetBaseUrl = `${widgetServerBaseUrl}/widgets/scoreboard`;
-  const baseIframeUrl = `${widgetBaseUrl}?preview=1`;
+
+  const canvasParam = `${previewResolution.width}x${previewResolution.height}`;
 
   const scoreboardUrl = useMemo(() => {
+    if (!widgetServerBaseUrl) return "";
     const params = new URLSearchParams();
-    params.set("theme", themeScoreboard);
-    if (hideLogos) params.set("hideLogos", "1");
-    if (hideFlags) params.set("hideFlags", "1");
-    if (readyScale !== 1.0) params.set("scale", String(readyScale));
-    return `${widgetBaseUrl}?${params.toString()}`;
-  }, [themeScoreboard, hideLogos, hideFlags, readyScale]);
+    if (canvasParam) params.set("canvas", canvasParam);
+    const query = params.toString();
+    return `${widgetServerBaseUrl}/s${query ? `?${query}` : ""}`;
+  }, [widgetServerBaseUrl, canvasParam]);
 
-  // В iframe всегда показываем уменьшенную демонстрацию 0.55x.
-  // Ползунок масштаба влияет только на внешние браузеры.
-  const iframeState = useMemo(
-    () => ({ ...scoreboardState, scale: 0.55 }),
-    [scoreboardState],
+  const settingsPanelUrl = useMemo(
+    () => (widgetServerBaseUrl ? `${widgetServerBaseUrl}/p/s` : ""),
+    [widgetServerBaseUrl],
   );
 
-  // ---------- Фиксируем src при старте ----------
-  // Смена любых параметров не перезагружает iframe:
-  // они применяются в реальном времени через postMessage.
-  const initialSrcRef = useRef(null);
-  useEffect(() => {
-    if (!isWidgetScoreboardRunning) {
-      initialSrcRef.current = null;
-      setIframeLoaded(false);
-      return;
-    }
+  const previewIframeUrl = useMemo(() => {
+    const params = new URLSearchParams();
+    params.set("preview", "1");
+    if (canvasParam) params.set("canvas", canvasParam);
+    params.set("v", PREVIEW_CACHE_BUST);
+    return `${widgetBaseUrl}?${params.toString()}`;
+  }, [widgetBaseUrl, canvasParam]);
 
-    initialSrcRef.current = baseIframeUrl;
+  const iframeState = scoreboardState;
+
+  useEffect(() => {
     setIframeLoaded(false);
-  }, [isWidgetScoreboardRunning]);
+  }, [previewResolution.value, isWidgetScoreboardRunning]);
 
   // ---------- postMessage полного состояния в iframe ----------
   useEffect(() => {
-    if (!isWidgetScoreboardRunning) return;
+    if (!isWidgetScoreboardRunning || !isActive) return;
+    if (previewContainerSize.width <= 0) return;
     const iframe = iframeRef_WidgetScoreboard?.current;
     if (!iframe) return;
 
@@ -575,31 +1167,151 @@ const WidgetScoreboardPlate = ({
     sendState();
     iframe.addEventListener("load", sendState);
 
-    const syncTimer = setTimeout(() => {
-      fetch(`${widgetBaseUrl}/state`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(scoreboardState),
-      }).catch((err) => {
-        console.warn("[scoreboard] state sync failed:", err);
-      });
-    }, 150);
-
     return () => {
       iframe.removeEventListener("load", sendState);
-      clearTimeout(syncTimer);
     };
   }, [
     isWidgetScoreboardRunning,
+    isActive,
+    previewContainerSize.width,
     iframeRef_WidgetScoreboard,
     scoreboardState,
     iframeState,
-    widgetBaseUrl,
+  ]);
+
+  useEffect(() => {
+    if (!isWidgetScoreboardRunning || !isActive) return;
+    if (previewContainerSize.width <= 0) return;
+    const iframe = iframeRef_WidgetScoreboard?.current;
+    if (!iframe) return;
+
+    const refresh = () => {
+      iframe.contentWindow?.postMessage(
+        { type: "scoreboard:refresh-layout" },
+        "*",
+      );
+    };
+    const raf = requestAnimationFrame(refresh);
+    iframe.addEventListener("load", refresh);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      iframe.removeEventListener("load", refresh);
+    };
+  }, [
+    isWidgetScoreboardRunning,
+    isActive,
+    previewContainerSize.width,
+    iframeRef_WidgetScoreboard,
   ]);
 
   const isStartDisabled = isProcessing || isWidgetScoreboardRunning;
   const isStopDisabled = isProcessing;
   const getButtonStyle = getLaunchButtonStyle(isWidgetScoreboardRunning, false);
+
+  useHotkeyAction("pageStart", () => {
+    if (isStartDisabled) return;
+    handleWidgetScoreboardToggle();
+  }, isHotkeyPageActive);
+
+  useHotkeyAction("pageStop", () => {
+    if (!isWidgetScoreboardRunning || isStopDisabled) return;
+    handleWidgetScoreboardToggle();
+  }, isHotkeyPageActive);
+
+  useHotkeyAction("widgetNextTheme", () => {
+    if (plateMode === "custom") return;
+    if (themeOptions.length === 0) return;
+    const currentIndex = themeOptions.findIndex(
+      (option) => option.value === themeScoreboard,
+    );
+    const next = themeOptions[(currentIndex + 1) % themeOptions.length];
+    if (next) handleThemeChange(next.value);
+  }, isHotkeyPageActive);
+
+  useHotkeyAction("widgetNextSlot", () => {
+    const slotCount = scoreboardSlotItems.length || 5;
+    const next = (Number(activeScoreboardSlot) + 1) % slotCount;
+    selectWidgetSlot?.("scoreboard", next);
+  }, isHotkeyPageActive);
+
+  useHotkeyAction("nextMode", () => {
+    const modes = ["builtin", "custom"];
+    const currentIndex = modes.indexOf(plateMode);
+    handlePlateModeChange(modes[(currentIndex + 1) % modes.length]);
+  }, isHotkeyPageActive);
+
+  useHotkeyAction("scaleUp", () => {
+    handleScaleChange(clampScale(readyScale + 0.05));
+  }, isHotkeyPageActive);
+
+  useHotkeyAction("scaleDown", () => {
+    handleScaleChange(clampScale(readyScale - 0.05));
+  }, isHotkeyPageActive);
+
+  useHotkeyAction("p1ScoreUp", () => handleScoreChange("P1", 1));
+  useHotkeyAction("p1ScoreDown", () => handleScoreChange("P1", -1));
+  useHotkeyAction("p2ScoreUp", () => handleScoreChange("P2", 1));
+  useHotkeyAction("p2ScoreDown", () => handleScoreChange("P2", -1));
+
+  useHotkeyAction("p1AddPlayerFromDb", () =>
+    setPlayerPicker({ open: true, side: "P1" }),
+  );
+  useHotkeyAction("p2AddPlayerFromDb", () =>
+    setPlayerPicker({ open: true, side: "P2" }),
+  );
+
+  useHotkeyAction("p1ShowReset", () =>
+    handleToggleVisibility("P1", "showReset"),
+  );
+  useHotkeyAction("p1ShowFlag", () =>
+    handleToggleVisibility("P1", "showFlag"),
+  );
+  useHotkeyAction("p1ShowLogo", () =>
+    handleToggleVisibility("P1", "showLogo"),
+  );
+  useHotkeyAction("p2ShowReset", () =>
+    handleToggleVisibility("P2", "showReset"),
+  );
+  useHotkeyAction("p2ShowFlag", () =>
+    handleToggleVisibility("P2", "showFlag"),
+  );
+  useHotkeyAction("p2ShowLogo", () =>
+    handleToggleVisibility("P2", "showLogo"),
+  );
+
+  useHotkeyAction("switchSides", handleSwitchSides);
+  useHotkeyAction("resetScores", handleResetScore);
+
+  useHotkeyAction("toggleScoreboardVisibility", () => {
+    if (!isWidgetScoreboardRunning || isProcessing) return;
+    handleToggleWidgetVisibility();
+  });
+
+  useHotkeyAction("toggleFormatVisibility", () => {
+    if (format) {
+      lastFormatRef.current = format;
+      handleFormatChange("");
+    } else {
+      handleFormatChange(lastFormatRef.current || "FT2");
+    }
+  });
+
+  useHotkeyAction("gapUp", () => {
+    handleSideGapChange(clampGapForMode(readyGap + 10));
+  });
+
+  useHotkeyAction("gapDown", () => {
+    handleSideGapChange(clampGapForMode(readyGap - 10));
+  });
+
+  useHotkeyAction("widthUp", () => {
+    handleSideWidthChange(clampSideWidth(readySideWidth + 10));
+  });
+
+  useHotkeyAction("widthDown", () => {
+    handleSideWidthChange(clampSideWidth(readySideWidth - 10));
+  });
 
   const EXTRA_TABS = [
     { id: "logo", icon: ImageIcon, label: locale.LogoLabel },
@@ -613,7 +1325,9 @@ const WidgetScoreboardPlate = ({
 
   const renderSideControls = (side, activeTab, setActiveTab) => {
   const data = scoreboard?.[side] ?? defaultSideFor(side);
-  const selectedFlag = flagOptions.find((f) => f.value === data.flag);
+  const selectedFlag = flagOptions.find(
+    (f) => f.value === normalizeFlagCode(data.flag),
+  );
   const selectedLogo = logoOptions.find((l) => l.value === data.logoPath);
   const logoPreview =
     selectedLogo?.dataUrl ||
@@ -626,7 +1340,15 @@ const WidgetScoreboardPlate = ({
       <Field
         icon={Users}
         variant="input"
-        label={locale.TeamNameLabel}
+        label={
+          <>
+            {locale.TeamNameLabel}
+            <HelpHint
+              hint={locale.TeamNameHint}
+              themeClasses={themeClasses}
+            />
+          </>
+        }
         value={data.teamTag ?? ""}
         onChange={(val) => updateSide(side, { teamTag: val })}
         themeClasses={themeClasses}
@@ -638,15 +1360,35 @@ const WidgetScoreboardPlate = ({
   // Блок с именем
   const nameField = (
     <div key="name" className={`flex-1 min-w-0 ${isP2 ? "pl-4" : "pr-4"}`}>
-      <Field
-        icon={User}
-        variant="input"
-        label={side}
-        value={data.name}
-        onChange={(val) => updateSide(side, { name: val })}
-        themeClasses={themeClasses}
-        placeholder={locale.PlayerNamePlaceholder}
-      />
+      <div className="relative min-w-0">
+        <Field
+          icon={User}
+          variant="input"
+          inputClassName="pr-9"
+          label={
+            <>
+              {side}
+              <HelpHint
+                hint={locale.PlayerNameHint}
+                themeClasses={themeClasses}
+              />
+            </>
+          }
+          value={data.name}
+          onChange={(val) => updateSide(side, { name: val })}
+          themeClasses={themeClasses}
+          placeholder={locale.PlayerNamePlaceholder}
+        />
+        <button
+          type="button"
+          onClick={() => setPlayerPicker({ open: true, side })}
+          title={pickerLocale?.PickParticipantButton}
+          aria-label={pickerLocale?.PickParticipantButton}
+          className="absolute right-1 bottom-[0.3rem] z-10 flex h-6 w-6 items-center justify-center rounded-md border border-blue-500/30 bg-blue-600/10 text-blue-500 transition-colors hover:bg-blue-600 hover:text-white"
+        >
+          <Plus size={12} />
+        </button>
+      </div>
     </div>
   );
 
@@ -675,12 +1417,12 @@ const WidgetScoreboardPlate = ({
 
   // Блок со счетом
   const scoreBlock = (
-    <span
+    <ScoreValueInput
       key="pts"
-      className="text-xl font-bold tabular-nums w-6 text-center translate-y-[11px]"
-    >
-      {data.points}
-    </span>
+      label={side}
+      value={data.points ?? 0}
+      onChange={(points) => updateSide(side, { points })}
+    />
   );
 
   // Формируем строку в зависимости от стороны
@@ -756,7 +1498,16 @@ const WidgetScoreboardPlate = ({
                       variant="multiselect"
                       single
                       searchable
-                      label={locale.LogoLabel}
+                      label={
+                        <>
+                          {locale.LogoLabel}
+                          <HotkeyHint
+                            actionId={isP2 ? "p2ShowLogo" : "p1ShowLogo"}
+                            hint={locale.LogoHint}
+                            themeClasses={themeClasses}
+                          />
+                        </>
+                      }
                       value={data.logoPath ? [data.logoPath] : []}
                       onChange={(values) =>
                         updateSide(side, { logoPath: values?.[0] ?? "" })
@@ -778,6 +1529,19 @@ const WidgetScoreboardPlate = ({
                           )}
                           <span className="truncate flex-1 min-w-0">
                             {item.label}
+                          </span>
+                          <span
+                            role="button"
+                            tabIndex={0}
+                            title={locale.EditImageTitle}
+                            onMouseDown={(e) => e.stopPropagation()}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openLogoEditor(item);
+                            }}
+                            className="shrink-0 p-1 rounded hover:bg-white/10 cursor-pointer"
+                          >
+                            <Crop size={12} />
                           </span>
                           <span
                             role="button"
@@ -873,9 +1637,20 @@ const WidgetScoreboardPlate = ({
                     variant="multiselect"
                     single
                     searchable
-                    label={locale.FlagsLabel}
-                    value={data.flag ? [data.flag] : []}
-                    onChange={(values) => updateSide(side, { flag: values?.[0] ?? "" })}
+                    label={
+                      <>
+                        {locale.FlagsLabel}
+                        <HotkeyHint
+                          actionId={isP2 ? "p2ShowFlag" : "p1ShowFlag"}
+                          hint={locale.FlagsHint}
+                          themeClasses={themeClasses}
+                        />
+                      </>
+                    }
+                    value={data.flag ? [normalizeFlagCode(data.flag)] : []}
+                    onChange={(values) =>
+                      updateSide(side, { flag: values?.[0] ?? "" })
+                    }
                     items={flagOptions}
                     locale={locale}
                     themeClasses={themeClasses}
@@ -926,6 +1701,19 @@ const WidgetScoreboardPlate = ({
                         )}
                         <span className="truncate flex-1 min-w-0">
                           {item.label}
+                        </span>
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          title={locale.EditImageTitle}
+                          onMouseDown={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openPlankEditor(item);
+                          }}
+                          className="shrink-0 p-1 rounded hover:bg-white/10 cursor-pointer"
+                        >
+                          <Crop size={12} />
                         </span>
                         <span
                           role="button"
@@ -1014,6 +1802,7 @@ const WidgetScoreboardPlate = ({
                         resetIconData: iconData,
                       })
                     }
+                    onEditCustom={openIconEditor}
                     onRenameCustom={(item) =>
                       setIconRename({ open: true, name: item.value })
                     }
@@ -1068,7 +1857,7 @@ const WidgetScoreboardPlate = ({
                     <ScoreOffsetPad
                       x={data.scoreOffsetX ?? 0}
                       y={data.scoreOffsetY ?? 0}
-                      max={50}
+                      max={100}
                       themeClasses={themeClasses}
                       resetLabel={locale.ScoreOffsetReset}
                       onChange={(x, y) =>
@@ -1149,9 +1938,9 @@ const WidgetScoreboardPlate = ({
     {
       id: "scale",
       label: locale.ScaleTab,
-      min: 0.5,
-      max: 2.0,
-      step: 0.05,
+      min: SCALE_UI_MIN,
+      max: SCALE_UI_MAX,
+      step: SCALE_STEP,
       value: readyScale,
       onChange: handleScaleChange,
       resetValue: 1.0,
@@ -1161,8 +1950,8 @@ const WidgetScoreboardPlate = ({
     },
     {
       id: "gap",
-      label: locale.GapTab,
-      min: 100,
+      label: seamlessPlates ? locale.CenterPlateWidthTab : locale.GapTab,
+      min: seamlessPlates ? 60 : 100,
       max: 900,
       step: 10,
       value: readyGap,
@@ -1191,13 +1980,62 @@ const WidgetScoreboardPlate = ({
     <PanelTemplate themeClasses={themeClasses}>
       <div className="flex flex-col gap-4 flex-1 min-h-0 w-full">
         <div className="col-span-16 min-h-0 flex flex-col gap-4 h-full">
-          
           {/* Превью (Iframe) */}
           <div
-            className={`relative w-full h-38 shrink-0 rounded-[0.5rem] ${themeClasses.button}`}
+            ref={previewContainerRef}
+            className={`relative w-full flex-1 min-h-[9.5rem] overflow-hidden rounded-[0.5rem] ${themeClasses.button}`}
           >
+            {isWidgetScoreboardRunning && (
+              <div className="absolute bottom-14 left-3 z-20 w-auto max-w-[calc(100%-1.5rem)] translate-y-[8px]">
+                <div className={`flex flex-col gap-0.5 rounded-xl border px-2 py-0.5 ${themeClasses.solidField || themeClasses.field}`}>
+                  <span className="flex w-full items-center justify-center text-[10px] font-black uppercase italic">
+                    {locale.WidgetSizeLabel}
+                    <HelpHint
+                      title={locale.WidgetSizeLabel}
+                      text={locale.PreviewZoomHint}
+                      themeClasses={themeClasses}
+                      iconSize={12}
+                    />
+                  </span>
+
+                  <div className="flex flex-nowrap items-center gap-1 whitespace-nowrap">
+                    <div className="w-52">
+                      <Field
+                        variant="select"
+                        value={previewResolution.value}
+                        onChange={(value) => {
+                          resetPreviewTransform();
+                          handlePreviewResolutionChange(value);
+                        }}
+                        items={PREVIEW_RESOLUTIONS.map(({ value, label }) => ({
+                          value,
+                          label,
+                        }))}
+                        themeClasses={{
+                          ...themeClasses,
+                          field: themeClasses.solidField || themeClasses.field,
+                        }}
+                        height="1.6rem"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={resetPreviewTransform}
+                      title={locale.PreviewZoomReset}
+                      aria-label={locale.PreviewZoomReset}
+                      className={`flex h-[1.6rem] w-[1.6rem] shrink-0 items-center justify-center rounded-lg border transition-colors hover:bg-white/10 ${
+                        themeClasses.solidField || themeClasses.field
+                      }`}
+                    >
+                      <RotateCcw size={12} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {!isWidgetScoreboardRunning && (
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 flex flex-col gap-2 w-80">
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-0 pointer-events-none flex flex-col gap-2 w-80">
                 <EmptyState
                   icon={Swords}
                   title={locale.WidgetNotRunning}
@@ -1208,27 +2046,109 @@ const WidgetScoreboardPlate = ({
 
             {isWidgetScoreboardRunning && scoreboardUrl && (
               <>
-                <iframe
-                  src={initialSrcRef.current || baseIframeUrl}
-                  ref={iframeRef_WidgetScoreboard}
-                  className="absolute inset-0 w-full h-full border-0 rounded-[0.5rem]"
-                  title="Scoreboard"
-                  allowtransparency="true"
-                  onLoad={() => setIframeLoaded(true)}
-                  style={{ background: "transparent" }}
-                />
-
-                <div className="absolute bottom-4 left-3 z-10 w-72">
-                  <Field
-                    variant="copy"
-                    icon={Link2}
-                    value={scoreboardUrl}
-                    height="2rem"
-                    themeClasses={themeClasses}
-                  />
+                <div className="absolute inset-0 flex items-start justify-center overflow-hidden">
+                  <div
+                    className="relative overflow-hidden rounded-[0.5rem] border border-white/15"
+                    style={{
+                      ...PREVIEW_BACKDROP_STYLE,
+                      width: previewResolution.width,
+                      height: previewResolution.height,
+                      flex: "0 0 auto",
+                      transform: `translate(${previewPan.x}px, ${previewPan.y}px) scale(${previewScale * previewZoom})`,
+                      transformOrigin: "top center",
+                    }}
+                  >
+                    <iframe
+                      src={previewIframeUrl}
+                      ref={iframeRef_WidgetScoreboard}
+                      className="absolute inset-0 w-full h-full border-0 select-none"
+                      title="Scoreboard"
+                      allowtransparency="true"
+                      draggable={false}
+                      onLoad={() => setIframeLoaded(true)}
+                      style={{ background: "transparent", userSelect: "none" }}
+                    />
+                  </div>
                 </div>
 
-                <div className="absolute bottom-4 right-4 z-10 w-80">
+                <div
+                  ref={previewOverlayRef}
+                  onPointerDown={handlePreviewPointerDown}
+                  onPointerMove={handlePreviewPointerMove}
+                  onPointerUp={handlePreviewPointerUp}
+                  onPointerCancel={handlePreviewPointerUp}
+                  className="absolute inset-0 z-[5] touch-none cursor-grab active:cursor-grabbing"
+                />
+
+                <div className={`absolute bottom-4 left-3 z-10 flex flex-row items-center gap-2 translate-y-[8px] ${
+                  seamlessPlates ? "right-[28rem]" : "right-[22rem]"
+                }`}>
+                  <div className="w-72 shrink-0">
+                    <Field
+                      variant="copy"
+                      icon={Link2}
+                      iconHint={locale.LinkOfWidgetHint}
+                      value={scoreboardUrl}
+                      height="2rem"
+                      solid
+                      themeClasses={themeClasses}
+                    />
+                  </div>
+
+                  {settingsPanelUrl && (
+                    <div className="w-auto min-w-0 max-w-[18rem] shrink">
+                      <div
+                        role="link"
+                        tabIndex={0}
+                        onClick={() => OpenURL(settingsPanelUrl)}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            OpenURL(settingsPanelUrl);
+                          }
+                        }}
+                        style={{ height: "2rem" }}
+                        className={`relative flex cursor-pointer items-center rounded-xl border px-3 font-mono text-xs font-bold transition-colors ${
+                          theme === "dark"
+                            ? "bg-amber-500/10 border-amber-500/30 text-amber-400 hover:bg-amber-500/15"
+                            : "bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100"
+                        }`}
+                      >
+                        <div className="flex w-full min-w-0 items-center gap-2">
+                          <span
+                            className="flex shrink-0 items-center"
+                            onClick={(event) => event.stopPropagation()}
+                          >
+                            <ShieldCog size={14} className="shrink-0" />
+                            <HelpHint
+                              hint={locale.SettingsPanelLinkHint}
+                              themeClasses={themeClasses}
+                              className="ml-1 translate-y-[1px]"
+                            />
+                          </span>
+
+                          <span className="min-w-0 flex-1 truncate text-center text-xs font-mono font-bold leading-none select-text">
+                            {settingsPanelUrl}
+                          </span>
+
+                          <span
+                            className="shrink-0"
+                            onClick={(event) => event.stopPropagation()}
+                          >
+                            <CopyButton
+                              text={settingsPanelUrl}
+                              themeClasses={themeClasses}
+                            />
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className={`absolute bottom-4 right-4 z-10 translate-y-[8px] ${
+                  seamlessPlates ? "w-[26rem]" : "w-80"
+                }`}>
                   <TabbedRange
                     tabs={rangeTabs}
                     activeTab={activeRangeTab}
@@ -1237,28 +2157,6 @@ const WidgetScoreboardPlate = ({
                   />
                 </div>
 
-                <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 w-72">
-                  <ToggleSwitch
-                    label={locale.PlateModeLabel}
-                    value={plateMode}
-                    options={[
-                      {
-                        value: "builtin",
-                        label: locale.BuiltInMode,
-                        icon: Layers,
-                      },
-                      {
-                        value: "custom",
-                        label: locale.CustomMode,
-                        icon: ImageIcon,
-                      },
-                    ]}
-                    color="amber"
-                    compact
-                    themeClasses={themeClasses}
-                    onChange={handlePlateModeChange}
-                  />
-                </div>
               </>
             )}
 
@@ -1275,74 +2173,111 @@ const WidgetScoreboardPlate = ({
           </div>
 
           {/* Игроки: P1 — центр — P2 */}
-          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-3 items-start shrink-0 flex-1 min-w-0">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-3 items-start shrink-0 min-w-0">
             {/* Левая сторона (P1) */}
             {renderSideControls("P1", activeTabP1, setActiveTabP1)}
 
             {/* Центр (Настройки матча) */}
-            <div className="flex flex-col gap-2 items-center w-[17rem]">
-              {/* Слот виджета */}
-              <div className="w-full">
-                <Field
-                  variant="multiselect"
-                  single
-                  label={locale.SlotLabel}
-                  icon={Boxes}
-                  value={[String(activeScoreboardSlot)]}
-                  onChange={(values) =>
-                    selectWidgetSlot?.(
-                      "scoreboard",
-                      Number(values?.[0] ?? 0),
-                    )
-                  }
-                  items={scoreboardSlotItems}
-                  locale={locale}
-                  themeClasses={themeClasses}
-                  height="1.9rem"
-                  maxVisible={5}
-                  renderItem={(item) => (
-                    <span className="flex items-center gap-2 min-w-0 flex-1">
-                      <span className="truncate flex-1 min-w-0">
-                        {item.label}
+            <div className="flex flex-col gap-2 items-center w-[18rem]">
+              {/* Слот + формат */}
+              <div className="w-full flex flex-row gap-1 items-start">
+                <div className="flex-1 min-w-0">
+                  <Field
+                    variant="multiselect"
+                    single
+                    label={
+                      <>
+                        {locale.SlotLabel}
+                        <HotkeyHint
+                          actionId="widgetNextSlot"
+                          hint={locale.SlotHint}
+                          themeClasses={themeClasses}
+                        />
+                      </>
+                    }
+                    icon={Boxes}
+                    value={[String(activeScoreboardSlot)]}
+                    onChange={(values) =>
+                      selectWidgetSlot?.(
+                        "scoreboard",
+                        Number(values?.[0] ?? 0),
+                      )
+                    }
+                    items={scoreboardSlotItems}
+                    locale={locale}
+                    themeClasses={themeClasses}
+                    height="1.9rem"
+                    maxVisible={5}
+                    renderItem={(item) => (
+                      <span className="flex items-center gap-2 min-w-0 flex-1">
+                        <span className="truncate flex-1 min-w-0">
+                          {item.label}
+                        </span>
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          title={locale.RenameSlotTitle}
+                          onMouseDown={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSlotRename({
+                              open: true,
+                              index: Number(item.value),
+                            });
+                          }}
+                          className="shrink-0 p-1 rounded hover:bg-white/10 cursor-pointer"
+                        >
+                          <Pencil size={12} />
+                        </span>
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          title={locale.ResetSlotTitle}
+                          onMouseDown={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSlotReset({
+                              open: true,
+                              index: Number(item.value),
+                            });
+                          }}
+                          className="shrink-0 p-1 rounded text-red-400 hover:bg-red-500/10 cursor-pointer"
+                        >
+                          <RotateCcw size={12} />
+                        </span>
                       </span>
-                      <span
-                        role="button"
-                        tabIndex={0}
-                        title={locale.RenameSlotTitle}
-                        onMouseDown={(e) => e.stopPropagation()}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSlotRename({
-                            open: true,
-                            index: Number(item.value),
-                          });
-                        }}
-                        className="shrink-0 p-1 rounded hover:bg-white/10 cursor-pointer"
-                      >
-                        <Pencil size={12} />
-                      </span>
-                      <span
-                        role="button"
-                        tabIndex={0}
-                        title={locale.ResetSlotTitle}
-                        onMouseDown={(e) => e.stopPropagation()}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSlotReset({
-                            open: true,
-                            index: Number(item.value),
-                          });
-                        }}
-                        className="shrink-0 p-1 rounded text-red-400 hover:bg-red-500/10 cursor-pointer"
-                      >
-                        <RotateCcw size={12} />
-                      </span>
-                    </span>
-                  )}
+                    )}
                 />
+                </div>
+
+                <div className="w-[8rem] shrink-0">
+                  <Field
+                    variant="multiselect"
+                    single
+                    searchable
+                    icon={Swords}
+                    label={
+                      <>
+                        {locale.Format}
+                        <HotkeyHint
+                          actionId="toggleFormatVisibility"
+                          hint={locale.FormatHint}
+                          themeClasses={themeClasses}
+                        />
+                      </>
+                    }
+                    value={[format]}
+                    onChange={handleFormatChange}
+                    items={scoreboardFormatOptions}
+                    locale={locale}
+                    themeClasses={themeClasses}
+                    height="1.9rem"
+                    placeholder={locale.FormatPlaceholder}
+                  />
+                </div>
               </div>
 
-              {/* Title Event + кнопки со стрелками */}
+              {/* Title Event + тема */}
               <div className="w-full flex flex-row gap-1 items-end">
                 <div className="flex-1 min-w-0">
                   <Field
@@ -1352,80 +2287,136 @@ const WidgetScoreboardPlate = ({
                     onChange={handleTitleChange}
                     themeClasses={themeClasses}
                     icon={Trophy}
+                    height="1.9rem"
                     placeholder={locale.TitleEventPlaceholder}
                   />
                 </div>
-                <button
-                  type="button"
-                  onClick={handleSwitchSides}
-                  style={{ height: "1.9rem" }}
-                  className={`w-9 shrink-0 flex items-center justify-center rounded-xl border text-xs font-black uppercase italic ${themeClasses.button}`}
-                  title={locale.SwitchSidesTitle}
-                >
-                  <ArrowLeftRight size={16} className="text-blue-500" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleResetScore}
-                  style={{ height: "1.9rem" }}
-                  className={`w-9 shrink-0 flex items-center justify-center rounded-xl border text-xs font-black uppercase italic ${themeClasses.button}`}
-                  title={locale.ResetScoreTitle}
-                >
-                  <RotateCcw size={16} className="text-blue-500" />
-                </button>
+                <div className="w-[8.5rem] shrink-0">
+                  <Field
+                    variant="select"
+                    label={
+                      <>
+                        {locale.ListOfThemes}
+                        <HotkeyHint
+                          actionId="widgetNextTheme"
+                          hint={locale.ThemeHint}
+                          themeClasses={themeClasses}
+                        />
+                      </>
+                    }
+                    icon={Paintbrush}
+                    onChange={handleThemeChange}
+                    value={themeScoreboard}
+                    disabled={plateMode === "custom"}
+                    themeClasses={themeClasses}
+                    items={themeOptions}
+                    height="1.9rem"
+                  />
+                </div>
               </div>
 
-              {/* Format + Theme */}
-              <div className="w-full flex flex-col gap-2">
-                <div className="flex flex-row gap-1 w-full mt-1 items-start">
-                  <div className="flex-1 min-w-0">
-                    <Field
-                      variant="multiselect"
-                      single
-                      searchable
-                      icon={Swords}
-                      label={locale.Format}
-                      value={[format]}
-                      onChange={handleFormatChange}
-                      items={FORMAT_SELECT_OPTIONS}
-                      locale={locale}
+              {/* Кнопки сторон + режим плашек */}
+              <div className="w-full flex flex-row items-end gap-1">
+                <div className="flex flex-1 min-w-0 flex-row items-end justify-center gap-1">
+                  <div className="flex flex-col items-center gap-0.5 shrink-0">
+                    <HotkeyHint
+                      actionId="switchSides"
+                      hint={locale.SwitchSidesHint}
                       themeClasses={themeClasses}
-                      height="1.9rem"
-                      placeholder={locale.FormatPlaceholder}
+                      className=""
                     />
+                    <button
+                      type="button"
+                      onClick={handleSwitchSides}
+                      style={{ height: "1.9rem" }}
+                      className={`w-9 shrink-0 flex items-center justify-center rounded-xl border text-xs font-black uppercase italic ${themeClasses.button}`}
+                      title={locale.SwitchSidesTitle}
+                    >
+                      <ArrowLeftRight size={16} className="text-blue-500" />
+                    </button>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <Field
-                      variant="select"
-                      label={locale.ListOfThemes}
-                      icon={Paintbrush}
-                      onChange={handleThemeChange}
-                      value={themeScoreboard}
+                  <div className="flex flex-col items-center gap-0.5 shrink-0">
+                    <HotkeyHint
+                      actionId="resetScores"
+                      hint={locale.ResetScoreHint}
                       themeClasses={themeClasses}
-                      items={themeOptions}
+                      className=""
                     />
+                    <button
+                      type="button"
+                      onClick={handleResetScore}
+                      style={{ height: "1.9rem" }}
+                      className={`w-9 shrink-0 flex items-center justify-center rounded-xl border text-xs font-black uppercase italic ${themeClasses.button}`}
+                      title={locale.ResetScoreTitle}
+                    >
+                      <RotateCcw size={16} className="text-blue-500" />
+                    </button>
                   </div>
                 </div>
-                
+
+                <div className="w-[11rem] shrink-0">
+                  <ToggleSwitch
+                    label={
+                      <>
+                        {locale.PlateModeLabel}
+                        <HelpHint
+                          hint={locale.PlateModeHint}
+                          themeClasses={themeClasses}
+                        />
+                      </>
+                    }
+                    value={plateMode}
+                    options={[
+                      {
+                        value: "builtin",
+                        label: locale.BuiltInMode,
+                        icon: Layers,
+                      },
+                      {
+                        value: "custom",
+                        label: locale.CustomMode,
+                        icon: ImageIcon,
+                      },
+                    ]}
+                    color="amber"
+                    compact
+                    solid
+                    bare
+                    themeClasses={themeClasses}
+                    onChange={handlePlateModeChange}
+                  />
+                </div>
               </div>
 
-              {/* Start / Stop Кнопка */}
-              <div className="w-full mt-2 flex justify-center">
+              {/* Start / Stop + visibility */}
+              <div className="w-full mt-2 flex items-stretch justify-center gap-2">
                 <ActionButton
                   icon={isWidgetScoreboardRunning ? Square : Play}
                   loading={isProcessing}
                   disabled={
                     isWidgetScoreboardRunning ? isStopDisabled : isStartDisabled
                   }
-                  expandOnHover={isWidgetScoreboardRunning && !isProcessing}
-                  className={`${getButtonStyle} ${
-                    isWidgetScoreboardRunning ? "" : "w-full"
-                  }`}
+                  className={`${getButtonStyle} flex-1`}
                   iconClassName="fill-white"
                   onClick={handleWidgetScoreboardToggle}
                 >
                   {isWidgetScoreboardRunning ? locale.Stop : locale.Start}
                 </ActionButton>
+
+                <button
+                  type="button"
+                  onClick={handleToggleWidgetVisibility}
+                  disabled={!isWidgetScoreboardRunning || isProcessing}
+                  title={visibilityTitle}
+                  aria-label={visibilityTitle}
+                  className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                    hidden
+                      ? "bg-slate-800 border-slate-700 text-slate-500 hover:bg-slate-700"
+                      : "bg-slate-700 border-slate-600 text-green-400 hover:bg-slate-600"
+                  }`}
+                >
+                  {hidden ? <EyeOff size={20} /> : <Eye size={20} />}
+                </button>
               </div>
 
             </div>
@@ -1461,7 +2452,7 @@ const WidgetScoreboardPlate = ({
         }}
         themeClasses={themeClasses}
         locale={locale}
-        recommendedWidth={Math.round(readySideWidth)}
+        recommendedWidth={460}
         recommendedHeight={64}
       />
 
@@ -1532,6 +2523,45 @@ const WidgetScoreboardPlate = ({
         danger
         theme={theme}
         themeClasses={themeClasses}
+      />
+
+      <ImageCropModal
+        isOpen={logoEdit.open}
+        imageSrc={logoEdit.dataUrl}
+        aspectRatio={1}
+        outputWidth={256}
+        outputHeight={256}
+        title={locale.EditImageTitle}
+        onClose={() => setLogoEdit({ open: false, name: null, dataUrl: "" })}
+        onApply={handleEditLogoApply}
+        themeClasses={themeClasses}
+        locale={locale}
+      />
+
+      <ImageCropModal
+        isOpen={plankEdit.open}
+        imageSrc={plankEdit.dataUrl}
+        aspectRatio={460 / 64}
+        outputWidth={460}
+        outputHeight={64}
+        title={locale.EditImageTitle}
+        onClose={() => setPlankEdit({ open: false, name: null, dataUrl: "" })}
+        onApply={handleEditPlankApply}
+        themeClasses={themeClasses}
+        locale={locale}
+      />
+
+      <ImageCropModal
+        isOpen={iconEdit.open}
+        imageSrc={iconEdit.dataUrl}
+        aspectRatio={1}
+        outputWidth={256}
+        outputHeight={256}
+        title={locale.EditImageTitle}
+        onClose={() => setIconEdit({ open: false, name: null, dataUrl: "" })}
+        onApply={handleEditIconApply}
+        themeClasses={themeClasses}
+        locale={locale}
       />
 
       <ConfirmModal
@@ -1696,6 +2726,14 @@ const WidgetScoreboardPlate = ({
         onClose={() => setLogoError("")}
         message={logoError}
         locale={{ ErrorFillParams: locale.ErrorTitle, OkButtonLabel: locale.OkButtonLabel }}
+        themeClasses={themeClasses}
+      />
+
+      <ElectronicQueueParticipantPickerModal
+        isOpen={playerPicker.open}
+        onClose={() => setPlayerPicker({ open: false, side: null })}
+        onSelect={handlePlayerPicked}
+        locale={pickerLocale}
         themeClasses={themeClasses}
       />
     </PanelTemplate>

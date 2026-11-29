@@ -70,7 +70,7 @@ const LoggerPlate = ({ locale}) => {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-1 font-mono text-[10px]">
+      <div className="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-1 font-mono text-[10px] select-text">
         {logs.length === 0 ? (
           <div className="h-full flex items-center justify-center opacity-20 italic uppercase tracking-[0.3em] text-slate-500">
             {locale.NoLogs}

@@ -87,6 +87,10 @@ func (a *App) ExportProfile(profileName string) (string, error) {
 		return "", fmt.Errorf("failed to write archive: %w", err)
 	}
 
+	if err := addSelectedWidgetContent(zipWriter, profileName); err != nil {
+		return "", fmt.Errorf("failed to add widget content: %w", err)
+	}
+
 	return savePath, nil
 }
 
@@ -148,6 +152,8 @@ func (a *App) ImportProfile() (string, error) {
 		}
 	}
 
+	widgetsSrc := filepath.Join(tempDir, widgetsContentDir)
+
 	profileRootDir := tempDir
 	dbFound := false
 
@@ -166,6 +172,21 @@ func (a *App) ImportProfile() (string, error) {
 	if !dbFound {
 		if _, err := os.Stat(filepath.Join(tempDir, config.ProfileDbFileName)); os.IsNotExist(err) {
 			return "", fmt.Errorf("archive does not contain a valid database file")
+		}
+	}
+
+	if info, err := os.Stat(widgetsSrc); err == nil && info.IsDir() {
+		widgetsDst := config.GetAbsPath(widgetsContentDir)
+		if err := config.CopyDirRecursive(widgetsSrc, widgetsDst); err != nil {
+			return "", fmt.Errorf("failed to restore widget content: %w", err)
+		}
+
+		if a.WidgetServer != nil {
+			a.WidgetServer.BumpScoreboardAssetsVersion()
+		}
+
+		if err := os.RemoveAll(widgetsSrc); err != nil {
+			return "", fmt.Errorf("failed to clean imported widget content: %w", err)
 		}
 	}
 

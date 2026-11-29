@@ -51,8 +51,9 @@ type WidgetPhaseGroupRef struct {
 }
 
 type WidgetPhaseRef struct {
-	Id   int64  `json:"id"`
-	Name string `json:"name"`
+	Id         int64  `json:"id"`
+	Name       string `json:"name"`
+	GroupCount int    `json:"groupCount"`
 }
 
 type WidgetSlot struct {
@@ -63,7 +64,12 @@ type WidgetSlot struct {
 }
 
 type WidgetSeed struct {
-	Id json.RawMessage `json:"id"`
+	Id                json.RawMessage              `json:"id"`
+	ProgressionSource *WidgetSeedProgressionSource `json:"progressionSource"`
+}
+
+type WidgetSeedProgressionSource struct {
+	OriginPhaseGroup *WidgetPhaseGroupRef `json:"originPhaseGroup"`
 }
 
 type WidgetEntrant struct {

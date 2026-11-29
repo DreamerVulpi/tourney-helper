@@ -15,4 +15,5 @@ const (
 	TournamentFile     = "tournament.toml"
 	ToolsFile          = "tools.toml"
 	AuthorizationsFile = "authorizations.toml"
+	PanelSecurityFile  = "panel_security.toml"
 )

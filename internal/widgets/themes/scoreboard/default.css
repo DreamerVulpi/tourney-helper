@@ -23,13 +23,13 @@
     --sb-name-color: #ffffff;
     --sb-score-color: #ffffff;
     --sb-reset-color: #ffffff;
-    --sb-reset-bg: rgba(0, 110, 255, 0.25);
-    --sb-reset-border: rgba(213, 237, 249, 0.45);
+    --sb-reset-bg: transparent;
+    --sb-reset-border: transparent;
     --sb-reset-radius: 3px;
-    --sb-reset-shadow: 0 0 10px rgba(0, 163, 255, 0.35);
+    --sb-reset-shadow: none;
 
-    --sb-logo-bg: rgba(255, 255, 255, 0.08);
-    --sb-logo-border: rgba(213, 237, 249, 0.35);
+    --sb-logo-bg: transparent;
+    --sb-logo-border: transparent;
 
     --sb-flag-border: transparent;
     --sb-center-border: transparent;
@@ -63,7 +63,7 @@
     --sb-center-gap: 480px;
     --sb-side-gap: 480px;
     --sb-side-width: 460px;
-    --sb-team-tag-color: #7cc4ff;
+    --sb-team-tag-color: #b9e3ff;
 }
 
 html.transparent-bg,
@@ -98,7 +98,8 @@ html.transparent-bg .scoreboard {
     padding: 0px 0 0;
     gap: 0;
     overflow: hidden;
-    border-bottom: 4px solid var(--sb-plate-border);
+    border-bottom: none;
+    box-shadow: none;
     background: var(--sb-plate-left);
 }
 
@@ -141,7 +142,7 @@ html.transparent-bg .scoreboard {
     height: var(--sb-logo-size);
     flex: 0 0 var(--sb-logo-size);
     background: var(--sb-logo-bg);
-    border: 1px solid var(--sb-logo-border);
+    border: none;
     border-radius: 4px;
 }
 
@@ -152,7 +153,7 @@ html.transparent-bg .scoreboard {
     background: transparent;
     border: none;
     border-radius: 2px;
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18), 0 2px 5px rgba(0, 0, 0, 0.55);
+    box-shadow: none;
 }
 
 .flag img {
@@ -160,7 +161,7 @@ html.transparent-bg .scoreboard {
     height: 28px;
     object-fit: contain;
     border-radius: 2px;
-    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+    filter: none;
 }
 
 /* ============================================================
@@ -209,13 +210,15 @@ html.transparent-bg .scoreboard {
     text-shadow: var(--sb-score-shadow);
 }
 
-/* Компенсация скоса разделителя: цифра центрируется в видимом параллелограмме. */
+/* База для компенсации скоса: не влияет на пользовательский offset. */
 .side-left .score {
-    padding-left: 18px;
+    padding: 0;
+    --sb-score-base-x: 9px;
 }
 
 .side-right .score {
-    padding-right: 18px;
+    padding: 0;
+    --sb-score-base-x: -9px;
 }
 
 .side-left .score::before,
@@ -240,6 +243,11 @@ html.transparent-bg .scoreboard {
     transform-origin: top;
 }
 
+.side.reset-overflow .score::before {
+    top: 0;
+    height: 100%;
+}
+
 /* ============================================================
  * Event info
  * ============================================================ */
@@ -247,8 +255,8 @@ html.transparent-bg .scoreboard {
 .center {
     position: absolute;
     left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
+    top: 0;
+    transform: translateX(-50%);
     width: auto;
     max-width: var(--sb-center-gap);
     padding: 0;
@@ -281,18 +289,6 @@ html.transparent-bg .scoreboard {
 
 .center.title-empty .title {
     display: none;
-}
-
-/* Без названия ивента формат поднимается на уровень верхнего края плашек. */
-.center.title-empty {
-    top: 0;
-    transform: translateX(-50%);
-}
-
-/* Без формата название ивента поднимается на уровень верхнего края плашек. */
-.center.format-empty {
-    top: 0;
-    transform: translateX(-50%);
 }
 
 .title::before {
