@@ -61,7 +61,7 @@ func (a *App) GetSystemFonts() ([]string, error) {
 			return 1
 		}
 
-		font := (*logFontW)(unsafe.Pointer(elf))
+		font := *(**logFontW)(unsafe.Pointer(&elf))
 		family := strings.TrimSpace(syscall.UTF16ToString(font.FaceName[:]))
 		family = strings.TrimPrefix(family, "@")
 		if family != "" {
