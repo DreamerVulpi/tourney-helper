@@ -51,7 +51,7 @@ func (db *Database) syncMessengerAccount(ctx context.Context, api, database enti
 		ParticipantId: database.Id,
 		PlatformName:  database.MessengerName,
 		PlatformId:    database.MessengerID,
-		DmChannelId:   database.DmChannelId,
+		ContactData:   database.ContactData,
 		PlatformLogin: database.MessengerLogin,
 		IsFound:       database.IsFound,
 	}
@@ -81,7 +81,7 @@ func (db *Database) syncTournamentAccount(ctx context.Context, api, database ent
 		ParticipantId: database.Id,
 		PlatformName:  database.TournamentPlatformName,
 		PlatformId:    database.TournamentPlatformID,
-		DmChannelId:   database.DmChannelId,
+		ContactData:   database.ContactData,
 		PlatformLogin: database.TournamentPlatformLogin,
 		IsFound:       database.IsFound,
 	}
@@ -112,6 +112,7 @@ func (db *Database) syncStats(ctx context.Context, api, database entitySender.Pa
 		GameName:      database.GameName,
 		GameId:        database.GameID,
 		Rating:        database.Rating,
+		TeamId:        database.TeamID,
 	}
 	needUpdate := false
 

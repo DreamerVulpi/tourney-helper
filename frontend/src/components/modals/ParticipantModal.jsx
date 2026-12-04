@@ -19,6 +19,7 @@ import {
   UserStar,
   MessageCircle,
   Trophy,
+  Users,
   Ban,
 } from "lucide-react";
 
@@ -28,6 +29,7 @@ const ParticipantModal = ({
   onConfirm,
   onSave,
   participantData = null,
+  teams = [],
   locale,
   activeFilter,
   themeClasses,
@@ -82,6 +84,7 @@ const ParticipantModal = ({
     region: "Europe",
     locale: "EN",
     rating: 0,
+    teamId: "",
     messenger: { active: false, platform: "Discord", login: "" },
     tournament: { active: false, platform: "Startgg", login: "" },
   });
@@ -143,6 +146,11 @@ const ParticipantModal = ({
           region: participantData.region || "Europe",
           locale: participantData.locale || "EN",
           rating: participantData.rating || 0,
+          teamId:
+            participantData.teamId ??
+            participantData.teamID ??
+            participantData.team_id ??
+            "",
           messenger: {
             active: !!(
               participantData.messengerLogin || participantData.messengerLogin
@@ -185,6 +193,7 @@ const ParticipantModal = ({
           region: "Europe",
           locale: "EN",
           rating: 0,
+          teamId: "",
           messenger: { active: false, platform: "Discord", login: "" },
           tournament: { active: false, platform: "Startgg", login: "" },
         });
@@ -451,6 +460,32 @@ const ParticipantModal = ({
                 onChange={(value) =>
                   setFormData({ ...formData, rating: parseInt(value) || 0 })
                 }
+                themeClasses={themeClasses}
+              />
+            </div>
+            <div className="col-span-2">
+              <Field
+                label={locale.AddModalWindow.TeamLabel}
+                icon={Users}
+                variant="multiselect"
+                single
+                searchable
+                value={formData.teamId ? [String(formData.teamId)] : []}
+                onChange={(values) =>
+                  setFormData({
+                    ...formData,
+                    teamId: values?.[0] ?? "",
+                  })
+                }
+                items={teams.map((team) => ({
+                  value: String(team.id),
+                  label: team.tag
+                    ? `[${team.tag}] ${team.name}`
+                    : team.name,
+                }))}
+                locale={locale.AddModalWindow}
+                placeholder={locale.AddModalWindow.TeamLabel}
+                height="2.1rem"
                 themeClasses={themeClasses}
               />
             </div>

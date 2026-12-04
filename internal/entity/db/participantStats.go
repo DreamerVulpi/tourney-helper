@@ -12,6 +12,7 @@ type ParticipantStatsRepo interface {
 		gameName string,
 		gameId string,
 		rating int,
+		teamId *int,
 	) (int, error)
 	Edit(
 		ctx context.Context,
@@ -19,6 +20,7 @@ type ParticipantStatsRepo interface {
 		gameName string,
 		gameId string,
 		rating int,
+		teamId *int,
 	) error
 	EditRating(
 		ctx context.Context,
@@ -40,6 +42,15 @@ type ParticipantStatsRepo interface {
 		participantId int,
 		gameName string,
 	) (ParticipantStat, error)
+	ClearTeam(
+		ctx context.Context,
+		participantId int,
+		gameName string,
+	) error
+	ClearTeamForParticipant(
+		ctx context.Context,
+		participantId int,
+	) error
 	ResetRating(
 		ctx context.Context,
 		gameName string,
@@ -53,6 +64,7 @@ type ParticipantStat struct {
 	GameName      string    `json:"gameName"`
 	GameId        string    `json:"gameId"`
 	Rating        int       `json:"rating"`
+	TeamId        *int      `json:"team_id"`
 	UpdatedAt     time.Time `json:"updateAt"`
 }
 
@@ -61,6 +73,7 @@ type ParticipantStatAddRequest struct {
 	GameName      string `json:"gameName"`
 	GameId        string `json:"gameId"`
 	Rating        int    `json:"rating"`
+	TeamId        *int   `json:"team_id"`
 }
 
 type ParticipantStatEditRequest struct {
@@ -68,6 +81,7 @@ type ParticipantStatEditRequest struct {
 	GameName      string `json:"gameName"`
 	GameId        string `json:"gameId"`
 	Rating        int    `json:"rating"`
+	TeamId        *int   `json:"team_id"`
 }
 
 type ParticipantStatResetRequest struct {
@@ -78,6 +92,15 @@ type ParticipantStatEditRatingRequest struct {
 	Id       int    `json:"id"`
 	GameName string `json:"gameName"`
 	Rating   int    `json:"rating"`
+}
+
+type ParticipantStatClearTeamRequest struct {
+	ParticipantId int    `json:"participant_id"`
+	GameName      string `json:"gameName"`
+}
+
+type ParticipantStatClearTeamForParticipantRequest struct {
+	ParticipantId int `json:"participant_id"`
 }
 
 type ParticipantStatDeleteRequestById struct {
@@ -112,5 +135,6 @@ type ParticipantStatGetResponse struct {
 	GameName      string    `json:"gameName"`
 	GameId        string    `json:"gameId"`
 	Rating        int       `json:"rating"`
+	TeamId        *int      `json:"team_id"`
 	UpdatedAt     time.Time `json:"updateAt"`
 }

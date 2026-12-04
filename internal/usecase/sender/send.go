@@ -86,19 +86,19 @@ func (ns *NotificationSystem) sendNotification(ctx context.Context, contact enti
 		return lastSent, fmt.Errorf("sendNotification | Can't send notification to %s: MessengerID is empty", contact.GameNickname)
 	}
 
-	dmChannelID, err := ns.DeliveryMethod.SendMessage(ctx, contact.MessengerID, contact.DmChannelId, set)
+	dmChannelID, err := ns.DeliveryMethod.SendMessage(ctx, contact.MessengerID, contact.ContactData, set)
 	if err != nil && !errors.Is(err, context.Canceled) {
 		return lastSent, fmt.Errorf("sendNotification | Can't send notification to %s: %v", contact.MessengerID, err)
 	}
 
-	if contact.DmChannelId == nil || *contact.DmChannelId != dmChannelID {
-		request := entityDB.ParticipantAccoutnEditDMChannelRequest{
+	if contact.ContactData == nil || *contact.ContactData != dmChannelID {
+		request := entityDB.ParticipantAccountEditContactDataRequest{
 			ParticipantId: contact.Id,
 			PlatformName:  contact.MessengerName,
-			DmChannelId:   &dmChannelID,
+			ContactData:   &dmChannelID,
 		}
-		if err := ns.Db.Accounts.EditDmChannelParticipantAccount(ctx, request); err != nil && !errors.Is(err, context.Canceled) {
-			log.Printf("sendNotification | can't update DM channel: %v", err)
+		if err := ns.Db.Accounts.EditContactDataParticipantAccount(ctx, request); err != nil && !errors.Is(err, context.Canceled) {
+			log.Printf("sendNotification | can't update contact data: %v", err)
 		}
 	}
 

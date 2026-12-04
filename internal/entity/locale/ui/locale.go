@@ -233,6 +233,7 @@ type AddModalWindow struct {
 	ListRegions                 ListRegions
 	Language                    string
 	Rating                      string
+	TeamLabel                   string
 	AddContactOfMessenger       string
 	ContactOfMessengerLabel     string
 	AddDataOfTourneyPlatform    string

@@ -220,6 +220,11 @@ export function MultiSelectList({
     openDelayed();
   };
 
+  const closeMenu = () => {
+    setOpen(false);
+    setQuery("");
+  };
+
   const searchHeight = searchable ? 36 : 0;
   const listMaxHeight = maxVisible * itemHeight + searchHeight;
 
@@ -403,7 +408,12 @@ export function MultiSelectList({
                       )}
 
                       {renderItem ? (
-                        renderItem(item, { checked, single, disabled: isDisabled })
+                        renderItem(item, {
+                          checked,
+                          single,
+                          disabled: isDisabled,
+                          closeMenu,
+                        })
                       ) : (
                         <span className="truncate">{item.shortLabel ?? item.label}</span>
                       )}

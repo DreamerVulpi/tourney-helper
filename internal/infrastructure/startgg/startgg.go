@@ -275,19 +275,30 @@ func (c *Client) LoadDataFromJSON(path string, gameName string) ([]startgg.Impor
 			locale = "EN"
 		}
 
+		region := row.Region
+		if region == "" || region == "N/D" {
+			region = "N/D"
+		}
+
+		rating := row.Rating
+		if rating < 0 {
+			rating = 0
+		}
+
 		participants = append(participants, startgg.ImportedParticipantContact{
 			Nickname:                nickname,
 			GameId:                  gameID,
 			GameName:                activeGameName,
-			Region:                  "N/D",
+			Region:                  region,
 			Locale:                  locale,
-			Rating:                  0,
+			Rating:                  rating,
 			MessengerName:           messengerName,
 			MessengerLogin:          messengerLogin,
 			TournamentPlatformName:  "Startgg",
 			TournamentPlatformLogin: "N/D",
 			TournamentPlatformId:    "N/D",
 			Discriminator:           "N/D",
+			TeamID:                  row.TeamID,
 		})
 
 	}

@@ -99,9 +99,11 @@ export function Modal({
         </div>
 
         {/* Footer */}
-        <div className={`p-6 border-t ${themeClasses.divider}`}>
-          {footer}
-        </div>
+        {footer && (
+          <div className={`p-6 border-t ${themeClasses.divider}`}>
+            {footer}
+          </div>
+        )}
       </div>
     </ModalContainer>
   );

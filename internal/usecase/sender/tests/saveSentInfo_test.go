@@ -73,10 +73,10 @@ func TestSaveSentInfo_Success(t *testing.T) {
 		)
 	}
 
-	if repo.addRequest.MessengerPlatform != "Discord" {
+	if repo.addRequest.DeliveryMethod != "Discord" {
 		t.Fatalf(
-			"unexpected messenger platform: %s",
-			repo.addRequest.MessengerPlatform,
+			"unexpected delivery method: %s",
+			repo.addRequest.DeliveryMethod,
 		)
 	}
 

@@ -6,7 +6,7 @@ import {
   Send,
   SquareUser,
   UserCog,
-  Users,
+  Database,
   Swords,
   ListOrdered,
   Settings,
@@ -112,7 +112,7 @@ const SidePanel = ({ locale, updateConfig }) => {
           />
 
           <NavItem
-            icon={<Users size={20} />}
+            icon={<Database size={20} />}
             label={locale.DatabaseLabel}
             collapsed={sidePanelCollapsed}
             active={activeTab === "dbPlayers"}

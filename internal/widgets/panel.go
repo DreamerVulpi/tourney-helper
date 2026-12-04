@@ -132,6 +132,7 @@ type PanelParticipant struct {
 	Name     string `json:"name"`
 	GameName string `json:"gameName"`
 	GameID   string `json:"gameId"`
+	TeamTag  string `json:"teamTag"`
 	Region   string `json:"region"`
 	Rating   int    `json:"rating"`
 }

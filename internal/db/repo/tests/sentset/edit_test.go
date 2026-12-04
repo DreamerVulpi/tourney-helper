@@ -16,7 +16,7 @@ func TestSentSet_Edit(t *testing.T) {
 		testutil.SentSetFixture{
 			SetID:              300,
 			TournamentPlatform: "startgg",
-			MessengerPlatform:  "discord",
+			DeliveryMethod:     "discord",
 			TournamentSlug:     "old",
 			State:              1,
 		},
@@ -50,7 +50,7 @@ func TestSentSet_Edit(t *testing.T) {
 	testutil.RequireEqual(
 		t,
 		"telegram",
-		set.MessengerPlatform,
+		set.DeliveryMethod,
 	)
 
 	testutil.RequireNotNil(

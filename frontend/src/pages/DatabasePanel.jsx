@@ -1,11 +1,17 @@
 import { useState, useMemo, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import {
   Plus,
   Search,
-  UserPlus,
-  FileUp,
+  SearchCheck,
+  ChevronLeft,
+  ChevronRight,
   LayoutGrid,
   Trophy,
+  MessageCircle,
+  ImageIcon,
+  Filter,
+  FilterX,
   ShieldAlert,
   ShieldCheck,
   Trash2,
@@ -28,18 +34,33 @@ import {
   ResetRating,
   LoadListPlayers,
   OpenImportFile,
+  GetTeams,
+  AddTeam,
+  EditTeam,
+  DeleteTeam,
+  GetSentSets,
+  DeleteSentSetByKey,
+  ResetTeamRating,
 } from "../../wailsjs/go/application/App.js";
 import ProgressModal from "../components/modals/ProgressModal.jsx";
 import ImportFileModal from "../components/ImportFileModal.jsx";
 import ParticipantModal from "../components/modals/ParticipantModal.jsx";
 import PanelTemplate from "../components/layout/PanelTemplate.jsx";
 import ParticipantActionModal from "../components/modals/ParticipantActionModal.jsx";
-import ExpandableAction from "../components/ui/ExpandableAction.jsx";
+import AddParticipantChoiceModal from "../components/modals/AddParticipantChoiceModal.jsx";
+import TeamModal from "../components/modals/TeamModal.jsx";
+import ConfirmModal from "../components/modals/ConfirmModal.jsx";
+import { useGetListLogos } from "../hooks/WidgetScoreboardPanel/useGetListLogos.jsx";
 import { debounce } from "../utils/debounce.jsx";
 import { CopyButton } from "../components/ui/CopyButton.jsx";
-import { Field } from "../components/ui/Field.jsx";
+import { ToggleSwitch } from "../components/ui/ToggleSwitch.jsx";
+import { HelpHint } from "../components/ui/HelpHint.jsx";
+import { HIDDEN_MENU_STYLE, useFloatingMenu } from "../components/ui/useFloatingMenu.jsx";
 import { TableHeader } from "../components/ui/TableHeader.jsx";
 import { TableBody } from "../components/ui/TableBody.jsx";
+import { EmptyState } from "../components/ui/EmptyState.jsx";
+import PlatformChip from "../components/ui/PlatformChip.jsx";
+import { SentSetStateChip, SentSetTimeChip } from "../components/ui/SentSetChips.jsx";
 import { useAppStore } from "../store/useAppStore";
 import { useThemeClasses } from "../hooks/App/useThemeClasses"
 import { useHotkeyAction } from "../hooks/App/useHotkeys.jsx";
@@ -50,20 +71,137 @@ const GAME_OPTIONS = [
   { label: "Street Fighter 6", value: "SF6" },
 ];
 
-const DatabasePlate = ({ locale }) => {
+const ToolbarButton = ({ icon, label, onClick, className = "" }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className={`flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-4 text-[10px] font-black uppercase italic tracking-wider whitespace-nowrap transition-colors ${className}`}
+  >
+    {icon}
+    <span>{label}</span>
+  </button>
+);
+
+const IconAction = ({
+  icon,
+  label,
+  onClick,
+  disabled = false,
+  sizeClass = "h-7 w-7",
+  className = "",
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    disabled={disabled}
+    aria-label={label}
+    title={label}
+    className={`flex ${sizeClass} items-center justify-center rounded-lg border transition-colors disabled:cursor-not-allowed disabled:opacity-30 ${className}`}
+  >
+    {icon}
+  </button>
+);
+
+const hasContact = (value) =>
+  Boolean(String(value ?? "").trim()) && value !== "N/D";
+
+const MAX_COLUMN_TEXT_LENGTH = 15;
+
+const truncateWithEllipsis = (value, maxLength = MAX_COLUMN_TEXT_LENGTH) => {
+  const text = String(value ?? "").trim();
+  if (text.length <= maxLength) return text;
+  return `${text.slice(0, Math.max(0, maxLength - 3))}...`;
+};
+
+const twoLineHeader = (label) => {
+  const text = String(label ?? "").trim();
+  const splitAt = text.lastIndexOf(" ");
+  if (splitAt <= 0) return text;
+  return (
+    <>
+      {text.slice(0, splitAt)}
+      <br />
+      {text.slice(splitAt + 1)}
+    </>
+  );
+};
+
+const gameAbbreviation = (label) => {
+  const text = String(label ?? "").trim();
+  if (!text) return "";
+  return text
+    .split(/\s+/)
+    .map((part) => {
+      const letter = part.match(/[A-Za-zА-Яа-я]/)?.[0] ?? "";
+      const digits = part.match(/\d+/g)?.join("") ?? "";
+      return `${letter}${digits}`;
+    })
+    .join("")
+    .toUpperCase();
+};
+
+const matchesSearchField = (value, query) =>
+  String(value ?? "")
+    .toLowerCase()
+    .includes(String(query ?? "").toLowerCase());
+
+const ContactIcon = ({ icon: Icon, active, label, activeClass }) => (
+  <span
+    title={label}
+    aria-label={label}
+    className={`flex h-7 w-7 items-center justify-center rounded-md border transition-colors ${
+      active
+        ? activeClass
+        : "border-slate-500/20 bg-slate-500/5 text-slate-500 opacity-40 grayscale"
+    }`}
+  >
+    <Icon size={15} />
+  </span>
+);
+
+const DatabasePlate = ({ locale, scoreboardLocale }) => {
   const theme               = useAppStore((s) => s.theme);
   const lang                = useAppStore((s) => s.lang);
+  const settings            = useAppStore((s) => s.settings);
   const selectedGame        = useAppStore((s) => s.selectedGame);
   const setSelectedGame     = useAppStore((s) => s.setSelectedGame);
   const sidePanelCollapsed  = useAppStore((s) => s.sidePanelCollapsed);
   const setStatusDatabase   = useAppStore((s) => s.setStatusDatabase);
   const themeClasses = useThemeClasses(getThemeClasses);
+  const { logos: logoOptions, reload: reloadLogos } = useGetListLogos();
   
   // Notes in 1 request to database
   const limit = 5;
 
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState("all");
+  const [databaseMode, setDatabaseMode] = useState("players");
+  const [searchFields, setSearchFields] = useState([]);
+  const [filterMenuOpen, setFilterMenuOpen] = useState(false);
+  const [gameFilter, setGameFilter] = useState("");
+  const [gameSearch, setGameSearch] = useState("");
+  const [gamePage, setGamePage] = useState(0);
+  const [teamFilter, setTeamFilter] = useState("");
+  const [teamFilterSearch, setTeamFilterSearch] = useState("");
+  const [teamFilterPage, setTeamFilterPage] = useState(0);
+  const filterAnchorRef = useRef(null);
+
+  const databaseModeOptions = [
+    { value: "players", label: locale.ModePlayers },
+    { value: "teams", label: locale.ModeTeams },
+    { value: "notifications", label: locale.ModeMailing },
+  ];
+  const isPlayersMode = databaseMode === "players";
+  const isTeamsMode = databaseMode === "teams";
+  const dbPlayersTourneySelections =
+    settings?.integrationsSelections?.dbPlayers?.tourney ?? [];
+  const hasStartggOAuthSelected = dbPlayersTourneySelections.some((id) =>
+    String(id).startsWith("startgg:"),
+  );
+  const databaseModeTitle =
+    databaseModeOptions.find((mode) => mode.value === databaseMode)?.label ??
+    locale.ModePlayers;
+  const activeGameName = gameFilter || selectedGame;
 
   useHotkeyAction("nextMode", () => {
     const filters = ["all", "rating", "banned"];
@@ -72,17 +210,122 @@ const DatabasePlate = ({ locale }) => {
   });
 
   useHotkeyAction("nextGame", () => {
-    const currentIndex = GAME_OPTIONS.findIndex(
-      (game) => game.value === selectedGame,
+    const games = [{ value: "", label: locale.Filters.All }, ...GAME_OPTIONS];
+    const currentIndex = games.findIndex(
+      (game) => game.value === gameFilter,
     );
-    const next = GAME_OPTIONS[(currentIndex + 1) % GAME_OPTIONS.length];
-    if (next) setSelectedGame(next.value);
+    const next = games[(currentIndex + 1) % games.length];
+    if (next) {
+      setGameFilter(next.value);
+      if (next.value) setSelectedGame(next.value);
+    }
   });
 
   const nameMessengerPlatform = "Discord";
   const nameTournamentPlatform = "Startgg";
 
-  const sizeColumnOfMMRPoints = 45;
+  const searchFieldOptions = useMemo(() => {
+    if (isTeamsMode) {
+      return [
+        { value: "teamName", label: locale.TableTeamName },
+        { value: "teamTag", label: locale.TableTeamTag },
+      ];
+    }
+
+    if (databaseMode === "notifications") {
+      return [
+        { value: "setId", label: locale.TableSetID },
+        { value: "tournamentPlatform", label: locale.TableTournamentPlatform },
+        { value: "deliveryMethod", label: locale.TableDeliveryMethod },
+        { value: "tournamentSlug", label: locale.TableTournamentSlug },
+        { value: "state", label: locale.TableSentSetState },
+      ];
+    }
+
+    return [
+      { value: "nickname", label: locale.Table.Nickname },
+      { value: "gameId", label: locale.Table.GameID },
+      { value: "region", label: locale.Table.Region },
+      { value: "messenger", label: nameMessengerPlatform },
+      { value: "tournament", label: nameTournamentPlatform },
+    ];
+  }, [databaseMode, isTeamsMode, locale, nameMessengerPlatform, nameTournamentPlatform]);
+
+  const GAME_PAGE_SIZE = 3;
+  const filteredGameOptions = useMemo(() => {
+    const query = gameSearch.trim().toLowerCase();
+    if (!query) return GAME_OPTIONS;
+    return GAME_OPTIONS.filter((game) =>
+      String(game.label ?? "").toLowerCase().includes(query),
+    );
+  }, [gameSearch]);
+  const gameTotalPages = Math.max(
+    1,
+    Math.ceil(filteredGameOptions.length / GAME_PAGE_SIZE),
+  );
+  const safeGamePage = Math.min(gamePage, gameTotalPages - 1);
+  const pagedGameOptions = filteredGameOptions.slice(
+    safeGamePage * GAME_PAGE_SIZE,
+    safeGamePage * GAME_PAGE_SIZE + GAME_PAGE_SIZE,
+  );
+  const selectedFilterGame = GAME_OPTIONS.find(
+    (game) => game.value === gameFilter,
+  );
+
+  const filterMenuMinWidthRem = useMemo(() => {
+    const labels = [
+      locale.GamesLabel,
+      locale.SearchFieldsLabel,
+      ...GAME_OPTIONS.map((game) => game.label),
+      ...searchFieldOptions.map((option) => option.label),
+    ];
+    const longest = labels.reduce(
+      (max, label) => Math.max(max, String(label ?? "").length),
+      0,
+    );
+    return Math.min(30, Math.max(18, Math.ceil(longest * 0.65 + 4)));
+  }, [locale.GamesLabel, locale.SearchFieldsLabel, searchFieldOptions]);
+
+  const hasSearchFieldFilter =
+    searchFields.length !== searchFieldOptions.length;
+  const hasAnyFilter =
+    hasSearchFieldFilter || Boolean(gameFilter) || Boolean(teamFilter);
+  const isSearchFieldSelected = (value) => searchFields.includes(value);
+
+  const { menuRef: filterMenuRef, menuStyle: filterMenuStyle } = useFloatingMenu({
+    anchorRef: filterAnchorRef,
+    open: filterMenuOpen,
+    minWidthRem: filterMenuMinWidthRem,
+  });
+
+  useEffect(() => {
+    setSearchQuery("");
+    setSearchFields(searchFieldOptions.map((option) => option.value));
+    setFilterMenuOpen(false);
+  }, [databaseMode]);
+
+  useEffect(() => {
+    if (!filterMenuOpen) return;
+
+    const handler = (event) => {
+      const inAnchor = filterAnchorRef.current?.contains(event.target);
+      const inMenu = filterMenuRef.current?.contains(event.target);
+      if (!inAnchor && !inMenu) {
+        setFilterMenuOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [filterMenuOpen, filterMenuRef]);
+
+  const toggleSearchField = (value) => {
+    setSearchFields((prev) =>
+      prev.includes(value)
+        ? prev.filter((item) => item !== value)
+        : [...prev, value],
+    );
+  };
 
   const prepareColumns = (columns) => {
     const totalSize = columns.reduce(
@@ -101,37 +344,47 @@ const normalColumns = [
     key: "nickname",
     size: sidePanelCollapsed ? 0.85 : 0.55,
     header: locale.Table.Nickname,
-    render: (p) => (
-      <span
-        className={`font-black text-[13px] italic tracking-tight break-all block ${
-          p.isBanned === "banned" ? "text-red-500" : ""
-        }`}
-      >
-        {p.gameNickname || p.messengerLogin || "N/D"}
-      </span>
-    ),
+    render: (p) => {
+      const nickname = p.gameNickname || p.messengerLogin || "N/D";
+
+      return (
+        <span
+          title={nickname}
+          className={`font-black text-[13px] italic tracking-tight break-all block ${
+            p.isBanned === "banned" ? "text-red-500" : ""
+          }`}
+        >
+          {truncateWithEllipsis(nickname)}
+        </span>
+      );
+    },
   },
 
   {
     key: "gameID",
     size: sidePanelCollapsed ? 0.75 : 0.45,
     header: locale.Table.GameID,
-    render: (p) => (
-      <span className="font-mono text-slate-500 font-bold block">
-        {p.gameId === "N/D"
+    render: (p) => {
+      const gameId =
+        p.gameId === "N/D"
           ? locale.AddButton.AddModalWindow.ListRegions.ND
-          : p.gameId}
-      </span>
-    ),
+          : p.gameId;
+
+      return (
+        <span title={gameId} className="font-mono text-slate-500 font-bold block">
+          {truncateWithEllipsis(gameId)}
+        </span>
+      );
+    },
   },
 
   {
     key: "region",
-    size: sidePanelCollapsed ? 0.75 : 0.45,
+    size: sidePanelCollapsed ? 0.95 : 0.5,
     header: locale.Table.Region,
     render: (p) => (
       <span
-        className={`inline-block px-2 py-1 rounded-lg text-[9px] font-black text-left ${
+        className={`inline-block whitespace-nowrap px-2 py-1 rounded-lg text-[9px] font-black text-left ${
           theme === "dark" ? "bg-white/5" : "bg-slate-100"
         }`}
       >
@@ -157,11 +410,27 @@ const normalColumns = [
 
   {
     key: "mmr",
-    size: sidePanelCollapsed ? 0.4 : 0.25,
+    size: sidePanelCollapsed ? 0.7 : 0.4,
     header: locale.Table.Rating,
     thClassName: "text-blue-500",
     render: (p) => (
-      <>
+      <div className="flex items-center gap-1 whitespace-nowrap">
+        <button
+          onClick={() =>
+            handleUpdateRating(
+              p.id,
+              p.gameName || activeGameName,
+              Math.max(0, (p.rating || 0) - 10),
+              p.gameNickname
+            )
+          }
+          aria-label="-"
+          title="-"
+          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-red-500/20 bg-red-600/10 text-red-500 transition-colors hover:bg-red-500/20"
+        >
+          <Minus size={11} />
+        </button>
+
         <input
           type="number"
           value={p.rating || 0}
@@ -173,86 +442,75 @@ const normalColumns = [
               handleLocalRatingChange(
                 p.id,
                 val,
-                p.gameNickname
+                p.gameNickname,
+                p.gameName || activeGameName
               );
             }
           }}
-          className="bg-transparent text-blue-500 font-black text-sm italic outline-none border-b border-transparent focus:border-blue-500/30 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-          style={{
-            width: `${sizeColumnOfMMRPoints}%`,
-          }}
+          className="w-8 min-w-0 bg-transparent text-center text-sm font-black italic text-blue-500 outline-none border-b border-transparent focus:border-blue-500/30 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
         />
 
-        <div className="flex gap-1 mt-1">
-          <button
-            onClick={() =>
-              handleUpdateRating(
-                p.id,
-                selectedGame,
-                Math.max(0, (p.rating || 0) + 10),
-                p.gameNickname
-              )
-            }
-            className="w-7 h-7 flex items-center justify-center bg-green-600/10 text-green-500 rounded-lg border border-green-600/20 hover:bg-green-600/20 transition-colors"
-          >
-            <Plus size={12} />
-          </button>
-
-          <button
-            onClick={() =>
-              handleUpdateRating(
-                p.id,
-                selectedGame,
-                Math.max(0, (p.rating || 0) - 10),
-                p.gameNickname
-              )
-            }
-            className="w-7 h-7 flex items-center justify-center bg-red-600/10 text-red-500 rounded-lg border border-red-500/20 hover:bg-red-500/20 transition-colors"
-          >
-            <Minus size={12} />
-          </button>
-        </div>
-      </>
+        <button
+          onClick={() =>
+            handleUpdateRating(
+              p.id,
+              p.gameName || activeGameName,
+              Math.max(0, (p.rating || 0) + 10),
+              p.gameNickname
+            )
+          }
+          aria-label="+"
+          title="+"
+          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-green-600/20 bg-green-600/10 text-green-500 transition-colors hover:bg-green-600/20"
+        >
+          <Plus size={11} />
+        </button>
+      </div>
     ),
   },
 
   {
     key: "platforms",
-    size: sidePanelCollapsed ? 0.7 : 0.55,
+    size: sidePanelCollapsed ? 0.7 : 0.45,
     header: locale.Table.Contacts,
-    render: (p) => (
-      <div className="flex flex-row items-center justify-between gap-2">
-        <div className="flex flex-col text-xs font-bold whitespace-nowrap leading-tight min-w-0">
-          <span className="truncate text-blue-500 font-black">
-            {nameTournamentPlatform}
-          </span>
+    render: (p) => {
+      const tournamentActive = hasContact(p.tournamentPlatformLogin);
+      const messengerActive = hasContact(p.messengerLogin);
+      const nd = locale.AddButton.AddModalWindow.ListRegions.ND;
+      const tournamentLogin = tournamentActive
+        ? p.tournamentPlatformLogin
+        : nd;
+      const messengerLogin = messengerActive ? p.messengerLogin : nd;
 
-          <span className="opacity-60 text-[10px] truncate">
-            {`${locale.AddButton.AddContactOfMessenger.Login}: ${
-              p.tournamentPlatformLogin === "N/D" ||
-              p.tournamentPlatformLogin === ""
-                ? locale.AddButton.AddModalWindow.ListRegions.ND
-                : p.tournamentPlatformLogin
-            }`}
-          </span>
+      return (
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1">
+            <ContactIcon
+              icon={Trophy}
+              active={tournamentActive}
+              label={`${nameTournamentPlatform}: ${tournamentLogin}`}
+              activeClass="border-blue-500/30 bg-blue-500/10 text-blue-500"
+            />
+            <ContactIcon
+              icon={MessageCircle}
+              active={messengerActive}
+              label={`${nameMessengerPlatform}: ${messengerLogin}`}
+              activeClass="border-purple-500/30 bg-purple-500/10 text-purple-500"
+            />
+          </div>
 
-          <span className="text-purple-500 font-black mt-1">
-            {nameMessengerPlatform}
-          </span>
-
-          <span className="opacity-60 text-[10px] truncate">
-            {`${locale.AddButton.AddDataOfTourneyPlatform.Nickname}: ${
-              p.messengerLogin === "N/D" ||
-              p.messengerLogin === ""
-                ? locale.AddButton.AddModalWindow.ListRegions.ND
-                : p.messengerLogin
-            }`}
+          <span title={locale.Table.Management.Copy}>
+            <CopyButton
+              text={getParticipantCopyText(p)}
+              themeClasses={themeClasses}
+              paddingClass="p-0"
+              iconSize={13}
+              className="h-7 w-7"
+            />
           </span>
         </div>
-
-        <CopyButton text={getParticipantCopyText(p)} />
-      </div>
-    ),
+      );
+    },
   },
 
   {
@@ -266,49 +524,39 @@ const normalColumns = [
 
   {
     key: "control",
-    size: sidePanelCollapsed ? 0.45 : 0.35,
+    size: sidePanelCollapsed ? 0.7 : 0.3,
     header: locale.Table.Management.Label,
     render: (p) => (
-      <div className="flex flex-col gap-1.5">
-        <button
+      <div className="flex items-center justify-start gap-1">
+        <IconAction
+          icon={<Edit2 size={13} />}
+          label={locale.Table.Management.Edit}
           onClick={() => handleOpenEditModal(p)}
-          className="w-full flex items-center justify-center gap-2 p-2 bg-blue-600/10 hover:bg-blue-600 text-blue-500 hover:text-white rounded-lg text-[0.725rem] font-black uppercase"
-        >
-          <Edit2 size={11} />
-          {locale.Table.Management.Edit}
-        </button>
+          className="border-blue-500/20 bg-blue-600/10 text-blue-500 hover:bg-blue-600 hover:text-white"
+        />
 
         {p.isBanned === "banned" ? (
-          <button
-            onClick={() =>
-              triggerParticipantAction(p, "unban")
-            }
-            className="w-full flex items-center justify-center gap-2 p-2 bg-green-600/10 hover:bg-green-600 text-green-500 hover:text-white rounded-lg text-[0.725rem] font-black uppercase"
-          >
-            <ShieldCheck size={11} />
-            {locale.Table.Management.Unban}
-          </button>
+          <IconAction
+            icon={<ShieldCheck size={13} />}
+            label={locale.Table.Management.Unban}
+            onClick={() => triggerParticipantAction(p, "unban")}
+            className="border-green-600/20 bg-green-600/10 text-green-500 hover:bg-green-600 hover:text-white"
+          />
         ) : (
-          <button
-            onClick={() =>
-              triggerParticipantAction(p, "ban")
-            }
-            className="w-full flex items-center justify-center gap-2 p-2 bg-orange-600/10 hover:bg-orange-600 text-orange-500 hover:text-white rounded-lg text-[0.725rem] font-black uppercase"
-          >
-            <Ban size={11} />
-            {locale.Table.Management.Ban}
-          </button>
+          <IconAction
+            icon={<Ban size={13} />}
+            label={locale.Table.Management.Ban}
+            onClick={() => triggerParticipantAction(p, "ban")}
+            className="border-orange-600/20 bg-orange-600/10 text-orange-500 hover:bg-orange-600 hover:text-white"
+          />
         )}
 
-        <button
-          onClick={() =>
-            triggerParticipantAction(p, "delete")
-          }
-          className="w-full flex items-center justify-center gap-2 p-2 bg-red-600/10 hover:bg-red-600 text-red-500 hover:text-white rounded-lg text-[0.725rem] font-black uppercase"
-        >
-          <Trash2 size={11} />
-          {locale.Table.Management.Delete}
-        </button>
+        <IconAction
+          icon={<Trash2 size={13} />}
+          label={locale.Table.Management.Delete}
+          onClick={() => triggerParticipantAction(p, "delete")}
+          className="border-red-500/20 bg-red-600/10 text-red-500 hover:bg-red-600 hover:text-white"
+        />
       </div>
     ),
   },
@@ -319,28 +567,38 @@ const bannedColumns = [
     key: "nickname",
     size: 1,
     header: locale.Table.Nickname,
-    render: (p) => (
-      <span
-        className={`font-black text-[13px] italic tracking-tight break-all block ${
-          p.isBanned === "banned" ? "text-red-500" : ""
-        }`}
-      >
-        {p.gameNickname || p.messengerLogin || "N/D"}
-      </span>
-    ),
+    render: (p) => {
+      const nickname = p.gameNickname || p.messengerLogin || "N/D";
+
+      return (
+        <span
+          title={nickname}
+          className={`font-black text-[13px] italic tracking-tight break-all block ${
+            p.isBanned === "banned" ? "text-red-500" : ""
+          }`}
+        >
+          {truncateWithEllipsis(nickname)}
+        </span>
+      );
+    },
   },
 
   {
     key: "gameID",
     size: 1,
     header: locale.Table.GameID,
-    render: (p) => (
-      <span className="font-mono text-slate-500 font-bold block">
-        {p.gameId === "N/D"
+    render: (p) => {
+      const gameId =
+        p.gameId === "N/D"
           ? locale.AddButton.AddModalWindow.ListRegions.ND
-          : p.gameId}
-      </span>
-    ),
+          : p.gameId;
+
+      return (
+        <span title={gameId} className="font-mono text-slate-500 font-bold block">
+          {truncateWithEllipsis(gameId)}
+        </span>
+      );
+    },
   },
 
   {
@@ -407,41 +665,226 @@ const bannedColumns = [
 
   {
     key: "control",
-    size: 0.7,
+    size: 1.2,
     header: locale.Table.Management.Label,
     render: (p) => (
-      <div className="flex flex-col gap-1.5 py-2">
-        <button
+      <div className="flex items-center justify-start gap-1">
+        <IconAction
+          icon={<Edit2 size={13} />}
+          label={locale.Table.Management.Edit}
           onClick={() => handleOpenEditModal(p)}
-          className="w-full flex items-center justify-center gap-2 p-2 bg-blue-600/10 hover:bg-blue-600 text-blue-500 hover:text-white rounded-lg text-[0.725rem] font-black uppercase"
-        >
-          <Edit2 size={11} />
-          {locale.Table.Management.Edit}
-        </button>
+          className="border-blue-500/20 bg-blue-600/10 text-blue-500 hover:bg-blue-600 hover:text-white"
+        />
 
-        <button
-          onClick={() =>
-            triggerParticipantAction(p, "unban")
-          }
-          className="w-full flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg font-black uppercase text-[0.725rem] bg-green-600/10 hover:bg-green-600 text-green-500 hover:text-white"
-        >
-          <ShieldOff size={11} />
-          {locale.Table.Management.Unban}
-        </button>
+        <IconAction
+          icon={<ShieldOff size={13} />}
+          label={locale.Table.Management.Unban}
+          onClick={() => triggerParticipantAction(p, "unban")}
+          className="border-green-600/20 bg-green-600/10 text-green-500 hover:bg-green-600 hover:text-white"
+        />
 
-        <button
-          onClick={() =>
-            triggerParticipantAction(p, "delete")
-          }
-          className="flex items-center justify-center gap-1.5 px-2 py-2 bg-red-600/10 hover:bg-red-600 text-red-500 hover:text-white rounded-lg font-black uppercase text-[0.725rem] w-full"
-        >
-          <Trash2 size={11} />
-          {locale.Table.Management.Delete}
-        </button>
+        <IconAction
+          icon={<Trash2 size={13} />}
+          label={locale.Table.Management.Delete}
+          onClick={() => triggerParticipantAction(p, "delete")}
+          className="border-red-500/20 bg-red-600/10 text-red-500 hover:bg-red-600 hover:text-white"
+        />
       </div>
     ),
   },
 ];
+
+const teamColumns = [
+  {
+    key: "logo",
+    size: 0.5,
+    header: locale.TableTeamLogo,
+    render: (team) => {
+      const logo = logoOptions.find((item) => item.value === team.path_logo);
+      const preview =
+        logo?.dataUrl ||
+        (/^(https?:|data:|blob:)/i.test(team.path_logo) ? team.path_logo : "");
+
+      return (
+        <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-black/10">
+          {preview ? (
+            <img
+              src={preview}
+              alt={team.path_logo}
+              className="h-full w-full object-contain"
+            />
+          ) : (
+            <ImageIcon size={16} className="text-slate-500 opacity-40" />
+          )}
+        </div>
+      );
+    },
+  },
+  {
+    key: "tag",
+    size: 0.6,
+    header: locale.TableTeamTag,
+    render: (team) => (
+      <span className="block font-mono font-bold text-slate-500">
+        {team.tag || "—"}
+      </span>
+    ),
+  },
+  {
+    key: "name",
+    size: 1.2,
+    header: locale.TableTeamName,
+    render: (team) => (
+      <span className="block break-all font-black text-[13px] italic tracking-tight">
+        {team.name || "N/D"}
+      </span>
+    ),
+  },
+  {
+    key: "rating",
+    size: 0.8,
+    header: locale.Table.Rating,
+    thClassName: "text-blue-500",
+    render: (team) => (
+      <div className="flex items-center gap-1 whitespace-nowrap">
+        <button
+          type="button"
+          onClick={() => handleUpdateTeamRating(team, -10)}
+          aria-label="-"
+          title="-"
+          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-red-500/20 bg-red-600/10 text-red-500 transition-colors hover:bg-red-500/20"
+        >
+          <Minus size={11} />
+        </button>
+        <span className="w-8 text-center font-black italic text-blue-500 tabular-nums">
+          {team.rating || 0}
+        </span>
+        <button
+          type="button"
+          onClick={() => handleUpdateTeamRating(team, 10)}
+          aria-label="+"
+          title="+"
+          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-green-600/20 bg-green-600/10 text-green-500 transition-colors hover:bg-green-600/20"
+        >
+          <Plus size={11} />
+        </button>
+      </div>
+    ),
+  },
+  {
+    key: "updated",
+    size: 0.6,
+    header: locale.Table.UpdatedAt,
+    tdClassName: "opacity-60 italic text-[10px] whitespace-nowrap",
+    render: (team) => getRelativeTime(team.updated_at),
+  },
+  {
+    key: "control",
+    size: 0.3,
+    header: locale.Table.Management.Label,
+    render: (team) => (
+      <div className="flex items-center justify-start gap-1">
+        <IconAction
+          icon={<Edit2 size={13} />}
+          label={locale.Table.Management.Edit}
+          onClick={() => handleOpenEditTeamModal(team)}
+          className="border-blue-500/20 bg-blue-600/10 text-blue-500 hover:bg-blue-600 hover:text-white"
+        />
+        <IconAction
+          icon={<Trash2 size={13} />}
+          label={locale.Table.Management.Delete}
+          onClick={() => setTeamDeleteTarget(team)}
+          className="border-red-500/20 bg-red-600/10 text-red-500 hover:bg-red-600 hover:text-white"
+        />
+      </div>
+    ),
+  },
+];
+
+const teamPreparedColumns = prepareColumns(teamColumns);
+
+const sentSetColumns = [
+  {
+    key: "setId",
+    size: 0.7,
+    header: twoLineHeader(locale.TableSetID),
+    tdClassName: "font-mono font-black tabular-nums",
+    render: (item) => {
+      const setId = String(item.setId ?? "");
+      return (
+        <span title={setId} className="block truncate">
+          {truncateWithEllipsis(setId, 10)}
+        </span>
+      );
+    },
+  },
+  {
+    key: "tournamentPlatform",
+    size: 1,
+    header: locale.TableTournamentPlatform,
+    render: (item) => (
+      <PlatformChip platform={item.tournamentPlatform} kind="tournament" />
+    ),
+  },
+  {
+    key: "deliveryMethod",
+    size: 0.8,
+    header: twoLineHeader(locale.TableDeliveryMethod),
+    render: (item) => (
+      <PlatformChip platform={item.deliveryMethod} kind="delivery" />
+    ),
+  },
+  {
+    key: "tournamentSlug",
+    size: 1.0,
+    header: twoLineHeader(locale.TableTournamentSlug),
+    render: (item) => {
+      const slug = item.tournamentSlug || "—";
+      return (
+        <span title={slug} className="block truncate font-mono text-slate-500">
+          {truncateWithEllipsis(slug, 15)}
+        </span>
+      );
+    },
+  },
+  {
+    key: "state",
+    size: 0.9,
+    header: twoLineHeader(locale.TableSentSetState),
+    render: (item) => (
+      <SentSetStateChip value={item.state} locale={locale} />
+    ),
+  },
+  {
+    key: "sentAtP1",
+    size: 1,
+    header: twoLineHeader(locale.TableSentAtP1),
+    render: (item) => <SentSetTimeChip value={item.sentAtP1} lang={lang} />,
+  },
+  {
+    key: "sentAtP2",
+    size: 1,
+    header: twoLineHeader(locale.TableSentAtP2),
+    render: (item) => <SentSetTimeChip value={item.sentAtP2} lang={lang} />,
+  },
+  {
+    key: "control",
+    size: 0.25,
+    header: "",
+    render: (item) => (
+      <div className="flex items-center justify-start">
+        <IconAction
+          icon={<Trash2 size={13} />}
+          label={locale.Table.Management.Delete}
+          onClick={() => setSentSetDeleteTarget(item)}
+          className="border-red-500/20 bg-red-600/10 text-red-500 hover:bg-red-600 hover:text-white"
+        />
+      </div>
+    ),
+  },
+];
+
+const sentSetPreparedColumns = prepareColumns(sentSetColumns);
 
 const columns = prepareColumns(
   activeFilter === "banned"
@@ -461,6 +904,7 @@ const columns = prepareColumns(
   const [importFilePath, setImportedFilePath] = useState(null);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [importFileType, setImportFileType] = useState(null); // 'json' или 'csv'
+  const [isAddChoiceOpen, setIsAddChoiceOpen] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingParticipant, setEditingParticipant] = useState(null);
   const [modalLoading, setModalLoading] = useState(false);
@@ -470,9 +914,47 @@ const columns = prepareColumns(
     useState(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [isProgressModalOpen, setIsProgressModalOpen] = useState(false);
+  const [teams, setTeams] = useState([]);
+  const [teamsLoading, setTeamsLoading] = useState(false);
+  const [teamModal, setTeamModal] = useState({ open: false, team: null });
+  const [teamSaving, setTeamSaving] = useState(false);
+  const [teamDeleteTarget, setTeamDeleteTarget] = useState(null);
+  const [teamDeleteLoading, setTeamDeleteLoading] = useState(false);
+  const [teamResetOpen, setTeamResetOpen] = useState(false);
+  const [teamResetLoading, setTeamResetLoading] = useState(false);
+  const [sentSets, setSentSets] = useState([]);
+  const [sentSetsLoading, setSentSetsLoading] = useState(false);
+  const [sentSetDeleteTarget, setSentSetDeleteTarget] = useState(null);
+  const [sentSetDeleteLoading, setSentSetDeleteLoading] = useState(false);
   const [importStatus, setImportStatus] = useState(null); // "idle" | "loading" | "success"
   const [importError, setImportError] = useState(null);
   const [importResult, setImportResult] = useState(null);
+
+  const TEAM_FILTER_PAGE_SIZE = 3;
+  const filteredTeamFilterOptions = useMemo(() => {
+    const query = teamFilterSearch.trim().toLowerCase();
+    if (!query) return teams;
+    return teams.filter((team) =>
+      `${team.name ?? ""} ${team.tag ?? ""}`
+        .toLowerCase()
+        .includes(query),
+    );
+  }, [teams, teamFilterSearch]);
+  const teamFilterTotalPages = Math.max(
+    1,
+    Math.ceil(filteredTeamFilterOptions.length / TEAM_FILTER_PAGE_SIZE),
+  );
+  const safeTeamFilterPage = Math.min(
+    teamFilterPage,
+    teamFilterTotalPages - 1,
+  );
+  const pagedTeamFilterOptions = filteredTeamFilterOptions.slice(
+    safeTeamFilterPage * TEAM_FILTER_PAGE_SIZE,
+    safeTeamFilterPage * TEAM_FILTER_PAGE_SIZE + TEAM_FILTER_PAGE_SIZE,
+  );
+  const selectedFilterTeam = teams.find(
+    (team) => String(team.id) === teamFilter,
+  );
 
   const listRegions = [
     {
@@ -508,28 +990,6 @@ const columns = prepareColumns(
     listRegions.map((region) => [region.value, region.label]),
   );
 
-  // UI config for filter buttons (All, Rating or Ban-list)
-  const addButtonConfig = useMemo(() => {
-    const configs = {
-      all: {
-        text: locale.AddButton.One,
-        icon: <UserPlus size={14} />,
-        action: () => handleOpenAddModal(),
-      },
-      rating: {
-        text: locale.AddButton.One,
-        icon: <UserPlus size={14} />,
-        action: () => handleOpenAddModal(),
-      },
-      banned: {
-        text: locale.AddButton.One,
-        icon: <Ban size={14} className="text-red-400" />,
-        action: () => handleOpenAddModal(),
-      },
-    };
-    return configs[activeFilter] || configs.all;
-  }, [activeFilter, locale]);
-
   const handleImportFile = async () => {
     const systemFilePath = await OpenImportFile();
 
@@ -561,7 +1021,7 @@ const columns = prepareColumns(
       const result = await LoadListPlayers(
         filePath,
         nameTournamentPlatform,
-        selectedGame,
+        activeGameName,
         isBanChecked,
       );
 
@@ -635,7 +1095,7 @@ const columns = prepareColumns(
         const deleteRequest = { id: selectedParticipantForAction.id };
         await DelParticipant(deleteRequest);
       } else if (data.action === "reset_rating_all") {
-        const resetRatingRequest = { gameName: selectedGame };
+        const resetRatingRequest = { gameName: activeGameName };
         await ResetRating(resetRatingRequest);
       }
 
@@ -667,10 +1127,11 @@ const columns = prepareColumns(
           id: editingParticipant.id,
           nickname: data.nickname,
           gameId: data.gameId,
-          gameName: selectedGame,
+          gameName: activeGameName,
           region: data.region,
           locale: data.locale,
           rating: Number(data.rating),
+          teamId: data.teamId ? Number(data.teamId) : null,
           messengerName: data.messenger.platform,
           messengerLogin: data.messenger.login,
           tournamentPlatformName: data.tournament.platform,
@@ -693,7 +1154,7 @@ const columns = prepareColumns(
         const response = await AddParticipant(
           data.nickname,
           data.gameId,
-          selectedGame,
+          activeGameName,
           data.region,
           data.locale,
           data.rating,
@@ -701,6 +1162,7 @@ const columns = prepareColumns(
           data.messenger.login,
           data.tournament.platform,
           data.tournament.login,
+          data.teamId ? Number(data.teamId) : 0,
         );
 
         // Open modal window with ban?
@@ -717,7 +1179,7 @@ const columns = prepareColumns(
             duration: Number(data.banInfo.duration),
             unit: data.banInfo.unit,
             isPermanent: data.banInfo.isPermanent,
-            gameName: selectedGame,
+            gameName: activeGameName,
           };
 
           await AddBanToParticipant(banRequest);
@@ -746,12 +1208,22 @@ const columns = prepareColumns(
     setIsModalOpen(true);
   };
 
+  const handleManualAddFromChoice = () => {
+    setIsAddChoiceOpen(false);
+    handleOpenAddModal();
+  };
+
+  const handleImportFromChoice = () => {
+    setIsAddChoiceOpen(false);
+    handleImportFile();
+  };
+
   // Handler for change of rating value
-  const handleLocalRatingChange = (participantId, val, nickname) => {
+  const handleLocalRatingChange = (participantId, val, nickname, gameName) => {
     setPlayers((prev) =>
       prev.map((p) => (p.id === participantId ? { ...p, rating: val } : p)),
     );
-    debouncedRatingUpdate(participantId, selectedGame, val, nickname);
+    debouncedRatingUpdate(participantId, gameName || activeGameName, val, nickname);
   };
 
   // Handler for update rating
@@ -845,7 +1317,7 @@ const columns = prepareColumns(
         GetParticipants(
           nameMessengerPlatform,
           nameTournamentPlatform,
-          selectedGame,
+          gameFilter,
           1,
           0,
           "",
@@ -854,7 +1326,7 @@ const columns = prepareColumns(
         GetParticipantsSortedByRatingList(
           nameMessengerPlatform,
           nameTournamentPlatform,
-          selectedGame,
+          gameFilter,
           1,
           0,
           "",
@@ -863,7 +1335,7 @@ const columns = prepareColumns(
         GetBanned(
           nameMessengerPlatform,
           nameTournamentPlatform,
-          selectedGame,
+          gameFilter,
           1,
           0,
           "",
@@ -877,6 +1349,135 @@ const columns = prepareColumns(
       console.error(
         `Failed to get total counts: ${err.message || err}`,
       );
+    }
+  };
+
+  const fetchTeams = async () => {
+    setTeamsLoading(true);
+    try {
+      const response = await GetTeams();
+      setTeams(Array.isArray(response?.list) ? response.list : []);
+    } catch (err) {
+      console.error(`Failed to get teams: ${err?.message || err}`);
+    } finally {
+      setTeamsLoading(false);
+    }
+  };
+
+  const handleOpenAddTeamModal = () => {
+    setTeamModal({ open: true, team: null });
+  };
+
+  const handleOpenEditTeamModal = (team) => {
+    setTeamModal({ open: true, team });
+  };
+
+  const handleSaveTeam = async (form) => {
+    setTeamSaving(true);
+    try {
+      const request = {
+        name: String(form.name ?? "").trim(),
+        tag: String(form.tag ?? "").trim(),
+        path_logo: form.path_logo ?? "",
+        rating: Math.max(0, Number(form.rating) || 0),
+        temp: Boolean(form.temp),
+      };
+
+      if (teamModal.team?.id) {
+        await EditTeam({ id: teamModal.team.id, ...request });
+      } else {
+        await AddTeam(request);
+      }
+
+      setTeamModal({ open: false, team: null });
+      await fetchTeams();
+    } catch (err) {
+      console.error(`Failed to save team: ${err?.message || err}`);
+    } finally {
+      setTeamSaving(false);
+    }
+  };
+
+  const handleDeleteTeam = async () => {
+    if (!teamDeleteTarget?.id) return;
+
+    setTeamDeleteLoading(true);
+    try {
+      await DeleteTeam({ id: teamDeleteTarget.id });
+      setTeamDeleteTarget(null);
+      await fetchTeams();
+    } catch (err) {
+      console.error(`Failed to delete team: ${err?.message || err}`);
+    } finally {
+      setTeamDeleteLoading(false);
+    }
+  };
+
+  const handleUpdateTeamRating = async (team, delta) => {
+    if (!team?.id) return;
+
+    const newRating = Math.max(0, (Number(team.rating) || 0) + delta);
+    try {
+      await EditTeam({
+        id: team.id,
+        name: team.name,
+        tag: team.tag,
+        path_logo: team.path_logo,
+        rating: newRating,
+        temp: Boolean(team.temp),
+      });
+      setTeams((prev) =>
+        prev.map((item) =>
+          item.id === team.id ? { ...item, rating: newRating } : item,
+        ),
+      );
+    } catch (err) {
+      console.error(`Failed to update team rating: ${err?.message || err}`);
+      await fetchTeams();
+    }
+  };
+
+  const handleResetTeamRating = async () => {
+    setTeamResetLoading(true);
+    try {
+      await ResetTeamRating();
+      setTeamResetOpen(false);
+      await fetchTeams();
+    } catch (err) {
+      console.error(`Failed to reset teams rating: ${err?.message || err}`);
+    } finally {
+      setTeamResetLoading(false);
+    }
+  };
+
+  const fetchSentSets = async () => {
+    setSentSetsLoading(true);
+    try {
+      const response = await GetSentSets();
+      setSentSets(Array.isArray(response?.list) ? response.list : []);
+    } catch (err) {
+      console.error(`Failed to get sent sets: ${err?.message || err}`);
+    } finally {
+      setSentSetsLoading(false);
+    }
+  };
+
+  const handleDeleteSentSet = async () => {
+    if (!sentSetDeleteTarget) return;
+
+    setSentSetDeleteLoading(true);
+    try {
+      await DeleteSentSetByKey({
+        setId: sentSetDeleteTarget.setId,
+        tournamentPlatform: sentSetDeleteTarget.tournamentPlatform,
+        deliveryMethod: sentSetDeleteTarget.deliveryMethod,
+      });
+      setSentSetDeleteTarget(null);
+      await fetchSentSets();
+    } catch (err) {
+      console.error(`Failed to delete sent set: ${err?.message || err}`);
+    } finally {
+      setSentSetDeleteLoading(false);
     }
   };
 
@@ -895,7 +1496,7 @@ const columns = prepareColumns(
         const response = await GetBanned(
           nameMessengerPlatform,
           nameTournamentPlatform,
-          selectedGame,
+          gameFilter,
           limit,
           currentOffset,
           trimmedSearch,
@@ -917,7 +1518,7 @@ const columns = prepareColumns(
         const response = await GetParticipantsSortedByRatingList(
           nameMessengerPlatform,
           nameTournamentPlatform,
-          selectedGame,
+          gameFilter,
           limit,
           currentOffset,
           trimmedSearch,
@@ -931,7 +1532,7 @@ const columns = prepareColumns(
         const response = await GetParticipants(
           nameMessengerPlatform,
           nameTournamentPlatform,
-          selectedGame,
+          gameFilter,
           limit,
           currentOffset,
           trimmedSearch,
@@ -978,7 +1579,9 @@ const columns = prepareColumns(
   const handleSearchChange = (e) => {
     const value = e.target.value;
     setSearchQuery(value);
-    debouncedFetch(value);
+    if (isPlayersMode) {
+      debouncedFetch(value);
+    }
   };
 
   useEffect(() => {
@@ -1006,7 +1609,7 @@ const columns = prepareColumns(
   // Trigger for search line
   useEffect(() => {
     fetchDataRef.current = (isNext, search) => fetchData(isNext, search);
-  }, [selectedGame, activeFilter, players.length, searchQuery]);
+  }, [gameFilter, activeFilter, players.length, searchQuery]);
 
   // Fetch data for pagination
   const fetchDataRef = useRef(fetchData);
@@ -1035,13 +1638,26 @@ const columns = prepareColumns(
   // Switch to selected game
   useEffect(() => {
     fetchData(false);
-  }, [selectedGame, activeFilter]);
+  }, [gameFilter, activeFilter]);
+
+  useEffect(() => {
+    fetchTeams();
+  }, []);
+
+  useEffect(() => {
+    if (isTeamsMode) {
+      fetchTeams();
+    }
+    if (databaseMode === "notifications") {
+      fetchSentSets();
+    }
+  }, [databaseMode]);
 
   // Update count for every filter
   useEffect(() => {
     fetchTotalCounts();
   }, [
-    selectedGame,
+    gameFilter,
     nameMessengerPlatform,
     nameTournamentPlatform,
   ]);
@@ -1049,6 +1665,28 @@ const columns = prepareColumns(
   // Filter list of players for table
   const filteredPlayers = useMemo(() => {
     let list = players ? [...players] : [];
+    const query = searchQuery.trim();
+
+    if (query && searchFields.length > 0) {
+      list = list.filter((player) => {
+        const values = {
+          nickname:
+            player.gameNickname ||
+            player.nickname ||
+            player.messengerLogin,
+          gameId: player.gameId,
+          region: `${player.region ?? ""} ${
+            regionsMap[player.region] ?? ""
+          }`,
+          messenger: player.messengerLogin,
+          tournament: player.tournamentPlatformLogin,
+        };
+
+        return searchFields.some((field) =>
+          matchesSearchField(values[field], query),
+        );
+      });
+    }
 
     if (activeFilter === "banned") {
       return list;
@@ -1060,7 +1698,47 @@ const columns = prepareColumns(
     }
 
     return list;
-  }, [players, activeFilter]);
+  }, [players, activeFilter, searchQuery, searchFields, regionsMap]);
+
+  const filteredTeams = useMemo(() => {
+    let list = teams;
+    if (teamFilter) {
+      list = list.filter((team) => String(team.id) === teamFilter);
+    }
+
+    const query = searchQuery.trim();
+    if (!query || searchFields.length === 0) return list;
+
+    return list.filter((team) => {
+      const values = {
+        teamName: team.name,
+        teamTag: team.tag,
+      };
+
+      return searchFields.some((field) =>
+        matchesSearchField(values[field], query),
+      );
+    });
+  }, [teams, teamFilter, searchQuery, searchFields]);
+
+  const filteredSentSets = useMemo(() => {
+    const query = searchQuery.trim();
+    if (!query || searchFields.length === 0) return sentSets;
+
+    return sentSets.filter((item) => {
+      const values = {
+        setId: item.setId,
+        tournamentPlatform: item.tournamentPlatform,
+        deliveryMethod: item.deliveryMethod,
+        tournamentSlug: item.tournamentSlug,
+        state: item.state,
+      };
+
+      return searchFields.some((field) =>
+        matchesSearchField(values[field], query),
+      );
+    });
+  }, [sentSets, searchQuery, searchFields]);
 
   // Function for prepare text of contact participant
   const getParticipantCopyText = (participant) => {
@@ -1180,228 +1858,606 @@ const columns = prepareColumns(
       <div className="w-full h-full min-h-0 flex flex-col">
         <div className="flex-1 min-h-0 flex flex-col gap-4">
           {/* Main Action Bar */}
-          <div className="flex flex-col lg:flex-row items-center gap-3 w-full">
-            <ExpandableAction
-              icon={
-                activeFilter === "banned" ? (
-                  <Ban size={26} />
-                ) : (
-                  <Plus size={26} />
-                )
-              }
-              collapsedClassName={
-                activeFilter === "banned"
-                  ? "bg-red-600 border border-red-500/30"
-                  : "bg-blue-600 text-white"
-              }
-              items={[
-                {
-                  id: "add",
-                  icon: addButtonConfig.icon,
-                  label: addButtonConfig.text,
-                  onClick: addButtonConfig.action,
-                  flex: 1,
-                  className: `text-white ${
-                    activeFilter === "banned"
-                      ? "bg-red-700 hover:bg-red-600"
-                      : "bg-blue-700 hover:bg-blue-500"
-                  }`,
-                },
-                {
-                  id: "import",
-                  icon: <FileUp size={15} className="animate-pulse" />,
-                  label: locale.AddButton.ImportFile.Label,
-                  onClick: handleImportFile,
-                  flex: 1.2,
-                  labelClassName:
-                    "text-[7px] font-black uppercase tracking-wider mt-1 text-center leading-tight",
-                  className: `border py-3 px-1 ${
-                    theme === "dark"
-                      ? activeFilter === "banned"
-                        ? "bg-red-950/20 border-red-500/20 text-red-400 hover:bg-red-900/30"
-                        : "bg-blue-600/10 border-blue-500/20 text-blue-400 hover:bg-blue-600/20"
-                      : activeFilter === "banned"
-                        ? "bg-red-50 border-red-200 text-red-600 hover:bg-red-100"
-                        : "bg-blue-50 border-blue-200 text-blue-600 hover:bg-blue-100"
-                  }`,
-                },
-              ]}
-            />
-            {/* TODO: Add export database/list of participants */}
-            {/* <ExpandableAction
-              icon={<FolderUpIcon size={26} />}
-              width={activeFilter === "all" ? "120px" : undefined}
-              collapsedClassName="bg-blue-600 text-white"
-              items={[
-                {
-                  id: "database",
-                  icon: <DatabaseIcon size={15} />,
-                  label: "База данных",
-                  // onClick: handleExportDatabase,
-                  flex: 1,
-                  className:
-                    "text-white bg-blue-700 hover:bg-blue-500",
-                },
-                ...(activeFilter !== "all"
-                  ? [
-                      {
-                        id: activeFilter,
-                        icon:
-                          activeFilter === "rating" ? (
-                            <List size={15} />
-                          ) : (
-                            <ListCheck size={15} />
-                          ),
-                        label:
-                          activeFilter === "rating"
-                            ? "Список рейтинга"
-                            : "Бан-лист",
-                        // onClick:
-                        //   activeFilter === "rating"
-                        //     ? handleExportRating
-                        //     : handleExportBanned,
-                        flex: 1.2,
-                        labelClassName:
-                          "text-[7px] font-black uppercase tracking-wider mt-1 text-center leading-tight",
-                        className:
-                          "border py-3 px-1 bg-blue-600/10 border-blue-500/20 text-blue-400 hover:bg-blue-600/20",
-                      },
-                    ]
-                  : []),
-              ]}
-            /> */}
-            {activeFilter === "rating" && (
-              <ExpandableAction
-                icon={<RotateCcw size={26} />}
-                width="120px"
-                collapsedClassName={
-                  theme === "dark"
-                    ? "bg-red-600/10 border border-red-500/20 text-red-400"
-                    : "bg-red-50 border border-red-200 text-red-600"
+          <div className="flex w-full flex-col items-stretch gap-2 lg:flex-row lg:flex-nowrap">
+            {(isPlayersMode || isTeamsMode) && (
+              <ToolbarButton
+                icon={<Plus size={16} />}
+                label={locale.AddField}
+                onClick={
+                  isTeamsMode
+                    ? handleOpenAddTeamModal
+                    : () => setIsAddChoiceOpen(true)
                 }
-                items={[
-                  {
-                    id: "reset-rating",
-                    icon: (
-                      <RotateCcw
-                        size={14}
-                        className="group-hover:rotate-[-180deg] transition-transform duration-500"
-                      />
-                    ),
-                    label: locale.ResetRatingButton.Label,
-                    onClick: () =>
-                      triggerParticipantAction(null, "reset_rating_all"),
-                    className:
-                      theme === "dark"
-                        ? "bg-red-600/10 hover:bg-red-600 text-red-400 hover:text-white"
-                        : "bg-red-50 hover:bg-red-600 text-red-600 hover:text-white",
-                  },
-                ]}
+                className="bg-blue-700 text-white hover:bg-blue-600"
               />
             )}
-            
-            {/* Search panel */}
-            <div className="flex-1 relative w-full lg:w-auto">
-              <Search
-                size={16}
-                className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-500"
-              />
-              <input
-                value={searchQuery}
-                onChange={handleSearchChange}
-                type="text"
-                placeholder={locale.SearchLineLabel}
-                className={`w-full pl-12 pr-6 h-[56px] rounded-xl border text-[12px] font-bold outline-none  focus:ring-2 focus:ring-blue-600/20 ${theme === "dark" ? "bg-black/40 border-white/10 text-white" : "bg-white border-slate-200"}`}
-              />
-            </div>
-            
-            {/* Selector of games */}
-            <div className="relative group">
-              <Field
-                variant="select"
-                value={selectedGame}
-                onChange={(value) => setSelectedGame(value)}
-                items={GAME_OPTIONS}
-                themeClasses={themeClasses}
-                height="56px"
-              />
-            </div>
 
-            {/* Navigation with filters */}
+            {/* Search panel */}
             <div
-              className={`flex items-center gap-1 p-1 rounded-xl border shrink-0 h-[56px] ${theme === "dark" ? "bg-black/20 border-white/5" : "bg-slate-100 border-slate-200"}`}
+              className={`flex min-h-11 w-full min-w-0 items-center rounded-xl border focus-within:ring-2 focus-within:ring-blue-600/20 ${
+                theme === "dark"
+                  ? "bg-black/40 border-white/10"
+                  : "bg-white border-slate-200"
+              }`}
             >
-              {[
-                {
-                  id: "all",
-                  label: `${locale.Filters.All} (${totalCountAll})`,
-                  icon: <LayoutGrid size={14} />,
-                },
-                {
-                  id: "rating",
-                  label: `${locale.Filters.Rating} (${totalCountRating})`,
-                  icon: <Trophy size={14} />,
-                },
-                {
-                  id: "banned",
-                  label: `${locale.Filters.BanList} (${totalCountBanned})`,
-                  icon: <ShieldAlert size={14} />,
-                },
-              ].map((tab) => (
+              <div className="relative h-full min-h-11 min-w-0 flex-1">
+                <Search
+                  size={16}
+                  className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-500"
+                />
+                <input
+                  value={searchQuery}
+                  onChange={handleSearchChange}
+                  type="text"
+                  placeholder={
+                    isPlayersMode
+                      ? locale.SearchLineLabel
+                      : isTeamsMode
+                        ? locale.TeamSearchLabel
+                        : locale.SentSetSearchLabel
+                  }
+                  className={`h-full min-h-11 w-full min-w-0 bg-transparent pl-12 pr-2 text-[12px] font-bold outline-none ${
+                    theme === "dark"
+                      ? "text-white placeholder:text-slate-500"
+                      : "text-slate-900 placeholder:text-slate-400"
+                  }`}
+                />
+              </div>
+
+              <div
+                ref={filterAnchorRef}
+                className="flex shrink-0 items-center gap-1 pr-2"
+              >
                 <button
-                  key={tab.id}
-                  onClick={() => setActiveFilter(tab.id)}
-                  className={`flex items-center gap-2 px-4 h-full rounded-lg text-[10px] font-black uppercase italic  whitespace-nowrap ${
-                    activeFilter === tab.id
-                      ? "bg-blue-600 text-white shadow-md"
-                      : "text-slate-500 hover:text-blue-500"
+                  type="button"
+                  onClick={() => {
+                    if (!filterMenuOpen) {
+                      setGameSearch("");
+                      setGamePage(0);
+                      setTeamFilterSearch("");
+                      setTeamFilterPage(0);
+                    }
+                    setFilterMenuOpen((prev) => !prev);
+                  }}
+                  title={locale.SearchFieldsLabel}
+                  aria-label={locale.SearchFieldsLabel}
+                  className={`flex h-7 w-7 items-center justify-center rounded-lg border transition-colors ${
+                    filterMenuOpen || hasAnyFilter
+                      ? "border-blue-500/40 bg-blue-600/15 text-blue-500"
+                      : `${themeClasses.field} text-slate-500`
                   }`}
                 >
-                  {tab.icon} {tab.label}
+                  <Filter size={14} />
                 </button>
-              ))}
+                {selectedFilterGame && (
+                  <span
+                    title={selectedFilterGame.label}
+                    className="flex h-7 max-w-[10rem] items-center gap-1 rounded-lg border border-blue-500/30 bg-blue-600/10 px-2 text-[9px] font-black uppercase italic text-blue-500"
+                  >
+                    <SearchCheck size={12} className="shrink-0" />
+                    <span className="truncate">
+                      {gameAbbreviation(selectedFilterGame.label)}
+                    </span>
+                  </span>
+                )}
+                {teamFilter && selectedFilterTeam && (
+                  <span
+                    title={selectedFilterTeam.name}
+                    className="flex h-7 max-w-[10rem] items-center gap-1 rounded-lg border border-purple-500/30 bg-purple-600/10 px-2 text-[9px] font-black uppercase italic text-purple-500"
+                  >
+                    <SearchCheck size={12} className="shrink-0" />
+                    <span className="truncate">
+                      {truncateWithEllipsis(
+                        selectedFilterTeam.tag || selectedFilterTeam.name,
+                        16,
+                      )}
+                    </span>
+                  </span>
+                )}
+                {hasAnyFilter && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchFields(
+                        searchFieldOptions.map((option) => option.value),
+                      );
+                      setGameFilter("");
+                      setTeamFilter("");
+                      setFilterMenuOpen(false);
+                    }}
+                    title={locale.ResetSearchFieldsLabel}
+                    aria-label={locale.ResetSearchFieldsLabel}
+                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-red-500/30 bg-red-600/10 text-red-500 transition-colors hover:bg-red-600 hover:text-white"
+                  >
+                    <FilterX size={14} />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="w-full shrink-0 lg:ml-auto lg:w-[30rem]">
+              <ToggleSwitch
+                compact
+                dense
+                label={
+                  <>
+                    {locale.ModeLabel}
+                    <HelpHint
+                      hint={locale.ModeHint}
+                      themeClasses={themeClasses}
+                    />
+                  </>
+                }
+                value={databaseMode}
+                options={databaseModeOptions}
+                color="amber"
+                themeClasses={themeClasses}
+                onChange={setDatabaseMode}
+              />
             </div>
           </div>
 
-          {/* Header table */}
-          <div
-            ref={headerScrollRef}
-            onScroll={() => syncScroll("header")}
-            className={`${theme === "dark" ? "bg-[#111]" : "bg-slate-100"} border-b border-white/5 overflow-hidden`}
-          >
-            <table className="w-full text-left text-[11px] table-fixed min-w-[800px]">
-              <TableHeader
-                columns={columns}
-                theme={theme}
-              />  
-            </table>
+          {filterMenuOpen &&
+            createPortal(
+              <div
+                ref={filterMenuRef}
+                style={filterMenuStyle || HIDDEN_MENU_STYLE}
+                className={`rounded-xl border p-2 shadow-2xl ${themeClasses.card}`}
+              >
+                <div className="px-2 pb-1 text-[9px] font-black uppercase italic opacity-60">
+                  {locale.GamesLabel}
+                </div>
+                <div
+                  className={`mx-2 mb-2 flex items-center gap-2 rounded-lg border px-2 py-1 ${themeClasses.field}`}
+                >
+                  <Search size={12} className="shrink-0 opacity-50" />
+                  <input
+                    type="text"
+                    value={gameSearch}
+                    onChange={(event) => {
+                      setGameSearch(event.target.value);
+                      setGamePage(0);
+                    }}
+                    placeholder={locale.GameSearchLabel}
+                    className="w-full bg-transparent text-[11px] font-bold outline-none"
+                  />
+                </div>
+                <div className="mb-1 max-h-[8.5rem] overflow-y-auto custom-scrollbar">
+                  <div className="grid gap-0.5">
+                    <label className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-bold transition-colors hover:bg-blue-600/10">
+                      <input
+                        type="radio"
+                        name="database-game-filter"
+                        checked={gameFilter === ""}
+                        onChange={() => {
+                          setGameFilter("");
+                          setFilterMenuOpen(false);
+                        }}
+                        className="h-3.5 w-3.5 accent-blue-600"
+                      />
+                      <span>{locale.Filters.All}</span>
+                    </label>
+                    {pagedGameOptions.map((game) => (
+                      <label
+                        key={game.value}
+                        className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-bold transition-colors hover:bg-blue-600/10"
+                      >
+                        <input
+                          type="radio"
+                          name="database-game-filter"
+                          checked={gameFilter === game.value}
+                          onChange={() => {
+                            setGameFilter(game.value);
+                            setSelectedGame(game.value);
+                            setFilterMenuOpen(false);
+                          }}
+                          className="h-3.5 w-3.5 accent-blue-600"
+                        />
+                        <span>{game.label}</span>
+                      </label>
+                    ))}
+                    {filteredGameOptions.length === 0 && (
+                      <div className="px-2 py-2 text-center text-[10px] font-black uppercase italic text-slate-500">
+                        —
+                      </div>
+                    )}
+                  </div>
+                </div>
+                {gameTotalPages > 1 && (
+                  <div className="mb-2 flex items-center justify-between gap-2 border-b border-white/10 pb-2">
+                    <button
+                      type="button"
+                      onClick={() => setGamePage(Math.max(0, safeGamePage - 1))}
+                      disabled={safeGamePage <= 0}
+                      className="flex h-6 w-6 items-center justify-center rounded-md border border-white/10 text-slate-400 transition-colors hover:bg-white/5 disabled:opacity-30"
+                    >
+                      <ChevronLeft size={13} />
+                    </button>
+                    <span className="text-[10px] font-black italic tabular-nums text-slate-500">
+                      {safeGamePage + 1} / {gameTotalPages}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setGamePage(Math.min(gameTotalPages - 1, safeGamePage + 1))
+                      }
+                      disabled={safeGamePage >= gameTotalPages - 1}
+                      className="flex h-6 w-6 items-center justify-center rounded-md border border-white/10 text-slate-400 transition-colors hover:bg-white/5 disabled:opacity-30"
+                    >
+                      <ChevronRight size={13} />
+                    </button>
+                  </div>
+                )}
+
+                <div className="px-2 pb-1 text-[9px] font-black uppercase italic opacity-60">
+                  {locale.ModeTeams}
+                </div>
+                <div
+                  className={`mx-2 mb-2 flex items-center gap-2 rounded-lg border px-2 py-1 ${themeClasses.field}`}
+                >
+                  <Search size={12} className="shrink-0 opacity-50" />
+                  <input
+                    type="text"
+                    value={teamFilterSearch}
+                    onChange={(event) => {
+                      setTeamFilterSearch(event.target.value);
+                      setTeamFilterPage(0);
+                    }}
+                    placeholder={locale.TeamSearchLabel}
+                    className="w-full bg-transparent text-[11px] font-bold outline-none"
+                  />
+                </div>
+                <div className="mb-1 max-h-[8.5rem] overflow-y-auto custom-scrollbar">
+                  <div className="grid gap-0.5">
+                    <label className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-bold transition-colors hover:bg-blue-600/10">
+                      <input
+                        type="radio"
+                        name="database-team-filter"
+                        checked={teamFilter === ""}
+                        onChange={() => {
+                          setTeamFilter("");
+                          setFilterMenuOpen(false);
+                        }}
+                        className="h-3.5 w-3.5 accent-blue-600"
+                      />
+                      <span>{locale.Filters.All}</span>
+                    </label>
+                    {pagedTeamFilterOptions.map((team) => (
+                      <label
+                        key={team.id}
+                        className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-bold transition-colors hover:bg-blue-600/10"
+                      >
+                        <input
+                          type="radio"
+                          name="database-team-filter"
+                          checked={teamFilter === String(team.id)}
+                          onChange={() => {
+                            setTeamFilter(String(team.id));
+                            setFilterMenuOpen(false);
+                          }}
+                          className="h-3.5 w-3.5 accent-blue-600"
+                        />
+                        <span className="truncate">
+                          {team.tag ? `[${team.tag}] ${team.name}` : team.name}
+                        </span>
+                      </label>
+                    ))}
+                    {filteredTeamFilterOptions.length === 0 && (
+                      <div className="px-2 py-2 text-center text-[10px] font-black uppercase italic text-slate-500">
+                        —
+                      </div>
+                    )}
+                  </div>
+                </div>
+                {teamFilterTotalPages > 1 && (
+                  <div className="mb-2 flex items-center justify-between gap-2 border-b border-white/10 pb-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setTeamFilterPage(Math.max(0, safeTeamFilterPage - 1))
+                      }
+                      disabled={safeTeamFilterPage <= 0}
+                      className="flex h-6 w-6 items-center justify-center rounded-md border border-white/10 text-slate-400 transition-colors hover:bg-white/5 disabled:opacity-30"
+                    >
+                      <ChevronLeft size={13} />
+                    </button>
+                    <span className="text-[10px] font-black italic tabular-nums text-slate-500">
+                      {safeTeamFilterPage + 1} / {teamFilterTotalPages}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setTeamFilterPage(
+                          Math.min(
+                            teamFilterTotalPages - 1,
+                            safeTeamFilterPage + 1,
+                          ),
+                        )
+                      }
+                      disabled={safeTeamFilterPage >= teamFilterTotalPages - 1}
+                      className="flex h-6 w-6 items-center justify-center rounded-md border border-white/10 text-slate-400 transition-colors hover:bg-white/5 disabled:opacity-30"
+                    >
+                      <ChevronRight size={13} />
+                    </button>
+                  </div>
+                )}
+
+                <div className="px-2 pb-1 text-[9px] font-black uppercase italic opacity-60">
+                  {locale.SearchFieldsLabel}
+                </div>
+                <div className="grid gap-0.5">
+                  {searchFieldOptions.map((option) => (
+                    <label
+                      key={option.value}
+                      className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-bold transition-colors hover:bg-blue-600/10"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isSearchFieldSelected(option.value)}
+                        onChange={() => toggleSearchField(option.value)}
+                        className="h-3.5 w-3.5 accent-blue-600"
+                      />
+                      <span>{option.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>,
+              document.body,
+            )}
+
+          {/* Table title and filters */}
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 py-1">
+            <span className="text-sm font-black uppercase italic tracking-wider">
+              {databaseModeTitle}
+            </span>
+            {isPlayersMode && (
+              <div className="ml-auto flex flex-wrap items-center gap-2">
+                {activeFilter === "rating" && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      triggerParticipantAction(null, "reset_rating_all")
+                    }
+                    className="flex min-h-11 items-center gap-2 rounded-xl border border-red-500/20 bg-red-600/10 px-4 text-[10px] font-black uppercase italic tracking-wider text-red-500 transition-colors hover:bg-red-600 hover:text-white"
+                  >
+                    <RotateCcw size={14} />
+                    <span>{locale.ResetRatingButton.Title}</span>
+                  </button>
+                )}
+                <div
+                  className={`flex min-h-11 items-stretch gap-1 rounded-xl border p-1 ${
+                    theme === "dark"
+                      ? "bg-black/20 border-white/5"
+                      : "bg-slate-100 border-slate-200"
+                  }`}
+                >
+                {[
+                  {
+                    id: "all",
+                    label: `${locale.Filters.All} (${totalCountAll})`,
+                    icon: <LayoutGrid size={14} />,
+                  },
+                  {
+                    id: "rating",
+                    label: `${locale.Filters.Rating} (${totalCountRating})`,
+                    icon: <Trophy size={14} />,
+                  },
+                  {
+                    id: "banned",
+                    label: `${locale.Filters.BanList} (${totalCountBanned})`,
+                    icon: <ShieldAlert size={14} />,
+                  },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveFilter(tab.id)}
+                    className={`flex items-center gap-2 rounded-lg px-4 text-[10px] font-black uppercase italic whitespace-nowrap ${
+                      activeFilter === tab.id
+                        ? "bg-blue-600 text-white shadow-md"
+                        : "text-slate-500 hover:text-blue-500"
+                    }`}
+                  >
+                    {tab.icon} {tab.label}
+                  </button>
+                ))}
+                </div>
+              </div>
+            )}
+            {isTeamsMode && (
+              <button
+                type="button"
+                onClick={() => setTeamResetOpen(true)}
+                className="ml-auto flex min-h-11 items-center gap-2 rounded-xl border border-red-500/20 bg-red-600/10 px-4 text-[10px] font-black uppercase italic tracking-wider text-red-500 transition-colors hover:bg-red-600 hover:text-white"
+              >
+                <RotateCcw size={14} />
+                <span>{locale.ResetRatingButton.Label}</span>
+              </button>
+            )}
           </div>
 
-          {/* Body table */}
-          <div
-            ref={bodyScrollRef}
-            onScroll={() => syncScroll("body")}
-            id="table-scroll-container"
-            className="flex-1 min-h-0 overflow-auto custom-scrollbar"
-          >
-            <table className="w-full text-left text-[11px] table-fixed min-w-[800px] border-collapse">
-              <TableBody
-                players={filteredPlayers}
-                columns={columns}
-                locale={locale}
-                loading={loading}
+          {isPlayersMode ? (
+            <>
+              {/* Header table */}
+              <div
+                ref={headerScrollRef}
+                onScroll={() => syncScroll("header")}
+                className={`${theme === "dark" ? "bg-[#111]" : "bg-slate-100"} border-b border-white/5 overflow-hidden pr-[10px]`}
+              >
+                <table className="w-full text-left text-[11px] table-fixed min-w-[800px]">
+                  <TableHeader
+                    columns={columns}
+                    theme={theme}
+                  />
+                </table>
+              </div>
+
+              {/* Body table */}
+              <div
+                ref={bodyScrollRef}
+                onScroll={() => syncScroll("body")}
+                id="table-scroll-container"
+                className="flex-1 min-h-0 overflow-auto custom-scrollbar"
+              >
+                <table className="w-full text-left text-[11px] table-fixed min-w-[800px] border-collapse">
+                  <TableBody
+                    players={filteredPlayers}
+                    columns={columns}
+                    locale={locale}
+                    loading={loading}
+                  />
+                </table>
+              </div>
+            </>
+          ) : isTeamsMode ? (
+            <>
+              {/* Teams header */}
+              <div
+                ref={headerScrollRef}
+                onScroll={() => syncScroll("header")}
+                className={`${theme === "dark" ? "bg-[#111]" : "bg-slate-100"} border-b border-white/5 overflow-hidden `}
+              >
+                <table className="w-full text-left text-[11px] table-fixed min-w-[800px]">
+                  <TableHeader
+                    columns={teamPreparedColumns}
+                    theme={theme}
+                  />
+                </table>
+              </div>
+
+              {/* Teams body */}
+              <div
+                ref={bodyScrollRef}
+                onScroll={() => syncScroll("body")}
+                className="flex-1 min-h-0 overflow-auto custom-scrollbar"
+              >
+                <table className="w-full text-left text-[11px] table-fixed min-w-[800px] border-collapse">
+                  <TableBody
+                    players={teams}
+                    columns={teamPreparedColumns}
+                    locale={locale}
+                    loading={teamsLoading}
+                  />
+                </table>
+              </div>
+            </>
+          ) : databaseMode === "notifications" ? (
+            <>
+              {/* Sent sets header */}
+              <div
+                ref={headerScrollRef}
+                onScroll={() => syncScroll("header")}
+                className={`${theme === "dark" ? "bg-[#111]" : "bg-slate-100"} border-b border-white/5 overflow-hidden`}
+              >
+                <table className="w-full text-left text-[11px] table-fixed min-w-[800px]">
+                  <TableHeader
+                    columns={sentSetPreparedColumns}
+                    theme={theme}
+                  />
+                </table>
+              </div>
+
+              {/* Sent sets body */}
+              <div
+                ref={bodyScrollRef}
+                onScroll={() => syncScroll("body")}
+                className="flex-1 min-h-0 overflow-auto custom-scrollbar"
+              >
+                <table className="w-full text-left text-[11px] table-fixed min-w-[800px] border-collapse">
+                  <TableBody
+                    players={filteredSentSets}
+                    columns={sentSetPreparedColumns}
+                    locale={locale}
+                    loading={sentSetsLoading}
+                  />
+                </table>
+              </div>
+            </>
+          ) : (
+            <div className="flex flex-1 min-h-0 items-center justify-center">
+              <EmptyState
+                icon={Search}
+                title={locale.Table.NoData}
+                description={locale.Table.NoDataAccordingFilters}
               />
-            </table>
-          </div>
+            </div>
+          )}
         </div>
       </div>
 
       {/* Modal windows */}
+      <TeamModal
+        isOpen={teamModal.open}
+        onClose={() => setTeamModal({ open: false, team: null })}
+        onSave={handleSaveTeam}
+        team={teamModal.team}
+        locale={locale}
+        logoLocale={scoreboardLocale}
+        logoOptions={logoOptions}
+        reloadLogos={reloadLogos}
+        themeClasses={themeClasses}
+        theme={theme}
+        loading={teamSaving}
+      />
+      <ConfirmModal
+        isOpen={Boolean(teamDeleteTarget)}
+        onClose={() => setTeamDeleteTarget(null)}
+        onConfirm={handleDeleteTeam}
+        loading={teamDeleteLoading}
+        title={locale.TeamDeleteTitle}
+        message={locale.TeamDeleteMessage.replace(
+          "%v",
+          teamDeleteTarget?.name ?? "",
+        )}
+        confirmLabel={locale.TeamDeleteConfirm}
+        icon={Trash2}
+        theme={theme}
+        themeClasses={themeClasses}
+      />
+      <ConfirmModal
+        isOpen={teamResetOpen}
+        onClose={() => setTeamResetOpen(false)}
+        onConfirm={handleResetTeamRating}
+        loading={teamResetLoading}
+        title={locale.TeamResetTitle}
+        message={locale.TeamResetMessage}
+        confirmLabel={locale.TeamResetConfirm}
+        icon={RotateCcw}
+        theme={theme}
+        themeClasses={themeClasses}
+      />
+      <ConfirmModal
+        isOpen={Boolean(sentSetDeleteTarget)}
+        onClose={() => setSentSetDeleteTarget(null)}
+        onConfirm={handleDeleteSentSet}
+        loading={sentSetDeleteLoading}
+        title={locale.SentSetDeleteTitle}
+        message={locale.SentSetDeleteMessage.replace(
+          "%v",
+          sentSetDeleteTarget?.setId ?? "",
+        )}
+        confirmLabel={locale.SentSetDeleteConfirm}
+        icon={Trash2}
+        theme={theme}
+        themeClasses={themeClasses}
+      />
+      <AddParticipantChoiceModal
+        isOpen={isAddChoiceOpen}
+        onClose={() => setIsAddChoiceOpen(false)}
+        onManual={handleManualAddFromChoice}
+        onImport={handleImportFromChoice}
+        title={locale.AddField}
+        manualLabel={locale.AddButton.Label}
+        importLabel={locale.AddButton.ImportFile.Label}
+        importDisabled={!hasStartggOAuthSelected}
+        importDisabledHint={locale.ImportRequiresStartgg}
+        themeClasses={themeClasses}
+      />
       <ParticipantModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSave={handleSaveParticipant}
         participantData={editingParticipant}
+        teams={teams}
         activeFilter={activeFilter}
         locale={locale.AddButton}
         themeClasses={themeClasses}

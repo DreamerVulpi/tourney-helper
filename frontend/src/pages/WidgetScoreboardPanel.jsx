@@ -723,7 +723,10 @@ const WidgetScoreboardPlate = ({
       ).trim();
       if (!name || !playerPicker.side) return;
 
-      updateSide(playerPicker.side, { name });
+      updateSide(playerPicker.side, {
+        name,
+        teamTag: String(player?.teamTag || "").trim(),
+      });
       setPlayerPicker({ open: false, side: null });
     },
     [playerPicker.side, updateSide],

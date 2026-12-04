@@ -10,6 +10,7 @@ type EditParticipantRequest struct {
 	Nickname                string      `json:"nickname"`
 	GameId                  string      `json:"gameId"`
 	GameName                string      `json:"gameName"`
+	TeamId                  *int        `json:"teamId"`
 	Region                  string      `json:"region"`
 	Locale                  string      `json:"locale"`
 	Rating                  int         `json:"rating"`

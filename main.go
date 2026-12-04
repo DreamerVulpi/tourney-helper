@@ -120,6 +120,7 @@ func main() {
 				Name:     name,
 				GameName: strings.TrimSpace(participant.GameName),
 				GameID:   strings.TrimSpace(participant.GameID),
+				TeamTag:  strings.TrimSpace(participant.TeamTag),
 				Region:   strings.TrimSpace(participant.Region),
 				Rating:   participant.Rating,
 			})

@@ -34,25 +34,32 @@ const ImportFileModal = ({
   const isBanImport = activeFilter === "banned";
 
   const defaultTemplate = `{
-    "MessengerLogin": "",
-    "MessengerName": "",
-    "TournamentPlatformName": "",
-    "GameNickname": "",
-    "GameID": "",
-    "Locale": ""
+    "messengerLogin": "",
+    "messengerName": "",
+    "gameName": "",
+    "gameNickname": "",
+    "gameId": "",
+    "region": "",
+    "locale": "",
+    "rating": 0,
+    "teamId": null
   }`;
 
   const banListTemplate = `{
-  "MessengerLogin": "",
-  "MessengerName": "",
-  "GameNickname": "",
-  "GameID": "",
-  "Locale": "",
-  "TypeBan": "other",
-  "Reason": "",
-  "Duration": 30,
-  "Unit": "days",
-  "IsPermanent": false
+  "messengerLogin": "",
+  "messengerName": "",
+  "gameName": "",
+  "gameNickname": "",
+  "gameId": "",
+  "region": "",
+  "locale": "",
+  "rating": 0,
+  "teamId": null,
+  "typeBan": "other",
+  "reason": "",
+  "duration": 30,
+  "unit": "days",
+  "isPermanent": false
 }`;
 
   const jsonTemplate = isBanImport ? banListTemplate : defaultTemplate;
@@ -112,7 +119,7 @@ const ImportFileModal = ({
   );
 
   const content = (
-    <div className={`p-6 max-h-[70vh] overflow-y-auto space-y-6`}>
+    <div className={`p-5 max-h-[70vh] overflow-y-auto space-y-4`}>
       <p
         className={`text-xs leading-relaxed ${isDark ? "text-slate-400" : "text-slate-500"}`}
       >
@@ -183,9 +190,15 @@ const ImportFileModal = ({
               variant="textarea"
               value={jsonTemplate}
               themeClasses={themeClasses}
-              height="h-[12rem]"
+              height="h-[8rem]"
             />
-            <CopyButton text={jsonTemplate} iconSize={"1.5rem"}/>
+            <CopyButton
+                text={jsonTemplate}
+                themeClasses={themeClasses}
+                paddingClass="p-0"
+                iconSize={13}
+                className="h-7 w-7"
+              />
           </div>
         </div>
       )}

@@ -218,7 +218,7 @@ func (f *fakeSentSetRepo) Add(
 	ctx context.Context,
 	setId int64,
 	tournamentPlatform string,
-	messengerPlatform string,
+	deliveryMethod string,
 	tournamentSlug string,
 	state *entityDB.SetState,
 	sentAtP1 *time.Time,
@@ -229,7 +229,7 @@ func (f *fakeSentSetRepo) Add(
 	f.addRequest = entityDB.SentSetAddRequest{
 		SetId:              setId,
 		TournamentPlatform: tournamentPlatform,
-		MessengerPlatform:  messengerPlatform,
+		DeliveryMethod:     deliveryMethod,
 		TournamentSlug:     tournamentSlug,
 		State:              state,
 		SentAtP1:           sentAtP1,
@@ -258,6 +258,29 @@ func (f *fakeSentSetRepo) Get(
 	return entityDB.SentSet{}, sql.ErrNoRows
 }
 
+func (f *fakeSentSetRepo) GetList(
+	ctx context.Context,
+) ([]entityDB.SentSet, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
+
+	list := make([]entityDB.SentSet, 0, len(f.sent))
+	for _, set := range f.sent {
+		list = append(list, set)
+	}
+	return list, nil
+}
+
+func (f *fakeSentSetRepo) DeleteByKey(
+	ctx context.Context,
+	setId int64,
+	tournamentPlatform string,
+	deliveryMethod string,
+) error {
+	return nil
+}
+
 func (f *fakeSentSetRepo) Del(
 	ctx context.Context,
 	setId int64,
@@ -269,7 +292,7 @@ func (f *fakeSentSetRepo) Edit(
 	ctx context.Context,
 	setId int64,
 	tournamentPlatform string,
-	messengerPlatform string,
+	deliveryMethod string,
 	tournamentSlug string,
 	state *entityDB.SetState,
 	sentAtP1 *time.Time,

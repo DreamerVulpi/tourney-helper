@@ -67,7 +67,7 @@ func (ns *NotificationSystem) SaveSentInfo(ctx context.Context, slug string, set
 	request := entityDB.SentSetAddRequest{
 		SetId:              set.SetID,
 		TournamentPlatform: ns.Data.GetPlatformTournamentName(),
-		MessengerPlatform:  ns.DeliveryMethod.GetPlatformMessengerName(),
+		DeliveryMethod:     ns.DeliveryMethod.GetPlatformMessengerName(),
 		TournamentSlug:     slug,
 		State:              entityDB.PointerSetState(currentState),
 		SentAtP1:           timeP1,

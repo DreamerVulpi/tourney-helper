@@ -56,8 +56,8 @@ func (ns *NotificationSystem) IsReady() bool {
 
 func (ns *NotificationSystem) getDebugDMChannel(ctx context.Context) (string, error) {
 	start := time.Now()
-	if ns.TestContact.DmChannelId != nil && *ns.TestContact.DmChannelId != "" {
-		return *ns.TestContact.DmChannelId, nil
+	if ns.TestContact.ContactData != nil && *ns.TestContact.ContactData != "" {
+		return *ns.TestContact.ContactData, nil
 	}
 
 	channel, err := ns.DeliveryMethod.CreateDMChannel(ctx, ns.TestContact.MessengerID)
@@ -65,7 +65,7 @@ func (ns *NotificationSystem) getDebugDMChannel(ctx context.Context) (string, er
 		return "", err
 	}
 
-	ns.TestContact.DmChannelId = channel
+	ns.TestContact.ContactData = channel
 	ns.MetricsDeliveryMethod.RecordAPIRequest(err, time.Since(start))
 	return *channel, nil
 }

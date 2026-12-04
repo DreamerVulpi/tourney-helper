@@ -119,7 +119,49 @@ type LogPanel struct {
 
 type DatabasePanel struct {
 	AddButton                      AddButton
+	AddField                       string
+	ImportRequiresStartgg          string
+	ModeLabel                      string
+	ModePlayers                    string
+	ModeTeams                      string
+	ModeMailing                    string
+	ModeHint                       HelpQA
 	SearchLineLabel                string
+	TeamModalAddTitle              string
+	TeamModalEditTitle             string
+	TeamNameLabel                  string
+	TeamTagLabel                   string
+	TeamRatingLabel                string
+	TeamSaveButton                 string
+	TeamClearLogo                  string
+	TeamDeleteTitle                string
+	TeamDeleteMessage              string
+	TeamDeleteConfirm              string
+	TableTeamLogo                  string
+	TableTeamName                  string
+	TableTeamTag                   string
+	TeamSearchLabel                string
+	SentSetSearchLabel             string
+	SearchFieldsLabel              string
+	GamesLabel                     string
+	GameSearchLabel                string
+	ResetSearchFieldsLabel         string
+	TableSetID                     string
+	TableTournamentPlatform        string
+	TableDeliveryMethod            string
+	TableTournamentSlug            string
+	TableSentSetState              string
+	SentSetStatePending            string
+	SentSetStateInProgress         string
+	SentSetStateCompleted          string
+	TableSentAtP1                  string
+	TableSentAtP2                  string
+	SentSetDeleteTitle             string
+	SentSetDeleteMessage           string
+	SentSetDeleteConfirm           string
+	TeamResetTitle                 string
+	TeamResetMessage               string
+	TeamResetConfirm               string
 	Filters                        Filters
 	Table                          Table
 	ResetRatingButton              ResetRatingModal

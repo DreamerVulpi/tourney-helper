@@ -1,0 +1,69 @@
+import React from "react";
+import { CheckCircle2, Clock, Clock3, Loader2 } from "lucide-react";
+
+const STATE_META = {
+  1: {
+    icon: Clock3,
+    labelKey: "SentSetStatePending",
+    colorClass: "border-amber-500/40 bg-amber-500/10 text-amber-500",
+  },
+  2: {
+    icon: Loader2,
+    labelKey: "SentSetStateInProgress",
+    colorClass: "border-sky-400/40 bg-sky-400/10 text-sky-400",
+  },
+  3: {
+    icon: CheckCircle2,
+    labelKey: "SentSetStateCompleted",
+    colorClass: "border-green-500/40 bg-green-500/10 text-green-500",
+  },
+};
+
+export const SentSetStateChip = ({ value, locale }) => {
+  const state = Number(value);
+  const meta = STATE_META[state];
+  if (!meta) return <span className="text-slate-500">—</span>;
+
+  const Icon = meta.icon;
+  const label = locale[meta.labelKey];
+
+  return (
+    <span
+      title={label}
+      className={`inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2 py-1 text-[9px] font-black uppercase italic ${meta.colorClass}`}
+    >
+      <Icon size={12} className="shrink-0" />
+      <span className="min-w-0 truncate">{label}</span>
+    </span>
+  );
+};
+
+export const SentSetTimeChip = ({ value, lang }) => {
+  if (!value || String(value).startsWith("0001")) {
+    return <span className="text-slate-500">—</span>;
+  }
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return <span className="text-slate-500">—</span>;
+  }
+
+  const label = date.toLocaleString(lang === "EN" ? "en-US" : "ru-RU", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+
+  return (
+    <span
+      title={label}
+      className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-green-500/40 bg-green-500/10 px-2 py-1 text-[9px] font-black uppercase italic text-green-500"
+    >
+      <Clock size={12} className="shrink-0" />
+      <span className="min-w-0 truncate">{label}</span>
+    </span>
+  );
+};

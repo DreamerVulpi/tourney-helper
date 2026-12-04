@@ -22,6 +22,7 @@ type Database struct {
 	Stats       db.ParticipantStats
 	Bans        db.ParticipantBans
 	SentSets    db.SentSet
+	Teams       db.Teams
 }
 
 func (db *Database) DeleteBan(ctx context.Context, participantId int) error {
@@ -49,6 +50,21 @@ func (db *Database) AddBan(ctx context.Context, participantId int, typeBan strin
 		return err
 	}
 	return nil
+}
+
+func (db *Database) ClearParticipantTeam(ctx context.Context, participantId int, gameName string) error {
+	_, err := db.Stats.ClearParticipantStatsTeam(ctx, entityDB.ParticipantStatClearTeamRequest{
+		ParticipantId: participantId,
+		GameName:      gameName,
+	})
+	return err
+}
+
+func (db *Database) ClearParticipantTeamForParticipant(ctx context.Context, participantId int) error {
+	_, err := db.Stats.ClearParticipantStatsTeamForParticipant(ctx, entityDB.ParticipantStatClearTeamForParticipantRequest{
+		ParticipantId: participantId,
+	})
+	return err
 }
 
 func (db *Database) DelParticipant(ctx context.Context, participantId int) error {
@@ -215,7 +231,7 @@ func (db *Database) EditParticipant(ctx context.Context, p entitySender.Particip
 			PlatformId:    p.MessengerID,
 			PlatformLogin: p.MessengerLogin,
 			IsFound:       p.IsFound,
-			DmChannelId:   p.DmChannelId,
+			ContactData:   p.ContactData,
 		}
 		_, err = accountsTxUc.EditParticipantAccount(ctx, aEditMessRequest)
 		if err != nil {
@@ -230,7 +246,7 @@ func (db *Database) EditParticipant(ctx context.Context, p entitySender.Particip
 			PlatformId:    p.TournamentPlatformID,
 			PlatformLogin: p.TournamentPlatformLogin,
 			IsFound:       p.IsFound,
-			DmChannelId:   p.DmChannelId,
+			ContactData:   p.ContactData,
 		}
 		_, err = accountsTxUc.EditParticipantAccount(ctx, aEditTourRequest)
 		if err != nil {
@@ -243,6 +259,7 @@ func (db *Database) EditParticipant(ctx context.Context, p entitySender.Particip
 		GameName:      p.GameName,
 		GameId:        p.GameID,
 		Rating:        p.Rating,
+		TeamId:        p.TeamID,
 	}
 	_, err = statsTxUc.EditParticipantStats(ctx, sEditStatRequest)
 	if err != nil {
@@ -338,7 +355,7 @@ func (db *Database) addParticipantWithTx(ctx context.Context, tx *sql.Tx, p enti
 			ParticipantId: pAddResponse.Id,
 			PlatformName:  p.MessengerName,
 			PlatformId:    p.MessengerID,
-			DmChannelId:   p.DmChannelId,
+			ContactData:   p.ContactData,
 			PlatformLogin: p.MessengerLogin,
 			IsFound:       p.IsFound,
 		}
@@ -361,7 +378,7 @@ func (db *Database) addParticipantWithTx(ctx context.Context, tx *sql.Tx, p enti
 			ParticipantId: pAddResponse.Id,
 			PlatformName:  p.TournamentPlatformName,
 			PlatformId:    p.TournamentPlatformID,
-			DmChannelId:   p.DmChannelId,
+			ContactData:   p.ContactData,
 			PlatformLogin: p.TournamentPlatformLogin,
 			IsFound:       p.IsFound,
 		}
@@ -381,6 +398,7 @@ func (db *Database) addParticipantWithTx(ctx context.Context, tx *sql.Tx, p enti
 		GameName:      p.GameName,
 		GameId:        tempGameID,
 		Rating:        p.Rating,
+		TeamId:        p.TeamID,
 	}
 	log.Printf("Add request participant Stats: %v", pAddStatsRequest)
 

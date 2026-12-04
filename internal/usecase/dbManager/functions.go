@@ -174,7 +174,8 @@ func (db *Database) buildDataOfParticipant(participantData entityDB.ParticipantG
 		GameNickname:            gameNickname,
 		GameName:                apiData.GameName,
 		GameID:                  gameID,
-		DmChannelId:             messengerData.DmChannelId,
+		TeamID:                  statsData.TeamId,
+		ContactData:             messengerData.ContactData,
 		Locale:                  participantData.Locale,
 		IsFound:                 messengerData.IsFound || tournamentAccountData.IsFound,
 	}

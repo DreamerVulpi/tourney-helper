@@ -180,7 +180,9 @@ func (p *Participants) GetList(ctx context.Context, nameMessengerPlatform, nameT
 			b.type_ban,
 			b.reason,
 			b.banned_at,
-			b.expires_at
+			b.expires_at,
+			s.team_id,
+			COALESCE(t.tag, '') AS team_tag
 		FROM participants p
 		LEFT JOIN participant_bans b ON p.id = b.participant_id
 		LEFT JOIN participant_accounts a_mess ON p.id = a_mess.participant_id AND a_mess.platform_name = $1
@@ -193,6 +195,7 @@ func (p *Participants) GetList(ctx context.Context, nameMessengerPlatform, nameT
 			ORDER BY ps.updated_at DESC, ps.id DESC
 			LIMIT 1
 		)
+		LEFT JOIN teams t ON t.id = s.team_id
 		WHERE 
 			(
                 s.game_name = $3 OR NOT EXISTS (SELECT 1 FROM participant_stats WHERE participant_id = p.id) OR $3 = '' OR $3 IS NULL
@@ -237,6 +240,8 @@ func (p *Participants) GetList(ctx context.Context, nameMessengerPlatform, nameT
 			tempReason             sql.NullString
 			tempBannedAt           sql.NullTime
 			tempExpiresAt          sql.NullTime
+			tempTeamID             sql.NullInt32
+			tempTeamTag            sql.NullString
 		)
 		err := rows.Scan(
 			&tempID,
@@ -257,6 +262,8 @@ func (p *Participants) GetList(ctx context.Context, nameMessengerPlatform, nameT
 			&tempReason,
 			&tempBannedAt,
 			&tempExpiresAt,
+			&tempTeamID,
+			&tempTeamTag,
 		)
 		if err != nil {
 			return nil, fmt.Errorf("scan error: %w", err)
@@ -272,6 +279,13 @@ func (p *Participants) GetList(ctx context.Context, nameMessengerPlatform, nameT
 		row.GameID = tempGameID.String
 		row.Rating = int(tempRating.Int32)
 		row.Region = tempRegion.String
+		if tempTeamID.Valid {
+			value := int(tempTeamID.Int32)
+			row.TeamID = &value
+		} else {
+			row.TeamID = nil
+		}
+		row.TeamTag = tempTeamTag.String
 		row.IsFound = tempMessID.Valid || tempNicknameTournament.Valid
 		row.UpdatedAt = tempUpdatedAt.Time
 		row.MessengerName = nameMessengerPlatform
@@ -323,7 +337,9 @@ func (p *Participants) GetListSortByRating(ctx context.Context, nameMessengerPla
 			b.type_ban,
 			b.reason,
 			b.banned_at,
-			b.expires_at
+			b.expires_at,
+			s.team_id,
+			COALESCE(t.tag, '') AS team_tag
 		FROM participants p
 		LEFT JOIN participant_bans b ON p.id = b.participant_id
 		LEFT JOIN participant_accounts a_mess ON p.id = a_mess.participant_id AND a_mess.platform_name = $1
@@ -336,6 +352,7 @@ func (p *Participants) GetListSortByRating(ctx context.Context, nameMessengerPla
 			ORDER BY ps.updated_at DESC, ps.id DESC
 			LIMIT 1
 		)
+		LEFT JOIN teams t ON t.id = s.team_id
 		WHERE 
 			(
                 s.game_name = $3 OR NOT EXISTS (SELECT 1 FROM participant_stats WHERE participant_id = p.id) OR $3 = '' OR $3 IS NULL
@@ -385,6 +402,8 @@ func (p *Participants) GetListSortByRating(ctx context.Context, nameMessengerPla
 			tempReason             sql.NullString
 			tempBannedAt           sql.NullTime
 			tempExpiresAt          sql.NullTime
+			tempTeamID             sql.NullInt32
+			tempTeamTag            sql.NullString
 		)
 		err := rows.Scan(
 			&tempID,
@@ -405,6 +424,8 @@ func (p *Participants) GetListSortByRating(ctx context.Context, nameMessengerPla
 			&tempReason,
 			&tempBannedAt,
 			&tempExpiresAt,
+			&tempTeamID,
+			&tempTeamTag,
 		)
 		if err != nil {
 			return nil, fmt.Errorf("scan error: %w", err)
@@ -420,6 +441,13 @@ func (p *Participants) GetListSortByRating(ctx context.Context, nameMessengerPla
 		row.GameID = tempGameID.String
 		row.Rating = int(tempRating.Int32)
 		row.Region = tempRegion.String
+		if tempTeamID.Valid {
+			value := int(tempTeamID.Int32)
+			row.TeamID = &value
+		} else {
+			row.TeamID = nil
+		}
+		row.TeamTag = tempTeamTag.String
 		row.IsFound = tempMessID.Valid || tempNicknameTournament.Valid
 		row.UpdatedAt = tempUpdatedAt.Time
 		row.MessengerName = nameMessengerPlatform

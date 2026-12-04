@@ -15,8 +15,10 @@ type Participant struct {
 	TournamentPlatformID    string     `json:"tournamentPlatformId"`
 	GameName                string     `json:"gameName"`
 	GameNickname            string     `json:"gameNickname"`
-	DmChannelId             *string    `json:"dmChannelId"`
+	ContactData             *string    `json:"contactData"`
 	GameID                  string     `json:"gameId"`
+	TeamID                  *int       `json:"teamId"`
+	TeamTag                 string     `json:"teamTag"`
 	Region                  string     `json:"region"`
 	Locale                  string     `json:"locale"`
 	Rating                  int        `json:"rating"`

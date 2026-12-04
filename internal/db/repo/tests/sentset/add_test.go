@@ -43,7 +43,7 @@ func TestSentSet_Add(t *testing.T) {
 	testutil.RequireEqual(
 		t,
 		"discord",
-		set.MessengerPlatform,
+		set.DeliveryMethod,
 	)
 }
 
@@ -56,7 +56,7 @@ func TestSentSet_Add_UpdateConflict(t *testing.T) {
 		testutil.SentSetFixture{
 			SetID:              100,
 			TournamentPlatform: "startgg",
-			MessengerPlatform:  "discord",
+			DeliveryMethod:     "discord",
 			TournamentSlug:     "old",
 			State:              1,
 		},

@@ -15,7 +15,7 @@ func TestSentSet_Get(t *testing.T) {
 		testutil.SentSetFixture{
 			SetID:              200,
 			TournamentPlatform: "challonge",
-			MessengerPlatform:  "discord",
+			DeliveryMethod:     "discord",
 			TournamentSlug:     "cup",
 			State:              1,
 		},

@@ -342,6 +342,7 @@ const App = () => {
                 {activeTab === "dbPlayers" && (
                   <DatabasePanel
                     locale={locale.DatabasePanel}
+                    scoreboardLocale={locale.WidgetScoreboardPanel}
                   />
                 )}
                 <div

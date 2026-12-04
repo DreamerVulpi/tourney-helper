@@ -194,6 +194,7 @@ func (a *App) LoadProfile() error {
 		Stats:       usecaseDB.ParticipantStats{Repo: &repo.ParticipantStats{Conn: conn}},
 		Bans:        usecaseDB.ParticipantBans{Repo: &repo.ParticipantBans{Conn: conn}},
 		SentSets:    usecaseDB.SentSet{Repo: &repo.SentSet{Conn: conn}},
+		Teams:       usecaseDB.Teams{Repo: &repo.Teams{Conn: conn}},
 	}
 
 	if a.Db != nil && a.Db.Conn != nil {

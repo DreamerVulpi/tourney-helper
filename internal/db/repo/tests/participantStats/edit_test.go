@@ -88,6 +88,7 @@ func TestParticipantStats_Edit_Create(t *testing.T) {
 		"Tekken 8",
 		"kazuya-id",
 		1800,
+		nil,
 	)
 
 	testutil.RequireNoError(t, err)
@@ -141,6 +142,7 @@ func TestParticipantStats_Edit_Update(t *testing.T) {
 		"Tekken 8",
 		"new-id",
 		2500,
+		nil,
 	)
 
 	testutil.RequireNoError(t, err)
@@ -164,4 +166,38 @@ func TestParticipantStats_Edit_Update(t *testing.T) {
 		2500,
 		stat.Rating,
 	)
+}
+
+func TestParticipantStats_Edit_PreservesTeam(t *testing.T) {
+	repository, db, ctx := testutil.NewParticipantStatsRepo(t)
+
+	participantID := testutil.InsertParticipant(t, db, testutil.ParticipantFixture{
+		Nickname: "Jin",
+	})
+	teamID := testutil.InsertTeam(t, db, testutil.TeamFixture{
+		Name: "Team Spiritual",
+	})
+
+	testutil.InsertParticipantStats(t, db, testutil.ParticipantStatsFixture{
+		ParticipantID: participantID,
+		GameName:      "Tekken 8",
+		GameID:        "old-id",
+		Rating:        1000,
+		TeamID:        &teamID,
+	})
+
+	err := repository.Edit(
+		ctx,
+		participantID,
+		"Tekken 8",
+		"new-id",
+		2500,
+		nil,
+	)
+	testutil.RequireNoError(t, err)
+
+	stat, err := repository.GetByGame(ctx, participantID, "Tekken 8")
+	testutil.RequireNoError(t, err)
+	testutil.RequireTrue(t, stat.TeamId != nil)
+	testutil.RequireEqual(t, teamID, *stat.TeamId)
 }

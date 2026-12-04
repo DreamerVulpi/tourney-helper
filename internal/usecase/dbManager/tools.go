@@ -22,6 +22,7 @@ func (_ *Database) ConvertData(data entityStartgg.ImportedParticipantContact) en
 		Region:                  data.Region,
 		Locale:                  data.Locale,
 		Rating:                  data.Rating,
+		TeamID:                  data.TeamID,
 	}
 }
 

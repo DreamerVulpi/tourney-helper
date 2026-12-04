@@ -14,4 +14,5 @@ type ImportedParticipantContact struct {
 	TournamentPlatformLogin string `json:"tournamentPlatformLogin"`
 	TournamentPlatformId    string `json:"tournamentPlatformId"`
 	Discriminator           string `json:"discriminator"`
+	TeamID                  *int   `json:"teamId"`
 }
