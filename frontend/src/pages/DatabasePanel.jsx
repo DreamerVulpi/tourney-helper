@@ -62,6 +62,7 @@ import { EmptyState } from "../components/ui/EmptyState.jsx";
 import PlatformChip from "../components/ui/PlatformChip.jsx";
 import { SentSetStateChip, SentSetTimeChip } from "../components/ui/SentSetChips.jsx";
 import { useAppStore } from "../store/useAppStore";
+import { EventsOn } from "../../wailsjs/runtime/runtime.js";
 import { useThemeClasses } from "../hooks/App/useThemeClasses"
 import { useHotkeyAction } from "../hooks/App/useHotkeys.jsx";
 import { getThemeClasses } from "../utils/themeClasses";
@@ -1342,13 +1343,21 @@ const columns = prepareColumns(
         ),
       ]);
 
-      setTotalCountAll(allResponse?.totalCount ?? 0);
-      setTotalCountRating(ratingResponse?.totalCount ?? 0);
-      setTotalCountBanned(bannedResponse?.totalCount ?? 0);
+      const counts = {
+        all: allResponse?.totalCount ?? 0,
+        rating: ratingResponse?.totalCount ?? 0,
+        banned: bannedResponse?.totalCount ?? 0,
+      };
+
+      setTotalCountAll(counts.all);
+      setTotalCountRating(counts.rating);
+      setTotalCountBanned(counts.banned);
+      return counts;
     } catch (err) {
       console.error(
         `Failed to get total counts: ${err.message || err}`,
       );
+      return null;
     }
   };
 
@@ -1565,6 +1574,56 @@ const columns = prepareColumns(
       setLoading(false);
     }
   };
+
+  const participantsChangedHandlerRef = useRef(null);
+  const participantRefreshTimerRef = useRef(null);
+
+  participantsChangedHandlerRef.current = async () => {
+    if (!isPlayersMode) return;
+
+    const wasFullyLoaded = players.length >= totalCount;
+    const counts = await fetchTotalCounts();
+    if (!counts) return;
+
+    const nextTotal =
+      activeFilter === "banned"
+        ? counts.banned
+        : activeFilter === "rating"
+          ? counts.rating
+          : counts.all;
+
+    if (wasFullyLoaded && nextTotal > players.length) {
+      await fetchData(true, searchQuery);
+      return;
+    }
+
+    setTotalCount(nextTotal);
+  };
+
+  useEffect(() => {
+    const cancel = EventsOn("db:participants-changed", () => {
+      if (!isPlayersMode) return;
+
+      if (participantRefreshTimerRef.current) {
+        clearTimeout(participantRefreshTimerRef.current);
+      }
+
+      participantRefreshTimerRef.current = setTimeout(() => {
+        participantRefreshTimerRef.current = null;
+        void participantsChangedHandlerRef.current?.();
+      }, 750);
+    });
+
+    return () => {
+      if (participantRefreshTimerRef.current) {
+        clearTimeout(participantRefreshTimerRef.current);
+        participantRefreshTimerRef.current = null;
+      }
+      if (typeof cancel === "function") {
+        cancel();
+      }
+    };
+  }, [isPlayersMode]);
 
   // Debounce for fetch
   const debouncedFetch = useMemo(

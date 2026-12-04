@@ -23,6 +23,14 @@ type Database struct {
 	Bans        db.ParticipantBans
 	SentSets    db.SentSet
 	Teams       db.Teams
+
+	OnParticipantsChanged func()
+}
+
+func (db *Database) notifyParticipantsChanged() {
+	if db.OnParticipantsChanged != nil {
+		db.OnParticipantsChanged()
+	}
 }
 
 func (db *Database) DeleteBan(ctx context.Context, participantId int) error {
@@ -303,6 +311,8 @@ func (db *Database) AddParticipant(ctx context.Context, p entitySender.Participa
 	if err := tx.Commit(); err != nil {
 		return entityDB.ParticipantAddResponse{}, fmt.Errorf("db | failed to commit transaction: %w", err)
 	}
+
+	db.notifyParticipantsChanged()
 	return response, nil
 }
 
@@ -457,6 +467,7 @@ func (db *Database) AddParticipants(ctx context.Context, list []entityStartgg.Im
 		if err := tx.Commit(); err != nil {
 			return 0, 0, fmt.Errorf("db | bulk: failed to commit transaction: %w", err)
 		}
+		db.notifyParticipantsChanged()
 	}
 
 	total := len(list)
