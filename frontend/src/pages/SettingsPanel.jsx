@@ -1010,6 +1010,7 @@ const SettingsPanel = ({
           label: locale.HotkeyDebugModeAction,
         },
         { id: "nextMode", label: locale.HotkeyNextMode },
+        { id: "nextPlayerFilter", label: locale.HotkeyNextPlayerFilter },
         { id: "scaleUp", label: locale.HotkeyScaleUp },
         { id: "scaleDown", label: locale.HotkeyScaleDown },
         { id: "widgetNextTheme", label: locale.HotkeyWidgetNextTheme },

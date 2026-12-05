@@ -14,7 +14,7 @@ func TestTeams_Edit(t *testing.T) {
 		Tag:      "OLD",
 		PathLogo: "old.png",
 		Rating:   100,
-		Temp:     false,
+		Temp:     0,
 	})
 
 	err := repository.Edit(
@@ -24,7 +24,7 @@ func TestTeams_Edit(t *testing.T) {
 		"NEW",
 		"new.png",
 		900,
-		true,
+		1,
 	)
 
 	testutil.RequireNoError(t, err)
@@ -36,7 +36,7 @@ func TestTeams_Edit(t *testing.T) {
 	testutil.RequireEqual(t, "NEW", team.Tag)
 	testutil.RequireEqual(t, "new.png", team.PathLogo)
 	testutil.RequireEqual(t, 900, team.Rating)
-	testutil.RequireEqual(t, true, team.Temp)
+	testutil.RequireEqual(t, 1, int(team.Temp))
 }
 
 func TestTeams_Edit_NotFound(t *testing.T) {
@@ -49,7 +49,7 @@ func TestTeams_Edit_NotFound(t *testing.T) {
 		"MISSING",
 		"",
 		0,
-		false,
+		0,
 	)
 
 	testutil.RequireError(t, err)

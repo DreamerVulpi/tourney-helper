@@ -5,6 +5,14 @@ import (
 	"time"
 )
 
+type TeamType int
+
+const (
+	TeamTypeStandard  TeamType = 0
+	TeamTypeTemporary TeamType = 1
+	TeamTypeSponsor   TeamType = 2
+)
+
 type TeamsRepo interface {
 	Add(
 		ctx context.Context,
@@ -12,7 +20,7 @@ type TeamsRepo interface {
 		tag string,
 		pathLogo string,
 		rating int,
-		temp bool,
+		temp TeamType,
 	) (int, error)
 	Edit(
 		ctx context.Context,
@@ -21,7 +29,7 @@ type TeamsRepo interface {
 		tag string,
 		pathLogo string,
 		rating int,
-		temp bool,
+		temp TeamType,
 	) error
 	Delete(
 		ctx context.Context,
@@ -50,25 +58,25 @@ type Team struct {
 	Tag       string    `json:"tag"`
 	PathLogo  string    `json:"path_logo"`
 	Rating    int       `json:"rating"`
-	Temp      bool      `json:"temp"`
+	Temp      TeamType  `json:"temp"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
 type TeamAddRequest struct {
-	Name     string `json:"name"`
-	Tag      string `json:"tag"`
-	PathLogo string `json:"path_logo"`
-	Rating   int    `json:"rating"`
-	Temp     bool   `json:"temp"`
+	Name     string   `json:"name"`
+	Tag      string   `json:"tag"`
+	PathLogo string   `json:"path_logo"`
+	Rating   int      `json:"rating"`
+	Temp     TeamType `json:"temp"`
 }
 
 type TeamEditRequest struct {
-	Id       int    `json:"id"`
-	Name     string `json:"name"`
-	Tag      string `json:"tag"`
-	PathLogo string `json:"path_logo"`
-	Rating   int    `json:"rating"`
-	Temp     bool   `json:"temp"`
+	Id       int      `json:"id"`
+	Name     string   `json:"name"`
+	Tag      string   `json:"tag"`
+	PathLogo string   `json:"path_logo"`
+	Rating   int      `json:"rating"`
+	Temp     TeamType `json:"temp"`
 }
 
 type TeamDeleteRequest struct {
@@ -97,7 +105,7 @@ type TeamGetResponse struct {
 	Tag       string    `json:"tag"`
 	PathLogo  string    `json:"path_logo"`
 	Rating    int       `json:"rating"`
-	Temp      bool      `json:"temp"`
+	Temp      TeamType  `json:"temp"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
 

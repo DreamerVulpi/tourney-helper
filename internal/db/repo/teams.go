@@ -18,7 +18,7 @@ func (t *Teams) WithTx(tx entity.SQLHandler) entity.TeamsRepo {
 	}
 }
 
-func (t *Teams) Add(ctx context.Context, name string, tag string, pathLogo string, rating int, temp bool) (int, error) {
+func (t *Teams) Add(ctx context.Context, name string, tag string, pathLogo string, rating int, temp entity.TeamType) (int, error) {
 	const sql = `
 		INSERT INTO teams (
 			name, tag, path_logo, rating, temp
@@ -45,7 +45,7 @@ func (t *Teams) Add(ctx context.Context, name string, tag string, pathLogo strin
 	return id, nil
 }
 
-func (t *Teams) Edit(ctx context.Context, id int, name string, tag string, pathLogo string, rating int, temp bool) error {
+func (t *Teams) Edit(ctx context.Context, id int, name string, tag string, pathLogo string, rating int, temp entity.TeamType) error {
 	const sql = `
 		UPDATE teams
 		SET

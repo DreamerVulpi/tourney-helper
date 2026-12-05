@@ -73,6 +73,22 @@ type IntegrationsSelections struct {
 	WidgetBracket map[string][]string `toml:"widgetBracket" json:"widgetBracket"`
 }
 
+type DatabaseFilterState struct {
+	Game         string   `toml:"game" json:"game"`
+	Team         string   `toml:"team" json:"team"`
+	TeamType     string   `toml:"teamType" json:"teamType"`
+	Status       int      `toml:"status" json:"status"`
+	Active       string   `toml:"active" json:"active"`
+	SearchFields []string `toml:"searchFields" json:"searchFields"`
+	Integrations []string `toml:"integrations" json:"integrations"`
+}
+
+type DatabaseFilters struct {
+	Players       DatabaseFilterState `toml:"players" json:"players"`
+	Teams         DatabaseFilterState `toml:"teams" json:"teams"`
+	Notifications DatabaseFilterState `toml:"notifications" json:"notifications"`
+}
+
 type SettingsApplicationCfg struct {
 	Language               string                 `toml:"language" json:"language"`
 	Theme                  string                 `toml:"theme" json:"theme"`
@@ -90,6 +106,7 @@ type SettingsApplicationCfg struct {
 	MatchFormatMode        string                 `toml:"matchFormatMode" json:"matchFormatMode"`
 	Hotkeys                map[string]string      `toml:"hotkeys" json:"hotkeys"`
 	IntegrationsSelections IntegrationsSelections `toml:"integrationsSelections" json:"integrationsSelections"`
+	DatabaseFilters        DatabaseFilters        `toml:"databaseFilters" json:"databaseFilters"`
 }
 
 // ============================================================

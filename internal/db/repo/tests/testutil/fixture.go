@@ -41,7 +41,7 @@ type TeamFixture struct {
 	Tag      string
 	PathLogo string
 	Rating   int
-	Temp     bool
+	Temp     int
 }
 
 type SentSetFixture struct {

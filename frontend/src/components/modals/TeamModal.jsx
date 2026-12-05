@@ -22,7 +22,7 @@ const emptyForm = {
   tag: "",
   path_logo: "",
   rating: 0,
-  temp: false,
+  temp: 0,
 };
 
 const TeamModal = ({
@@ -57,7 +57,7 @@ const TeamModal = ({
       tag: team?.tag ?? "",
       path_logo: team?.path_logo ?? "",
       rating: Math.max(0, Number(team?.rating) || 0),
-      temp: Boolean(team?.temp),
+      temp: Number(team?.temp) || 0,
     });
     setAddLogoOpen(false);
     setLogoDelete({ open: false, name: null });
@@ -285,6 +285,8 @@ const TeamModal = ({
             </div>
 
             <div className="min-w-0 flex-1 space-y-2">
+              <div className="flex items-end gap-2">
+                <div className="min-w-0 flex-1">
               <Field
                 variant="multiselect"
                 single
@@ -360,6 +362,26 @@ const TeamModal = ({
                   </span>
                 )}
               />
+                </div>
+                <div className="w-32 shrink-0">
+                  <Field
+                    variant="select"
+                    label={locale.TeamTypeLabel}
+                    labelClassName="text-[9px]"
+                    value={String(form.temp)}
+                    onChange={(value) =>
+                      setForm((prev) => ({ ...prev, temp: Number(value) || 0 }))
+                    }
+                    items={[
+                      { value: "0", label: locale.TeamTypeStandard },
+                      { value: "1", label: locale.TeamTypeTemporary },
+                      { value: "2", label: locale.TeamTypeSponsor },
+                    ]}
+                    themeClasses={themeClasses}
+                    height="2rem"
+                  />
+                </div>
+              </div>
 
               <div className="flex flex-wrap items-center gap-2">
                 <button

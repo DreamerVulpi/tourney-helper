@@ -2,6 +2,22 @@ export interface Hotkeys {
   [actionId: string]: string;
 }
 
+export interface DatabaseFilterState {
+  Game?: string;
+  Team?: string;
+  TeamType?: string;
+  Status?: number;
+  Active?: string;
+  SearchFields?: string[];
+  Integrations?: string[];
+}
+
+export interface DatabaseFilters {
+  Players?: DatabaseFilterState;
+  Teams?: DatabaseFilterState;
+  Notifications?: DatabaseFilterState;
+}
+
 export interface Settings {
   Language: string;
   Theme: string;
@@ -16,6 +32,7 @@ export interface Settings {
   MatchFormatMode: string;
   BracketWidgetLanguage: string;
   Hotkeys: Hotkeys;
+  DatabaseFilters?: DatabaseFilters;
 }
 
 export interface WidgetBracket {

@@ -15,7 +15,7 @@ func TestTeams_Add(t *testing.T) {
 		"TL",
 		"logos/team-liquid.png",
 		1500,
-		false,
+		0,
 	)
 
 	testutil.RequireNoError(t, err)
@@ -28,7 +28,7 @@ func TestTeams_Add(t *testing.T) {
 	testutil.RequireEqual(t, "TL", team.Tag)
 	testutil.RequireEqual(t, "logos/team-liquid.png", team.PathLogo)
 	testutil.RequireEqual(t, 1500, team.Rating)
-	testutil.RequireEqual(t, false, team.Temp)
+	testutil.RequireEqual(t, 0, int(team.Temp))
 }
 
 func TestTeams_Add_Temp(t *testing.T) {
@@ -40,7 +40,7 @@ func TestTeams_Add_Temp(t *testing.T) {
 		"TMP",
 		"",
 		0,
-		true,
+		1,
 	)
 
 	testutil.RequireNoError(t, err)
@@ -49,7 +49,7 @@ func TestTeams_Add_Temp(t *testing.T) {
 	team, err := repository.GetById(ctx, id)
 	testutil.RequireNoError(t, err)
 
-	testutil.RequireEqual(t, true, team.Temp)
+	testutil.RequireEqual(t, 1, int(team.Temp))
 }
 
 func TestTeams_Add_UpdateExisting(t *testing.T) {
@@ -61,7 +61,7 @@ func TestTeams_Add_UpdateExisting(t *testing.T) {
 		"OLD",
 		"old-logo.png",
 		1000,
-		false,
+		0,
 	)
 	testutil.RequireNoError(t, err)
 
@@ -71,7 +71,7 @@ func TestTeams_Add_UpdateExisting(t *testing.T) {
 		"NEW",
 		"new-logo.png",
 		2000,
-		true,
+		1,
 	)
 	testutil.RequireNoError(t, err)
 
@@ -81,9 +81,29 @@ func TestTeams_Add_UpdateExisting(t *testing.T) {
 	testutil.RequireEqual(t, "new-logo.png", team.PathLogo)
 	testutil.RequireEqual(t, "NEW", team.Tag)
 	testutil.RequireEqual(t, 2000, team.Rating)
-	testutil.RequireEqual(t, true, team.Temp)
+	testutil.RequireEqual(t, 1, int(team.Temp))
 
 	list, err := repository.GetList(ctx)
 	testutil.RequireNoError(t, err)
 	testutil.RequireEqual(t, 1, len(list))
+}
+
+func TestTeams_Add_Sponsor(t *testing.T) {
+	repository, _, ctx := testutil.NewTeamsRepo(t)
+
+	id, err := repository.Add(
+		ctx,
+		"Sponsor Team",
+		"SP",
+		"sponsor.png",
+		0,
+		2,
+	)
+
+	testutil.RequireNoError(t, err)
+	testutil.RequireTrue(t, id > 0)
+
+	team, err := repository.GetById(ctx, id)
+	testutil.RequireNoError(t, err)
+	testutil.RequireEqual(t, 2, int(team.Temp))
 }

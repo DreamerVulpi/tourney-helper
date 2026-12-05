@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import {
   Plus,
@@ -10,6 +10,10 @@ import {
   Trophy,
   MessageCircle,
   ImageIcon,
+  ClockFading,
+  Handshake,
+  UserRound,
+  Users,
   Filter,
   FilterX,
   ShieldAlert,
@@ -54,7 +58,7 @@ import { useGetListLogos } from "../hooks/WidgetScoreboardPanel/useGetListLogos.
 import { debounce } from "../utils/debounce.jsx";
 import { CopyButton } from "../components/ui/CopyButton.jsx";
 import { ToggleSwitch } from "../components/ui/ToggleSwitch.jsx";
-import { HelpHint } from "../components/ui/HelpHint.jsx";
+import { HotkeyHint } from "../components/ui/HotkeyHint.jsx";
 import { HIDDEN_MENU_STYLE, useFloatingMenu } from "../components/ui/useFloatingMenu.jsx";
 import { TableHeader } from "../components/ui/TableHeader.jsx";
 import { TableBody } from "../components/ui/TableBody.jsx";
@@ -70,6 +74,14 @@ import { getThemeClasses } from "../utils/themeClasses";
 const GAME_OPTIONS = [
   { label: "Tekken 8", value: "Tekken8" },
   { label: "Street Fighter 6", value: "SF6" },
+];
+
+const INTEGRATION_OPTIONS = [
+  { value: "startgg", label: "Start.GG" },
+  { value: "challonge", label: "Challonge" },
+  { value: "toornament", label: "Toornament" },
+  { value: "discord", label: "Discord" },
+  { value: "telegram", label: "Telegram" },
 ];
 
 const ToolbarButton = ({ icon, label, onClick, className = "" }) => (
@@ -146,6 +158,12 @@ const matchesSearchField = (value, query) =>
     .toLowerCase()
     .includes(String(query ?? "").toLowerCase());
 
+const normalizeIntegrationKey = (value) =>
+  String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[.\s_-]/g, "");
+
 const ContactIcon = ({ icon: Icon, active, label, activeClass }) => (
   <span
     title={label}
@@ -160,7 +178,18 @@ const ContactIcon = ({ icon: Icon, active, label, activeClass }) => (
   </span>
 );
 
-const DatabasePlate = ({ locale, scoreboardLocale }) => {
+const TemporaryTeamIcon = ({ size = 16, className = "" }) => (
+  <span className={`relative inline-flex items-center justify-center ${className}`}>
+    <UserRound size={size} className="shrink-0" />
+    <ClockFading
+      size={Math.max(8, Math.round(size * 0.55))}
+      className="absolute -bottom-1 -right-1"
+      strokeWidth={3}
+    />
+  </span>
+);
+
+const DatabasePlate = ({ locale, scoreboardLocale, updateConfig }) => {
   const theme               = useAppStore((s) => s.theme);
   const lang                = useAppStore((s) => s.lang);
   const settings            = useAppStore((s) => s.settings);
@@ -174,18 +203,53 @@ const DatabasePlate = ({ locale, scoreboardLocale }) => {
   // Notes in 1 request to database
   const limit = 5;
 
-  const [searchQuery, setSearchQuery] = useState("");
-  const [activeFilter, setActiveFilter] = useState("all");
   const [databaseMode, setDatabaseMode] = useState("players");
-  const [searchFields, setSearchFields] = useState([]);
+  const [searchQueries, setSearchQueries] = useState({
+    players: "",
+    teams: "",
+    notifications: "",
+  });
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
-  const [gameFilter, setGameFilter] = useState("");
   const [gameSearch, setGameSearch] = useState("");
   const [gamePage, setGamePage] = useState(0);
-  const [teamFilter, setTeamFilter] = useState("");
   const [teamFilterSearch, setTeamFilterSearch] = useState("");
   const [teamFilterPage, setTeamFilterPage] = useState(0);
   const filterAnchorRef = useRef(null);
+
+  const rawDatabaseFilters =
+    settings?.DatabaseFilters ?? settings?.databaseFilters ?? {};
+  const currentModeFilters = rawDatabaseFilters?.[databaseMode] ?? {};
+
+  const updateCurrentModeFilters = useCallback(
+    (patch) => {
+      const next = {
+        ...rawDatabaseFilters,
+        [databaseMode]: {
+          ...(rawDatabaseFilters?.[databaseMode] ?? {}),
+          ...patch,
+        },
+      };
+      updateConfig?.("settings", { DatabaseFilters: next });
+    },
+    [databaseMode, rawDatabaseFilters, updateConfig],
+  );
+
+  const searchQuery = searchQueries[databaseMode] ?? "";
+  const updateSearchQuery = useCallback(
+    (value) => {
+      setSearchQueries((prev) => ({ ...prev, [databaseMode]: value }));
+    },
+    [databaseMode],
+  );
+
+  const activeFilter = currentModeFilters.active || "all";
+  const gameFilter = currentModeFilters.game || "";
+  const teamFilter = currentModeFilters.team || "";
+  const teamTypeFilter = currentModeFilters.teamType || "all";
+  const statusFilter = Number(currentModeFilters.status || 0);
+  const integrationFilter = Array.isArray(currentModeFilters.integrations)
+    ? currentModeFilters.integrations
+    : INTEGRATION_OPTIONS.map((option) => option.value);
 
   const databaseModeOptions = [
     { value: "players", label: locale.ModePlayers },
@@ -194,6 +258,7 @@ const DatabasePlate = ({ locale, scoreboardLocale }) => {
   ];
   const isPlayersMode = databaseMode === "players";
   const isTeamsMode = databaseMode === "teams";
+  const isNotificationsMode = databaseMode === "notifications";
   const dbPlayersTourneySelections =
     settings?.integrationsSelections?.dbPlayers?.tourney ?? [];
   const hasStartggOAuthSelected = dbPlayersTourneySelections.some((id) =>
@@ -205,9 +270,21 @@ const DatabasePlate = ({ locale, scoreboardLocale }) => {
   const activeGameName = gameFilter || selectedGame;
 
   useHotkeyAction("nextMode", () => {
+    const modes = databaseModeOptions.map((mode) => mode.value);
+    const currentIndex = modes.indexOf(databaseMode);
+    const nextMode = modes[(currentIndex + 1) % modes.length];
+    if (nextMode) {
+      setDatabaseMode(nextMode);
+    }
+  });
+
+  useHotkeyAction("nextPlayerFilter", () => {
+    if (!isPlayersMode) return;
     const filters = ["all", "rating", "banned"];
     const currentIndex = filters.indexOf(activeFilter);
-    setActiveFilter(filters[(currentIndex + 1) % filters.length]);
+    updateCurrentModeFilters({
+      active: filters[(currentIndex + 1) % filters.length],
+    });
   });
 
   useHotkeyAction("nextGame", () => {
@@ -217,7 +294,7 @@ const DatabasePlate = ({ locale, scoreboardLocale }) => {
     );
     const next = games[(currentIndex + 1) % games.length];
     if (next) {
-      setGameFilter(next.value);
+      updateCurrentModeFilters({ game: next.value });
       if (next.value) setSelectedGame(next.value);
     }
   });
@@ -252,6 +329,22 @@ const DatabasePlate = ({ locale, scoreboardLocale }) => {
     ];
   }, [databaseMode, isTeamsMode, locale, nameMessengerPlatform, nameTournamentPlatform]);
 
+  const defaultSearchFields = searchFieldOptions.map(
+    (option) => option.value,
+  );
+  const configuredSearchFields = Array.isArray(
+    currentModeFilters.searchFields,
+  )
+    ? currentModeFilters.searchFields
+    : [];
+  const searchFields = isNotificationsMode
+    ? defaultSearchFields
+    : configuredSearchFields.length > 0
+      ? configuredSearchFields.filter((value) =>
+          defaultSearchFields.includes(value),
+        )
+      : defaultSearchFields;
+
   const GAME_PAGE_SIZE = 3;
   const filteredGameOptions = useMemo(() => {
     const query = gameSearch.trim().toLowerCase();
@@ -279,18 +372,32 @@ const DatabasePlate = ({ locale, scoreboardLocale }) => {
       locale.SearchFieldsLabel,
       ...GAME_OPTIONS.map((game) => game.label),
       ...searchFieldOptions.map((option) => option.label),
+      locale.TableSentSetState,
+      locale.TeamTypeLabel,
+      ...INTEGRATION_OPTIONS.map((option) => option.label),
     ];
     const longest = labels.reduce(
       (max, label) => Math.max(max, String(label ?? "").length),
       0,
     );
     return Math.min(30, Math.max(18, Math.ceil(longest * 0.65 + 4)));
-  }, [locale.GamesLabel, locale.SearchFieldsLabel, searchFieldOptions]);
+  }, [locale.GamesLabel, locale.SearchFieldsLabel, locale.TeamTypeLabel, searchFieldOptions]);
 
   const hasSearchFieldFilter =
-    searchFields.length !== searchFieldOptions.length;
+    !isNotificationsMode && searchFields.length !== defaultSearchFields.length;
+  const hasTeamTypeFilter =
+    isTeamsMode && teamTypeFilter !== "all" && teamTypeFilter !== "";
+  const hasStatusFilter = isNotificationsMode && statusFilter > 0;
+  const hasIntegrationFilter =
+    isNotificationsMode &&
+    integrationFilter.length !== INTEGRATION_OPTIONS.length;
   const hasAnyFilter =
-    hasSearchFieldFilter || Boolean(gameFilter) || Boolean(teamFilter);
+    hasSearchFieldFilter ||
+    Boolean(gameFilter) ||
+    Boolean(teamFilter) ||
+    hasTeamTypeFilter ||
+    hasStatusFilter ||
+    hasIntegrationFilter;
   const isSearchFieldSelected = (value) => searchFields.includes(value);
 
   const { menuRef: filterMenuRef, menuStyle: filterMenuStyle } = useFloatingMenu({
@@ -300,8 +407,6 @@ const DatabasePlate = ({ locale, scoreboardLocale }) => {
   });
 
   useEffect(() => {
-    setSearchQuery("");
-    setSearchFields(searchFieldOptions.map((option) => option.value));
     setFilterMenuOpen(false);
   }, [databaseMode]);
 
@@ -321,11 +426,17 @@ const DatabasePlate = ({ locale, scoreboardLocale }) => {
   }, [filterMenuOpen, filterMenuRef]);
 
   const toggleSearchField = (value) => {
-    setSearchFields((prev) =>
-      prev.includes(value)
-        ? prev.filter((item) => item !== value)
-        : [...prev, value],
-    );
+    const next = searchFields.includes(value)
+      ? searchFields.filter((item) => item !== value)
+      : [...searchFields, value];
+    updateCurrentModeFilters({ searchFields: next });
+  };
+
+  const toggleIntegration = (value) => {
+    const next = integrationFilter.includes(value)
+      ? integrationFilter.filter((item) => item !== value)
+      : [...integrationFilter, value];
+    updateCurrentModeFilters({ integrations: next });
   };
 
   const prepareColumns = (columns) => {
@@ -697,6 +808,30 @@ const bannedColumns = [
 
 const teamColumns = [
   {
+    key: "tempState",
+    size: 0.4,
+    header: "",
+    render: (team) => (
+      <div
+        className={`flex h-9 w-9 items-center justify-center rounded-lg border ${
+          Number(team.temp) === 1
+            ? "border-amber-500/40 bg-amber-500/10 text-amber-500"
+            : Number(team.temp) === 2
+              ? "border-teal-400/40 bg-teal-400/10 text-teal-400"
+              : "border-blue-500/40 bg-blue-500/10 text-blue-500"
+        }`}
+      >
+        {Number(team.temp) === 1 ? (
+          <TemporaryTeamIcon size={18} />
+        ) : Number(team.temp) === 2 ? (
+          <Handshake size={17} />
+        ) : (
+          <Users size={16} />
+        )}
+      </div>
+    ),
+  },
+  {
     key: "logo",
     size: 0.5,
     header: locale.TableTeamLogo,
@@ -781,10 +916,30 @@ const teamColumns = [
   },
   {
     key: "control",
-    size: 0.3,
+    size: 0.45,
     header: locale.Table.Management.Label,
     render: (team) => (
       <div className="flex items-center justify-start gap-1">
+        <IconAction
+          icon={<ClockFading size={13} />}
+          label={Number(team.temp) === 1 ? locale.TeamTempOn : locale.TeamTempOff}
+          onClick={() => handleToggleTeamTemp(team)}
+          className={
+            Number(team.temp) === 1
+              ? "border-amber-500/40 bg-amber-500/10 text-amber-500 hover:bg-amber-500/20"
+              : "border-slate-500/20 bg-slate-500/5 text-slate-500 opacity-40"
+          }
+        />
+        <IconAction
+          icon={<Handshake size={13} />}
+          label={Number(team.temp) === 2 ? locale.TeamSponsorOn : locale.TeamSponsorOff}
+          onClick={() => handleToggleTeamSponsor(team)}
+          className={
+            Number(team.temp) === 2
+              ? "border-teal-400/40 bg-teal-400/10 text-teal-400 hover:bg-teal-400/20"
+              : "border-slate-500/20 bg-slate-500/5 text-slate-500 opacity-40"
+          }
+        />
         <IconAction
           icon={<Edit2 size={13} />}
           label={locale.Table.Management.Edit}
@@ -1389,7 +1544,7 @@ const columns = prepareColumns(
         tag: String(form.tag ?? "").trim(),
         path_logo: form.path_logo ?? "",
         rating: Math.max(0, Number(form.rating) || 0),
-        temp: Boolean(form.temp),
+        temp: Number(form.temp) || 0,
       };
 
       if (teamModal.team?.id) {
@@ -1433,7 +1588,7 @@ const columns = prepareColumns(
         tag: team.tag,
         path_logo: team.path_logo,
         rating: newRating,
-        temp: Boolean(team.temp),
+        temp: Number(team.temp) || 0,
       });
       setTeams((prev) =>
         prev.map((item) =>
@@ -1444,6 +1599,37 @@ const columns = prepareColumns(
       console.error(`Failed to update team rating: ${err?.message || err}`);
       await fetchTeams();
     }
+  };
+
+  const handleSetTeamTemp = async (team, nextTemp) => {
+    if (!team?.id) return;
+
+    const next = Number(nextTemp) || 0;
+    try {
+      await EditTeam({
+        id: team.id,
+        name: team.name,
+        tag: team.tag,
+        path_logo: team.path_logo,
+        rating: team.rating,
+        temp: next,
+      });
+      setTeams((prev) =>
+        prev.map((item) =>
+          item.id === team.id ? { ...item, temp: next } : item,
+        ),
+      );
+    } catch (err) {
+      console.error(`Failed to update team temp state: ${err?.message || err}`);
+    }
+  };
+
+  const handleToggleTeamTemp = (team) => {
+    handleSetTeamTemp(team, Number(team.temp) === 1 ? 0 : 1);
+  };
+
+  const handleToggleTeamSponsor = (team) => {
+    handleSetTeamTemp(team, Number(team.temp) === 2 ? 0 : 2);
   };
 
   const handleResetTeamRating = async () => {
@@ -1637,7 +1823,7 @@ const columns = prepareColumns(
   // Handler for search line
   const handleSearchChange = (e) => {
     const value = e.target.value;
-    setSearchQuery(value);
+    updateSearchQuery(value);
     if (isPlayersMode) {
       debouncedFetch(value);
     }
@@ -1696,8 +1882,10 @@ const columns = prepareColumns(
 
   // Switch to selected game
   useEffect(() => {
-    fetchData(false);
-  }, [gameFilter, activeFilter]);
+    if (isPlayersMode) {
+      fetchData(false);
+    }
+  }, [gameFilter, activeFilter, isPlayersMode]);
 
   useEffect(() => {
     fetchTeams();
@@ -1765,6 +1953,19 @@ const columns = prepareColumns(
       list = list.filter((team) => String(team.id) === teamFilter);
     }
 
+    const typeValue =
+      teamTypeFilter === "standard"
+        ? 0
+        : teamTypeFilter === "temporary"
+          ? 1
+          : teamTypeFilter === "sponsor"
+            ? 2
+            : null;
+
+    if (typeValue !== null) {
+      list = list.filter((team) => Number(team.temp) === typeValue);
+    }
+
     const query = searchQuery.trim();
     if (!query || searchFields.length === 0) return list;
 
@@ -1778,13 +1979,31 @@ const columns = prepareColumns(
         matchesSearchField(values[field], query),
       );
     });
-  }, [teams, teamFilter, searchQuery, searchFields]);
+  }, [teams, teamFilter, teamTypeFilter, searchQuery, searchFields]);
 
   const filteredSentSets = useMemo(() => {
-    const query = searchQuery.trim();
-    if (!query || searchFields.length === 0) return sentSets;
+    let list = sentSets;
 
-    return sentSets.filter((item) => {
+    if (statusFilter > 0) {
+      list = list.filter((item) => Number(item.state) === statusFilter);
+    }
+
+    if (
+      integrationFilter.length > 0 &&
+      integrationFilter.length !== INTEGRATION_OPTIONS.length
+    ) {
+      const selected = new Set(integrationFilter);
+      list = list.filter(
+        (item) =>
+          selected.has(normalizeIntegrationKey(item.tournamentPlatform)) ||
+          selected.has(normalizeIntegrationKey(item.deliveryMethod)),
+      );
+    }
+
+    const query = searchQuery.trim();
+    if (!query || searchFields.length === 0) return list;
+
+    return list.filter((item) => {
       const values = {
         setId: item.setId,
         tournamentPlatform: item.tournamentPlatform,
@@ -1797,7 +2016,13 @@ const columns = prepareColumns(
         matchesSearchField(values[field], query),
       );
     });
-  }, [sentSets, searchQuery, searchFields]);
+  }, [
+    sentSets,
+    statusFilter,
+    integrationFilter,
+    searchQuery,
+    searchFields,
+  ]);
 
   // Function for prepare text of contact participant
   const getParticipantCopyText = (participant) => {
@@ -1980,20 +2205,20 @@ const columns = prepareColumns(
                   }}
                   title={locale.SearchFieldsLabel}
                   aria-label={locale.SearchFieldsLabel}
-                  className={`flex h-7 w-7 items-center justify-center rounded-lg border transition-colors ${
+                  className={`flex h-10 w-10 items-center justify-center rounded-lg border transition-colors ${
                     filterMenuOpen || hasAnyFilter
                       ? "border-blue-500/40 bg-blue-600/15 text-blue-500"
                       : `${themeClasses.field} text-slate-500`
                   }`}
                 >
-                  <Filter size={14} />
+                  <Filter size={18} />
                 </button>
                 {selectedFilterGame && (
                   <span
                     title={selectedFilterGame.label}
-                    className="flex h-7 max-w-[10rem] items-center gap-1 rounded-lg border border-blue-500/30 bg-blue-600/10 px-2 text-[9px] font-black uppercase italic text-blue-500"
+                    className="flex h-10 max-w-[10rem] items-center gap-1 rounded-lg border border-blue-500/30 bg-blue-600/10 px-2 text-[9px] font-black uppercase italic text-blue-500"
                   >
-                    <SearchCheck size={12} className="shrink-0" />
+                    <SearchCheck size={18} className="shrink-0" />
                     <span className="truncate">
                       {gameAbbreviation(selectedFilterGame.label)}
                     </span>
@@ -2002,9 +2227,9 @@ const columns = prepareColumns(
                 {teamFilter && selectedFilterTeam && (
                   <span
                     title={selectedFilterTeam.name}
-                    className="flex h-7 max-w-[10rem] items-center gap-1 rounded-lg border border-purple-500/30 bg-purple-600/10 px-2 text-[9px] font-black uppercase italic text-purple-500"
+                    className="flex h-10 max-w-[10rem] items-center gap-1 rounded-lg border border-purple-500/30 bg-purple-600/10 px-2 text-[9px] font-black uppercase italic text-purple-500"
                   >
-                    <SearchCheck size={12} className="shrink-0" />
+                    <SearchCheck size={18} className="shrink-0" />
                     <span className="truncate">
                       {truncateWithEllipsis(
                         selectedFilterTeam.tag || selectedFilterTeam.name,
@@ -2017,18 +2242,23 @@ const columns = prepareColumns(
                   <button
                     type="button"
                     onClick={() => {
-                      setSearchFields(
-                        searchFieldOptions.map((option) => option.value),
-                      );
-                      setGameFilter("");
-                      setTeamFilter("");
+                      updateCurrentModeFilters({
+                        game: "",
+                        team: "",
+                        teamType: "all",
+                        status: 0,
+                        searchFields: defaultSearchFields,
+                        integrations: INTEGRATION_OPTIONS.map(
+                          (option) => option.value,
+                        ),
+                      });
                       setFilterMenuOpen(false);
                     }}
                     title={locale.ResetSearchFieldsLabel}
                     aria-label={locale.ResetSearchFieldsLabel}
-                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-red-500/30 bg-red-600/10 text-red-500 transition-colors hover:bg-red-600 hover:text-white"
+                    className="flex h-10 w-10 items-center justify-center rounded-lg border border-red-500/30 bg-red-600/10 text-red-500 transition-colors hover:bg-red-600 hover:text-white"
                   >
-                    <FilterX size={14} />
+                    <FilterX size={18} />
                   </button>
                 )}
               </div>
@@ -2041,7 +2271,8 @@ const columns = prepareColumns(
                 label={
                   <>
                     {locale.ModeLabel}
-                    <HelpHint
+                    <HotkeyHint
+                      actionIds={["nextMode", "nextPlayerFilter"]}
                       hint={locale.ModeHint}
                       themeClasses={themeClasses}
                     />
@@ -2089,7 +2320,7 @@ const columns = prepareColumns(
                         name="database-game-filter"
                         checked={gameFilter === ""}
                         onChange={() => {
-                          setGameFilter("");
+                          updateCurrentModeFilters({ game: "" });
                           setFilterMenuOpen(false);
                         }}
                         className="h-3.5 w-3.5 accent-blue-600"
@@ -2106,7 +2337,7 @@ const columns = prepareColumns(
                           name="database-game-filter"
                           checked={gameFilter === game.value}
                           onChange={() => {
-                            setGameFilter(game.value);
+                            updateCurrentModeFilters({ game: game.value });
                             setSelectedGame(game.value);
                             setFilterMenuOpen(false);
                           }}
@@ -2148,6 +2379,8 @@ const columns = prepareColumns(
                   </div>
                 )}
 
+                {!isNotificationsMode && (
+                  <>
                 <div className="px-2 pb-1 text-[9px] font-black uppercase italic opacity-60">
                   {locale.ModeTeams}
                 </div>
@@ -2174,7 +2407,7 @@ const columns = prepareColumns(
                         name="database-team-filter"
                         checked={teamFilter === ""}
                         onChange={() => {
-                          setTeamFilter("");
+                          updateCurrentModeFilters({ team: "" });
                           setFilterMenuOpen(false);
                         }}
                         className="h-3.5 w-3.5 accent-blue-600"
@@ -2191,7 +2424,7 @@ const columns = prepareColumns(
                           name="database-team-filter"
                           checked={teamFilter === String(team.id)}
                           onChange={() => {
-                            setTeamFilter(String(team.id));
+                            updateCurrentModeFilters({ team: String(team.id) });
                             setFilterMenuOpen(false);
                           }}
                           className="h-3.5 w-3.5 accent-blue-600"
@@ -2241,10 +2474,45 @@ const columns = prepareColumns(
                   </div>
                 )}
 
+                {isTeamsMode && (
+                  <>
+                    <div className="px-2 pb-1 text-[9px] font-black uppercase italic opacity-60">
+                      {locale.TeamTypeLabel}
+                    </div>
+                    <div className="mb-2 grid grid-cols-2 gap-1 border-b border-white/10 pb-2">
+                      {[
+                        { value: "all", label: locale.Filters.All },
+                        { value: "standard", label: locale.TeamTypeStandard },
+                        { value: "temporary", label: locale.TeamTypeTemporary },
+                        { value: "sponsor", label: locale.TeamTypeSponsor },
+                      ].map((option) => (
+                        <label
+                          key={option.value}
+                          className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-bold transition-colors hover:bg-blue-600/10"
+                        >
+                          <input
+                            type="radio"
+                            name="database-team-type-filter"
+                            checked={teamTypeFilter === option.value}
+                            onChange={() => {
+                              updateCurrentModeFilters({
+                                teamType: option.value,
+                              });
+                              setFilterMenuOpen(false);
+                            }}
+                            className="h-3.5 w-3.5 accent-blue-600"
+                          />
+                          <span>{option.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </>
+                )}
+
                 <div className="px-2 pb-1 text-[9px] font-black uppercase italic opacity-60">
                   {locale.SearchFieldsLabel}
                 </div>
-                <div className="grid gap-0.5">
+                <div className="grid grid-cols-2 gap-1">
                   {searchFieldOptions.map((option) => (
                     <label
                       key={option.value}
@@ -2260,6 +2528,61 @@ const columns = prepareColumns(
                     </label>
                   ))}
                 </div>
+                  </>
+                )}
+
+                {isNotificationsMode && (
+                  <>
+                    <div className="px-2 pb-1 text-[9px] font-black uppercase italic opacity-60">
+                      {locale.TableSentSetState}
+                    </div>
+                    <div className="mb-2 grid gap-0.5 border-b border-white/10 pb-2">
+                      {[
+                        { value: 0, label: locale.Filters.All },
+                        { value: 1, label: locale.SentSetStatePending },
+                        { value: 2, label: locale.SentSetStateInProgress },
+                        { value: 3, label: locale.SentSetStateCompleted },
+                      ].map((option) => (
+                        <label
+                          key={option.value}
+                          className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-bold transition-colors hover:bg-blue-600/10"
+                        >
+                          <input
+                            type="radio"
+                            name="database-status-filter"
+                            checked={statusFilter === option.value}
+                            onChange={() => {
+                              updateCurrentModeFilters({ status: option.value });
+                              setFilterMenuOpen(false);
+                            }}
+                            className="h-3.5 w-3.5 accent-blue-600"
+                          />
+                          <span>{option.label}</span>
+                        </label>
+                      ))}
+                    </div>
+
+                    <div className="px-2 pb-1 text-[9px] font-black uppercase italic opacity-60">
+                      {locale.IntegrationsLabel}
+                    </div>
+                    <div className="grid gap-0.5">
+                      {INTEGRATION_OPTIONS.map((option) => (
+                        <label
+                          key={option.value}
+                          className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-bold transition-colors hover:bg-blue-600/10"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={integrationFilter.includes(option.value)}
+                            onChange={() => toggleIntegration(option.value)}
+                            className="h-3.5 w-3.5 accent-blue-600"
+                          />
+                          <span>{option.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </>
+                )}
               </div>,
               document.body,
             )}
@@ -2309,7 +2632,7 @@ const columns = prepareColumns(
                 ].map((tab) => (
                   <button
                     key={tab.id}
-                    onClick={() => setActiveFilter(tab.id)}
+                    onClick={() => updateCurrentModeFilters({ active: tab.id })}
                     className={`flex items-center gap-2 rounded-lg px-4 text-[10px] font-black uppercase italic whitespace-nowrap ${
                       activeFilter === tab.id
                         ? "bg-blue-600 text-white shadow-md"
@@ -2363,6 +2686,13 @@ const columns = prepareColumns(
                     columns={columns}
                     locale={locale}
                     loading={loading}
+                    rowClassName={(player) =>
+                      activeFilter === "all" && player.isBanned === "banned"
+                        ? theme === "dark"
+                          ? "bg-red-500/10"
+                          : "bg-red-50"
+                        : ""
+                    }
                   />
                 </table>
               </div>
@@ -2391,10 +2721,25 @@ const columns = prepareColumns(
               >
                 <table className="w-full text-left text-[11px] table-fixed min-w-[800px] border-collapse">
                   <TableBody
-                    players={teams}
+                    players={filteredTeams}
                     columns={teamPreparedColumns}
                     locale={locale}
                     loading={teamsLoading}
+                    rowClassName={(team) => {
+                      if (Number(team.temp) === 1) {
+                        return theme === "dark"
+                          ? "bg-amber-500/10"
+                          : "bg-amber-50";
+                      }
+                      if (Number(team.temp) === 2) {
+                        return theme === "dark"
+                          ? "bg-teal-500/10"
+                          : "bg-teal-50";
+                      }
+                      return theme === "dark"
+                        ? "bg-blue-500/10"
+                        : "bg-blue-50";
+                    }}
                   />
                 </table>
               </div>

@@ -98,6 +98,7 @@ func NewDefaultSettings() SettingsApplicationCfg {
 			"pagePause":                 "F7",
 			"pageStop":                  "F9",
 			"nextMode":                  "F10",
+			"nextPlayerFilter":          "F6",
 			"nextGame":                  "Ctrl+G",
 			"scaleUp":                   "Ctrl+Up",
 			"scaleDown":                 "Ctrl+Down",
@@ -150,6 +151,11 @@ func NewDefaultSettings() SettingsApplicationCfg {
 			Notifications: make(map[string][]string),
 			DbPlayers:     make(map[string][]string),
 			WidgetBracket: make(map[string][]string),
+		},
+		DatabaseFilters: DatabaseFilters{
+			Players:       DatabaseFilterState{Active: "all"},
+			Teams:         DatabaseFilterState{},
+			Notifications: DatabaseFilterState{Status: 0},
 		},
 	}
 }

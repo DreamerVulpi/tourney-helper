@@ -343,6 +343,7 @@ const App = () => {
                   <DatabasePanel
                     locale={locale.DatabasePanel}
                     scoreboardLocale={locale.WidgetScoreboardPanel}
+                    updateConfig={updateConfig}
                   />
                 )}
                 <div

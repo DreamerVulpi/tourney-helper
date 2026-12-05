@@ -134,6 +134,14 @@ type DatabasePanel struct {
 	TeamRatingLabel                string
 	TeamSaveButton                 string
 	TeamClearLogo                  string
+	TeamTempOn                     string
+	TeamTempOff                    string
+	TeamSponsorOn                  string
+	TeamSponsorOff                 string
+	TeamTypeLabel                  string
+	TeamTypeStandard               string
+	TeamTypeTemporary              string
+	TeamTypeSponsor                string
 	TeamDeleteTitle                string
 	TeamDeleteMessage              string
 	TeamDeleteConfirm              string
@@ -144,6 +152,7 @@ type DatabasePanel struct {
 	SentSetSearchLabel             string
 	SearchFieldsLabel              string
 	GamesLabel                     string
+	IntegrationsLabel              string
 	GameSearchLabel                string
 	ResetSearchFieldsLabel         string
 	TableSetID                     string
@@ -693,6 +702,7 @@ type SettingsPanel struct {
 	HotkeyPagePause                 string
 	HotkeyPageStop                  string
 	HotkeyNextMode                  string
+	HotkeyNextPlayerFilter          string
 	HotkeyNextGame                  string
 	HotkeyScaleUp                   string
 	HotkeyScaleDown                 string

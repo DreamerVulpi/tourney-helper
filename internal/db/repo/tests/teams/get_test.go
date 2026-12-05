@@ -13,7 +13,7 @@ func TestTeams_GetById(t *testing.T) {
 		Name:     "Team Spirit",
 		PathLogo: "spirit.png",
 		Rating:   1200,
-		Temp:     false,
+		Temp:     0,
 	})
 
 	team, err := repository.GetById(ctx, id)
@@ -23,7 +23,7 @@ func TestTeams_GetById(t *testing.T) {
 	testutil.RequireEqual(t, "Team Spirit", team.Name)
 	testutil.RequireEqual(t, "spirit.png", team.PathLogo)
 	testutil.RequireEqual(t, 1200, team.Rating)
-	testutil.RequireEqual(t, false, team.Temp)
+	testutil.RequireEqual(t, 0, int(team.Temp))
 }
 
 func TestTeams_GetById_NotFound(t *testing.T) {
