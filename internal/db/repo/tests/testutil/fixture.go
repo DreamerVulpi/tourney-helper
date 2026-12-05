@@ -48,6 +48,7 @@ type SentSetFixture struct {
 	SetID              int64
 	TournamentPlatform string
 	DeliveryMethod     string
+	DeliveryRef        string
 	TournamentSlug     string
 	State              int
 	SentAtP1           *time.Time
@@ -219,17 +220,19 @@ func InsertSentSet(
 			set_id,
 			tournament_platform,
 			delivery_method,
+			delivery_ref,
 			tournament_slug,
 			state,
 			sent_at_p1,
 			sent_at_p2
 		)
-		VALUES($1,$2,$3,$4,$5,$6,$7)
+		VALUES($1,$2,$3,$4,$5,$6,$7,$8)
 		RETURNING set_id
 	`,
 		f.SetID,
 		f.TournamentPlatform,
 		f.DeliveryMethod,
+		f.DeliveryRef,
 		f.TournamentSlug,
 		f.State,
 		f.SentAtP1,

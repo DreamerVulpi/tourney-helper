@@ -33,6 +33,7 @@ type params struct {
 type Handler struct {
 	Auth               *auth.AuthClient
 	Ns                 *usecaseSender.NotificationSystem
+	Runtime            *usecaseSender.RuntimeConfig
 	tournamentPlatform string
 	tourneyRole        *discordgo.Role
 	cancel             context.CancelFunc
@@ -68,6 +69,9 @@ func (h *Handler) InitBot(
 
 	h.params.tournament = tournament
 
+	if h.Runtime == nil {
+		h.Runtime = usecaseSender.NewRuntimeConfig(tournament)
+	}
 	h.params.rulesMatches = config.RulesMatches{
 		StandardFormat: tournament.Rules.StandardFormat,
 		FinalsFormat:   tournament.Rules.FinalsFormat,
@@ -125,6 +129,7 @@ func (h *Handler) Start(
 	ds := &DiscordSender{
 		session:    session,
 		params:     h.params,
+		Runtime:    h.Runtime,
 		Metrics:    h.Metrics,
 		saveLocale: h.Ns.Db.EditParticipantLocale,
 	}

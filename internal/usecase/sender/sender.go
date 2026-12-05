@@ -20,6 +20,7 @@ import (
 
 type NotificationSystem struct {
 	DeliveryMethod entitySender.NotificationSender
+	DeliveryRef    string
 	Data           entitySender.NotificationData
 	Db             *dbManager.Database
 
@@ -98,7 +99,7 @@ func (ns *NotificationSystem) processSet(ctx context.Context, slug string, set e
 	default:
 	}
 
-	sentInfo, err := ns.Db.SentSets.GetSentSet(ctx, set.SetID)
+	sentInfo, err := ns.Db.SentSets.GetSentSet(ctx, set.SetID, ns.tournamentPlatformName(), ns.deliveryRef())
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}
@@ -188,19 +189,21 @@ func (ns *NotificationSystem) processSet(ctx context.Context, slug string, set e
 	return nil
 }
 
-func (ns *NotificationSystem) Process(ctx context.Context, slug string) error {
-	sets, err := ns.Data.GetSetsData(ctx, slug)
-	if err != nil {
-		return err
-	}
-
+// PrepareCycle recalculates the expected message count for the upcoming cycle
+// and resets per-cycle counters.
+func (ns *NotificationSystem) PrepareCycle(ctx context.Context, sets []entitySender.SetData) {
 	total, err := ns.CountMessages(ctx, sets)
 	if err != nil {
 		logger.Log(entityLogger.Error, "Can't count sets...")
 	}
 	ns.TotalMessages.Store(total)
 	ns.MessagesSentCurrentCycle.Store(0)
+}
 
+// ProcessSets sends notifications for an already fetched list of sets. It is
+// used by MailingSession to share a single tournament data fetch between all
+// delivery channels.
+func (ns *NotificationSystem) ProcessSets(ctx context.Context, slug string, sets []entitySender.SetData) error {
 	select {
 	case <-ctx.Done():
 		return ctx.Err()
@@ -220,6 +223,7 @@ func (ns *NotificationSystem) Process(ctx context.Context, slug string) error {
 	}
 
 	sent := ns.MessagesSentCurrentCycle.Load()
+	total := ns.TotalMessages.Load()
 	if sent+sendErrors != total {
 		logger.Log(entityLogger.Debug, fmt.Sprintf(
 			"Process | metrics mismatch: total=%d sent=%d errors=%d",
@@ -228,4 +232,14 @@ func (ns *NotificationSystem) Process(ctx context.Context, slug string) error {
 	}
 
 	return nil
+}
+
+func (ns *NotificationSystem) Process(ctx context.Context, slug string) error {
+	sets, err := ns.Data.GetSetsData(ctx, slug)
+	if err != nil {
+		return err
+	}
+
+	ns.PrepareCycle(ctx, sets)
+	return ns.ProcessSets(ctx, slug, sets)
 }

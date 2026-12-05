@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Bug,
   Search,
@@ -33,7 +33,9 @@ import { getThemeClasses } from "../utils/themeClasses";
 import { useAppStore } from "../store/useAppStore";
 import { TabbedSection } from "../components/ui/tabbedSection.jsx";
 import { useClientFromRef } from "../hooks/App/useClientFromRef.jsx"
+import { useClientsFromRefs } from "../hooks/App/useClientsFromRefs.jsx"
 import { useHotkeyAction } from "../hooks/App/useHotkeys.jsx";
+import { UpdateMailingConfig } from "../../wailsjs/go/application/App.js";
 import { HotkeyHint } from "../components/ui/HotkeyHint.jsx";
 
 const NotificationSystemPlate = ({
@@ -51,12 +53,11 @@ const NotificationSystemPlate = ({
   const selections = settings?.integrationsSelections || {};
 
   // Ключ совпадает с activeTab в сторе → "notifications"
-  const tourneyRef  = selections?.notifications?.tourney?.[0]  ?? null;
-  const deliveryRef = selections?.notifications?.delivery?.[0] ?? null;
+  const tourneyRef = selections?.notifications?.tourney?.[0] ?? null;
+  const deliveryRefs = selections?.notifications?.delivery ?? [];
 
-  // Future: Add support more 1 delivery method
-  const tourneyClient  = useClientFromRef(tourneyRef);
-  const deliveryClient = useClientFromRef(deliveryRef);
+  const tourneyClient = useClientFromRef(tourneyRef);
+  const deliveryClients = useClientsFromRefs(deliveryRefs);
  
   const notificationSystem = useAppStore((s) => s.tools?.notificationSystem);
   const theme        = useAppStore((s) => s.theme);
@@ -96,22 +97,15 @@ const NotificationSystemPlate = ({
   const urlLogoTournament = notificationSystem?.logo?.img ?? "";
   const previewLogo = urlLogoTournament || "https://raw.githubusercontent.com/DreamerVulpi/tourney-helper/main/branding/icons/256.png"
 
-  console.log("[NSP] selections.notificationSystem:", JSON.stringify(selections?.notificationSystem));
-  console.log("[NSP] tourneyRef:", tourneyRef, "| deliveryRef:", deliveryRef);
-  console.log("[NSP] tourneyClient:", tourneyClient);
-  console.log("[NSP] deliveryClient:", deliveryClient);
-  console.log("[NSP] authorizations:", authorizations);
-  console.log("[NSP] urlToTournament:", urlToTournament, "| gameName:", gameName);
-  console.log("[NSP] isReadyToStart:", {
-    tourneyOk:  tourneyClient?.status  === "authorized",
-    deliveryOk: deliveryClient?.status === "authorized",
-    urlOk:      !!urlToTournament,
-    gameOk:     !!gameName,
-  });
+  const deliveryReady =
+    deliveryRefs.length > 0 &&
+    deliveryClients.length === deliveryRefs.length &&
+    deliveryClients.every((client) => client?.status === "authorized");
+
   // State for ready of notification system
   const isReadyToStart =
-    tourneyClient?.status  === "authorized" &&
-    deliveryClient?.status === "authorized" &&
+    tourneyClient?.status === "authorized" &&
+    deliveryReady &&
     !!urlToTournament &&
     !!gameName;
   // State for selected tab: Tournament Rules || Live Broadcast Lobby
@@ -132,12 +126,27 @@ const NotificationSystemPlate = ({
     setStatusNotificationSystem,
     {
       tourneyClient,
-      deliveryClient,
+      deliveryClients,
       authorizations,
       notificationSystem,
       settings,
     },
   );
+
+  // Push live-editable settings to the running session (rules/lobby/logo/game).
+  const liveConfigTimer = useRef(null);
+  useEffect(() => {
+    if (!isStartedSending || !notificationSystem) return;
+    if (liveConfigTimer.current) clearTimeout(liveConfigTimer.current);
+    liveConfigTimer.current = setTimeout(() => {
+      UpdateMailingConfig(notificationSystem).catch((err) =>
+        console.error("[NSP] UpdateMailingConfig failed:", err),
+      );
+    }, 250);
+    return () => {
+      if (liveConfigTimer.current) clearTimeout(liveConfigTimer.current);
+    };
+  }, [notificationSystem, isStartedSending]);
 
   const handleTournamentUrlChange = useCallback((value) => {
     updateConfig("tools", {
@@ -177,6 +186,7 @@ const NotificationSystemPlate = ({
   }, [updateConfig]);
 
   useHotkeyAction("notificationsDebugMode", () => {
+    if (isStartedSending) return;
     handleDebugModeChange(!debugMode);
   });
 
@@ -200,7 +210,7 @@ const NotificationSystemPlate = ({
   return (
     <PanelTemplate
       themeClasses={themeClasses}
-      needToBlock={isStartedSending}
+      needToBlock={false}
       exceptionElement={
         activeModal ? null : 
         <>
@@ -213,8 +223,13 @@ const NotificationSystemPlate = ({
               theme={theme}
               locale={locale}
               deliveryLabel={
-                deliveryClient
-                  ? (`${deliveryClient.platform} #${deliveryClient.slotIndex + 1}`)
+                deliveryClients.length > 0
+                  ? deliveryClients
+                      .map(
+                        (client) =>
+                          `${client.platform} #${client.slotIndex + 1}`,
+                      )
+                      .join(", ")
                   : ""
               }
               isReadyToStart={isReadyToStart}
@@ -226,7 +241,7 @@ const NotificationSystemPlate = ({
           <NotificationMonitorModal
             isOpen={report.isOpen}
             isStartedSending={isStartedSending}
-            onClose={() => setValidationAlert({ isOpen: false })}
+            onClose={() => setReport({ isOpen: false })}
             locale={locale.MonitoringSystem}
             themeClasses={themeClasses}
             layer={40}
@@ -251,6 +266,7 @@ const NotificationSystemPlate = ({
                 icon={Bug}
                 checked={debugMode}
                 color="amber"
+                disabled={isStartedSending}
                 themeClasses={themeClasses}
                 onChange={handleDebugModeChange}
             />
@@ -261,6 +277,7 @@ const NotificationSystemPlate = ({
                   icon={Globe}
                   value={urlToTournament}
                   onChange={handleTournamentUrlChange}
+                  disabled={isStartedSending}
                   themeClasses={themeClasses}
                 />
               </div>

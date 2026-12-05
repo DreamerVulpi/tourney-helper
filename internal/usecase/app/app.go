@@ -37,9 +37,10 @@ type App struct {
 	mu               sync.Mutex
 	profileMu        sync.RWMutex
 	switchingProfile bool
-	ns               *sender.NotificationSystem
+	session          *sender.MailingSession
+	runtime          *sender.RuntimeConfig
 	nsCancel         context.CancelFunc
-	activeBot        bot.BotHandler
+	activeBots       []bot.BotHandler
 
 	widgetServerMu               sync.Mutex
 	widgetServerRefs             int

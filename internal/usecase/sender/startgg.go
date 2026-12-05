@@ -31,7 +31,7 @@ type StartggSetAdapter struct {
 	sender.StartggSetAdapter
 }
 
-func NewStartggAdapter(client *startgg.Client, messengerName string, url string, debug bool, game string, contacts map[string]sender.Participant) *StartggSetAdapter {
+func NewStartggAdapter(client *startgg.Client, messengerName string, url string, debug bool, game string, contacts map[string]sender.Participant, gameProvider func() string) *StartggSetAdapter {
 	return &StartggSetAdapter{
 		StartggSetAdapter: sender.StartggSetAdapter{
 			Client:        client,
@@ -40,6 +40,7 @@ func NewStartggAdapter(client *startgg.Client, messengerName string, url string,
 			DebugMode:     debug,
 			Contacts:      contacts,
 			Game:          game,
+			GameProvider:  gameProvider,
 		},
 	}
 }
@@ -253,7 +254,12 @@ func (s *StartggSetAdapter) ConvertContacts(data entityStartgg.Participant) send
 		p.MessengerLogin = "N/D"
 	}
 
-	gameLower := strings.ToLower(s.Game)
+	game := s.Game
+	if s.GameProvider != nil {
+		game = s.GameProvider()
+	}
+
+	gameLower := strings.ToLower(game)
 	if strings.Contains(gameLower, "tekken") {
 		p.GameID = data.ConnectedAccounts.Tekken.TekkenID
 		p.GameName = "Tekken8"

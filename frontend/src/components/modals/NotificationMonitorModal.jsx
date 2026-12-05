@@ -1,15 +1,69 @@
-import React, { useState, useEffect } from "react";
-import { Field } from "../ui/Field.jsx";
+import React from "react";
+import { Clock3, Database, Monitor, Server } from "lucide-react";
 import { Modal } from "./Modal.jsx";
-import { Book, Bug, Coins, GitBranch, HandCoins, Info, Monitor, Recycle, RecycleIcon, Rss, Settings, Upload, Mails, Download, Timer, Clock3 } from "lucide-react";
-import { MessageBox } from "./MessageBox.jsx";
-import { useNotificationMetrics } from "../../hooks/NotificationSystemPanel/useNotificationMetrics.jsx";
-import { useGetDataMetrics } from "../../hooks/NotificationSystemPanel/useGetDataMetrics.jsx";
+import { useMailingMonitor } from "../../hooks/NotificationSystemPanel/useMailingMonitor.jsx";
 import { formatDuration } from "../../utils/NotificationSystemPanel.jsx/formatDuration.jsx";
-import { GetNotificationLimits } from "../../../wailsjs/go/application/App.js";
-import { GetTournamentPlatformLimits } from "../../../wailsjs/go/application/App.js";
-import { GetMessengerMessageLimit } from "../../../wailsjs/go/application/App.js";
-import { IsNotificationSystemReady } from "../../../wailsjs/go/application/App.js";
+
+const BLUE = {
+  iconColor: "text-blue-500",
+  borderClass: "border-blue-500/20 bg-blue-500/10",
+};
+const AMBER = {
+  iconColor: "text-amber-500",
+  borderClass: "border-amber-500/20 bg-amber-500/10",
+};
+const GREEN = {
+  iconColor: "text-green-500",
+  borderClass: "border-green-500/20 bg-green-500/10",
+};
+
+const textClass = "text-base uppercase font-bold italic";
+
+function rateColor(value) {
+  if (value >= 85) return "text-green-500";
+  if (value >= 65) return "text-yellow-500";
+  return "text-red-500";
+}
+
+function statusColor(status) {
+  switch (status) {
+    case "error":
+      return "text-red-500";
+    case "starting":
+      return "text-amber-500";
+    default:
+      return "text-green-500";
+  }
+}
+
+function formatRate(value) {
+  if (typeof value !== "number" || Number.isNaN(value)) return "0.0";
+  return value.toFixed(1);
+}
+
+function Metric({ label, value, valueClass = "font-bold" }) {
+  return (
+    <div className="flex text-sm justify-between gap-4">
+      <span className="opacity-50">{label}</span>
+      <span className={valueClass}>{value}</span>
+    </div>
+  );
+}
+
+function Header({ title, icon, design, children }) {
+  const Icon = icon;
+  return (
+    <div
+      className={`flex items-center gap-3 p-4 rounded-xl border ${design.borderClass}`}
+    >
+      <Icon className={`${design.iconColor} flex-shrink-0`} size={28} />
+      <div className="text-sm uppercase font-black italic tracking-tight">
+        {title}
+      </div>
+      {children}
+    </div>
+  );
+}
 
 const NotificationMonitorModal = ({
   isOpen,
@@ -19,238 +73,202 @@ const NotificationMonitorModal = ({
   themeClasses,
   layer,
 }) => {
+  const snapshot = useMailingMonitor(isOpen);
 
   if (!isOpen) return null;
 
-  const blueDesign = {
-      iconColor: "text-blue-500",
-      borderClass: "border-blue-500/20 bg-blue-500/10",
-  }
-  const amberDesign = {
-      iconColor: "text-amber-500",
-      borderClass: "border-amber-500/20 bg-amber-500/10",
-  }
-  const textClass = "text-base uppercase font-bold italic"
+  const channels = Array.isArray(snapshot?.channels) ? snapshot.channels : [];
+  const dataSource = snapshot?.dataSource ?? {};
+  const totals = snapshot?.totals ?? {};
 
-  const snapshotSender = useNotificationMetrics(isOpen);
-  const totalsSender = snapshotSender?.Totals;
-  const currentSender = snapshotSender?.Current;
-
-  const snapshotGetter = useGetDataMetrics(isOpen);
-  const totalsGetter = snapshotGetter?.Totals;
-  const currentGetter = snapshotGetter?.Current;
-
-  const [notificationReady, setNotificationReady] = useState(false);
-
-  const [limitsMessenger, setM] = useState(0);
-  const [limitsMessages, setML] = useState(0);
-  const [limitsTournamentPlatform, setTP] = useState(0);
-
-  useEffect(() => {
-      if (!isStartedSending) {
-          return;
-      }
-
-      const timer = setInterval(async () => {
-          const ready = await IsNotificationSystemReady();
-
-          if (ready) {
-              setNotificationReady(true);
-          }
-      }, 200);
-
-      return () => clearInterval(timer);
-  }, [isStartedSending]);
-
-  useEffect(() => {
-      if (!notificationReady) {
-          return;
-      }
-
-      async function loadLimits() {
-          const resultM = await GetNotificationLimits();
-          setM(resultM);
-
-          const resultTP = await GetTournamentPlatformLimits();
-          setTP(resultTP);
-
-          const resultML = await GetMessengerMessageLimit();
-          setML(resultML);
-      }
-
-      loadLimits();
-  }, [notificationReady]);
-
-  const getSuccessRateColor = (value) => {
-      if (value >= 85) {
-          return "text-green-500";
-      }
-
-      if (value >= 65) {
-          return "text-yellow-500";
-      }
-
-      return "text-red-500";
-  };
+  const headerRight = (
+    <div className="flex items-center gap-2 text-xs font-semibold">
+      <Clock3 size={16} className="text-blue-500" />
+      <h2 className="text-sm font-black uppercase italic tracking-tight">
+        {!snapshot || snapshot.estimateRemainingMs === 0
+          ? locale.WaitingCycle
+          : `${locale.TimeRemains} ~${formatDuration(
+              snapshot.estimateRemainingMs ?? 0,
+              locale,
+            )}`}
+      </h2>
+    </div>
+  );
 
   const content = (
-    <div className={`p-6 max-h-[70vh] overflow-y-auto space-y-6`}>
-      <div className="flex gap-4">
-            <div className="w-[50%] flex flex-col gap-4">
-                <MessageBox
-                    layout="left"
-                    icon={Mails}
-                    iconColor={blueDesign.iconColor}
-                    borderClass={blueDesign.borderClass}
-                    iconSize={36}
-                    textClass={textClass}
+    <div className="p-6 max-h-[70vh] overflow-y-auto space-y-5">
+      {/* Summary */}
+      <div className="grid grid-cols-3 gap-4">
+        <div className={`rounded-xl border p-4 ${BLUE.borderClass}`}>
+          <div className="text-[10px] uppercase opacity-50 font-bold">
+            {locale.ActiveChannelsLabel}
+          </div>
+          <div className="text-2xl font-black italic">
+            {channels.length}
+          </div>
+        </div>
+        <div className={`rounded-xl border p-4 ${GREEN.borderClass}`}>
+          <div className="text-[10px] uppercase opacity-50 font-bold">
+            {locale.TotalSuccessSent}
+          </div>
+          <div className="text-2xl font-black italic text-green-500">
+            {totals.MessagesSuccess ?? 0}
+          </div>
+        </div>
+        <div className={`rounded-xl border p-4 ${AMBER.borderClass}`}>
+          <div className="text-[10px] uppercase opacity-50 font-bold">
+            {locale.SuccessRate}
+          </div>
+          <div
+            className={`text-2xl font-black italic ${rateColor(
+              totals.MessageSuccessRate ?? 0,
+            )}`}
+          >
+            {formatRate(totals.MessageSuccessRate)}%
+          </div>
+        </div>
+      </div>
+
+      {/* Tournament data source */}
+      <div className="space-y-2">
+        <Header
+          title={`${locale.DataSourceLabel}${
+            dataSource.platform ? ` · ${dataSource.platform}` : ""
+          }`}
+          icon={Database}
+          design={GREEN}
+        />
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1 px-2">
+          <Metric
+            label={locale.LimitRequestPerMinute}
+            value={`${dataSource.metrics?.Current?.RequestAttemptsLastMinute ?? 0}/${
+              dataSource.limits?.RequestPerMinute ?? 0
+            }`}
+          />
+          <Metric
+            label={locale.TotalSuccessSent}
+            value={dataSource.metrics?.Totals?.RequestSuccess ?? 0}
+            valueClass="font-bold text-green-500"
+          />
+          <Metric
+            label={locale.TotalAttemptsSent}
+            value={dataSource.metrics?.Totals?.RequestsAttempts ?? 0}
+          />
+          <Metric
+            label={locale.SuccessRate}
+            value={`${formatRate(
+              dataSource.metrics?.Totals?.RequestSuccessRate,
+            )}%`}
+            valueClass={`font-bold ${rateColor(
+              dataSource.metrics?.Totals?.RequestSuccessRate ?? 0,
+            )}`}
+          />
+          <Metric
+            label={locale.AverageTime}
+            value={`${dataSource.metrics?.Totals?.RequestDuration?.AverageMs ?? 0} ${locale.Ms}`}
+          />
+        </div>
+      </div>
+
+      {/* Delivery channels */}
+      <div className="space-y-2">
+        <Header
+          title={locale.DeliveryChannelsLabel}
+          icon={Server}
+          design={BLUE}
+        />
+
+        {channels.length === 0 ? (
+          <div className="px-2 py-6 text-center text-sm opacity-50">
+            {locale.NoChannelsLabel}
+          </div>
+        ) : (
+          <div className="overflow-x-auto rounded-xl border border-slate-500/20">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-[10px] uppercase opacity-60">
+                  <th className="px-3 py-2">{locale.ChannelLabel}</th>
+                  <th className="px-3 py-2">{locale.StatusLabel}</th>
+                  <th className="px-3 py-2">{locale.LimitRequestPerMinute}</th>
+                  <th className="px-3 py-2">{locale.LimitRequestPerSecond}</th>
+                  <th className="px-3 py-2">{locale.SentLabel}</th>
+                  <th className="px-3 py-2">{locale.SuccessRate}</th>
+                  <th className="px-3 py-2">{locale.AverageTime}</th>
+                  <th className="px-3 py-2">{locale.TimeRemains}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {channels.map((channel) => {
+                  const metrics = channel.metrics ?? {};
+                  return (
+                    <tr
+                      key={channel.ref ?? `${channel.platform}-${channel.slot}`}
+                      className="border-t border-slate-500/10"
                     >
-                    {locale.MessagesLabel}{" Discord"}
-                </MessageBox>
-                <Field
-                  variant="mono"
-                  value={
-                    <>
-                      <div className="flex text-base justify-between gap-4">
-                        <span className="opacity-50">{locale.LimitRequestPerMinute}</span>
-                        <span className="font-bold truncate text-right">{currentSender?.MessageAttemptsLastMinute}/{limitsMessages}</span>
-                      </div>
-                      <div className="flex text-base justify-between gap-4">
-                        <span className="opacity-50">{locale.TotalSuccessSent}</span>
-                        <span className="font-bold truncate text-right text-green-500">{totalsSender?.MessagesSuccess}</span>
-                      </div>
-                      <div className="flex text-base justify-between gap-4">
-                        <span className="opacity-50">{locale.TotalAttemptsSent}</span>
-                        <span className="font-bold">{totalsSender?.MessagesAttempts}</span>
-                      </div>
-                      <div className="flex text-base justify-between gap-4">
-                        <span className={`opacity-50`}>{locale.SuccessRate}</span>
-                        <span className={`font-bold ${getSuccessRateColor(totalsSender?.MessageSuccessRate.toFixed(1))}`}>{totalsSender?.MessageSuccessRate.toFixed(1)}%</span>
-                      </div>
-                      <div className="flex text-base justify-between gap-4">
-                        <span className="opacity-50">{locale.AverageTime}</span>
-                        <span className="font-bold">{totalsSender?.MessageDuration.AverageMs} {locale.Ms}</span>
-                      </div>
-                    </>
-                  }
-                  themeClasses={themeClasses}
-                />
-            </div>
-            <div className="w-[50%] flex flex-col gap-4">
-                <MessageBox
-                    layout="left"
-                    icon={Download}
-                    iconColor={amberDesign.iconColor}
-                    borderClass={amberDesign.borderClass}
-                    iconSize={36}
-                    textClass={textClass}
-                    >
-                    {"Discord API"}
-                </MessageBox>
-                <Field
-                  variant="mono"
-                  value={
-                    <>
-                      <div className="flex text-base justify-between gap-4">
-                        <span className="opacity-50">{locale.LimitRequestPerSecond}</span>
-                        <span className="font-bold truncate text-right">{currentSender?.RequestAttemptsLastSecond}/{limitsMessenger?.RequestPerSecond}</span>
-                      </div>
-                      <div className="flex text-base justify-between gap-4">
-                        <span className="opacity-50">{locale.TotalSuccessSent}</span>
-                        <span className="font-bold truncate text-right text-green-500">{totalsSender?.RequestSuccess}</span>
-                      </div>
-                      <div className="flex text-base justify-between gap-4">
-                        <span className="opacity-50">{locale.TotalAttemptsSent}</span>
-                        <span className="font-bold">{totalsSender?.RequestsAttempts}</span>
-                      </div>
-                      <div className="flex text-base justify-between gap-4">
-                        <span className="opacity-50">{locale.SuccessRate}</span>
-                        <span className={`font-bold ${getSuccessRateColor(totalsSender?.RequestSuccessRate.toFixed(1))}`}>{totalsSender?.RequestSuccessRate.toFixed(1)}%</span>
-                      </div>
-                      <div className="flex text-base justify-between gap-4">
-                        <span className="opacity-50">{locale.AverageTime}</span>
-                        <span className="font-bold">{totalsSender?.RequestDuration.AverageMs} {locale.Ms}</span>
-                      </div>
-                    </>
-                  }
-                  themeClasses={themeClasses}
-                />
-            </div>
-            <div className="w-[50%] flex flex-col gap-4">
-              <MessageBox
-                    layout="left"
-                    icon={Download}
-                    iconColor={amberDesign.iconColor}
-                    borderClass={amberDesign.borderClass}
-                    iconSize={36}
-                    textClass={textClass}
-                    >
-                    {"start.gg API"}
-                </MessageBox>
-                <Field
-                  variant="mono"
-                  value={
-                    <>
-                      <div className="flex text-base justify-between gap-4">
-                        <span className="opacity-50">{locale.LimitRequestPerMinute}</span>
-                        <span className="font-bold truncate text-right">{currentGetter?.RequestAttemptsLastMinute}/{limitsTournamentPlatform?.RequestPerMinute}</span>
-                      </div>
-                      <div className="flex text-base justify-between gap-4">
-                        <span className="opacity-50">{locale.TotalSuccessSent}</span>
-                        <span className="font-bold truncate text-right text-green-500">{totalsGetter?.RequestSuccess}</span>
-                      </div>
-                      <div className="flex text-base justify-between gap-4">
-                        <span className="opacity-50">{locale.TotalAttemptsSent}</span>
-                        <span className="font-bold">{totalsGetter?.RequestsAttempts}</span>
-                      </div>
-                      <div className="flex text-base justify-between gap-4">
-                        <span className="opacity-50">{locale.SuccessRate}</span>
-                        <span className={`font-bold ${getSuccessRateColor(totalsGetter?.RequestSuccessRate.toFixed(1))}`}>{totalsGetter?.RequestSuccessRate.toFixed(1)}%</span>
-                      </div>
-                      <div className="flex text-base justify-between gap-4">
-                        <span className="opacity-50">{locale.AverageTime}</span>
-                        <span className="font-bold">{totalsGetter?.RequestDuration.AverageMs} {locale.Ms}</span>
-                      </div>
-                    </>
-                  }
-                  themeClasses={themeClasses}
-                />
-            </div>
+                      <td className="px-3 py-2 font-bold whitespace-nowrap">
+                        {channel.label ??
+                          `${channel.platform} #${(channel.slot ?? 0) + 1}`}
+                      </td>
+                      <td
+                        className={`px-3 py-2 font-black uppercase italic text-xs ${statusColor(
+                          channel.status,
+                        )}`}
+                        title={channel.lastError || ""}
+                      >
+                        {channel.status}
+                      </td>
+                      <td className="px-3 py-2 whitespace-nowrap">
+                        {metrics.Current?.MessageAttemptsLastMinute ?? 0}/
+                        {channel.limits?.MessagesPerMinute ?? 0}
+                      </td>
+                      <td className="px-3 py-2 whitespace-nowrap">
+                        {metrics.Current?.RequestAttemptsLastSecond ?? 0}/
+                        {channel.limits?.RequestPerSecond ?? 0}
+                      </td>
+                      <td className="px-3 py-2 whitespace-nowrap">
+                        {channel.sent ?? 0}/{channel.total ?? 0}
+                      </td>
+                      <td
+                        className={`px-3 py-2 font-bold whitespace-nowrap ${rateColor(
+                          metrics.Totals?.MessageSuccessRate ?? 0,
+                        )}`}
+                      >
+                        {formatRate(metrics.Totals?.MessageSuccessRate)}%
+                      </td>
+                      <td className="px-3 py-2 whitespace-nowrap">
+                        {metrics.Totals?.MessageDuration?.AverageMs ?? 0}{" "}
+                        {locale.Ms}
+                      </td>
+                      <td className="px-3 py-2 whitespace-nowrap">
+                        {metrics.EstimateRemainingMs
+                          ? formatDuration(metrics.EstimateRemainingMs, locale)
+                          : "—"}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
-  )
+  );
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={
-        locale.Title
-      }
-      icon={
-        Monitor
-      }
-      iconColor={
-        "blue"
-      }
+      title={locale.Title}
+      icon={Monitor}
+      iconColor="blue"
       children={content}
       themeClasses={themeClasses}
       layer={layer}
       position="content"
-
       showCloseButton={false}
-      width={"max-w-4xl"}
-      headerRight={
-          <div className="flex items-center gap-2 text-xs font-semibold">
-              <Clock3 size={16} className="text-blue-500" />
-              <h2 className="text-sm font-black uppercase italic tracking-tight">
-                {snapshotSender?.EstimateRemainingMs === 0
-                  ? locale.WaitingCycle
-                  : `${locale.TimeRemains} ~${formatDuration(snapshotSender?.EstimateRemainingMs ?? 0, locale)}`
-                }
-              </h2>
-          </div>
-      }
+      width="max-w-5xl"
+      headerRight={headerRight}
     />
   );
 };

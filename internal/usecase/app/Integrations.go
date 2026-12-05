@@ -12,6 +12,7 @@ import (
 	entityPlatformRules "github.com/dreamervulpi/tourney-helper/internal/entity/platformRules"
 	"github.com/dreamervulpi/tourney-helper/internal/entity/update"
 	"github.com/dreamervulpi/tourney-helper/internal/usecase/logger"
+	"github.com/dreamervulpi/tourney-helper/internal/usecase/sender"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 	"golang.org/x/oauth2"
 )
@@ -49,46 +50,65 @@ func (a *App) CheckUpdate() (*update.UpdateInfo, error) {
 	return a.UpdateService.Check(a.ctx)
 }
 
+func (a *App) currentSession() *sender.MailingSession {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.session
+}
+
+// GetMailingMonitorSnapshot returns the aggregated monitoring payload for all
+// delivery channels and the shared tournament data source.
+func (a *App) GetMailingMonitorSnapshot() entityMetrics.MailingSnapshot {
+	session := a.currentSession()
+	if session == nil {
+		return entityMetrics.MailingSnapshot{}
+	}
+	return session.GetSnapshot()
+}
+
 func (a *App) IsNotificationSystemReady() bool {
-	if a.ns == nil {
+	session := a.currentSession()
+	if session == nil {
 		return false
 	}
-	return a.ns.IsReady()
+	return session.IsReady()
 }
 
 func (a *App) GetNotificationMetrics() entityMetrics.Snapshot {
-	if a.ns == nil {
+	snapshot := a.GetMailingMonitorSnapshot()
+	if len(snapshot.Channels) == 0 {
 		return entityMetrics.Snapshot{}
 	}
-	return a.ns.GetMessengerMetrics()
+	return snapshot.Channels[0].Metrics
 }
 
 func (a *App) GetGetDataMetrics() entityMetrics.Snapshot {
-	if a.ns == nil {
-		return entityMetrics.Snapshot{}
-	}
-	return a.ns.GetTournamentPlatformMetrics()
+	return a.GetMailingMonitorSnapshot().DataSource.Metrics
 }
 
 func (a *App) GetNotificationLimits() entityPlatformRules.Limits {
-	if a.ns == nil {
+	snapshot := a.GetMailingMonitorSnapshot()
+	if len(snapshot.Channels) == 0 {
 		return entityPlatformRules.Limits{}
 	}
-	return a.ns.GetMessengerLimits()
+	return snapshot.Channels[0].Limits
 }
 
 func (a *App) GetMessengerMessageLimit() int64 {
-	if a.ns == nil {
+	snapshot := a.GetMailingMonitorSnapshot()
+	if len(snapshot.Channels) == 0 {
 		return 0
 	}
-	return a.ns.GetMessengerMessageLimit()
+
+	channel := snapshot.Channels[0]
+	if channel.LogChannel {
+		return channel.Limits.MessagesPerMinute / 2
+	}
+	return channel.Limits.MessagesPerMinute
 }
 
 func (a *App) GetTournamentPlatformLimits() entityPlatformRules.Limits {
-	if a.ns == nil {
-		return entityPlatformRules.Limits{}
-	}
-	return a.ns.GetTournamentPlatformLimits()
+	return a.GetMailingMonitorSnapshot().DataSource.Limits
 }
 
 func (a *App) authorizeError(specID string, slotIndex int, typeErr string, err error) error {

@@ -31,12 +31,12 @@ func PointerSetState(s SetState) *SetState {
 }
 
 type SentSetRepo interface {
-	Add(ctx context.Context, setId int64, tournamentPlatform string, deliveryMethod string, tournamentSlug string, state *SetState, sent_at_p1 *time.Time, sent_at_p2 *time.Time) (int64, error)
-	Get(ctx context.Context, setId int64) (SentSet, error)
+	Add(ctx context.Context, setId int64, tournamentPlatform string, deliveryMethod string, deliveryRef string, tournamentSlug string, state *SetState, sent_at_p1 *time.Time, sent_at_p2 *time.Time) (int64, error)
+	Get(ctx context.Context, setId int64, tournamentPlatform string, deliveryRef string) (SentSet, error)
 	GetList(ctx context.Context) ([]SentSet, error)
 	Del(ctx context.Context, setId int64) error
-	DeleteByKey(ctx context.Context, setId int64, tournamentPlatform string, deliveryMethod string) error
-	Edit(ctx context.Context, setId int64, tournamentPlatform string, deliveryMethod string, tournamentSlug string, state *SetState, sent_at_p1 *time.Time, sent_at_p2 *time.Time) error
+	DeleteByKey(ctx context.Context, setId int64, tournamentPlatform string, deliveryRef string) error
+	Edit(ctx context.Context, setId int64, tournamentPlatform string, deliveryMethod string, deliveryRef string, tournamentSlug string, state *SetState, sent_at_p1 *time.Time, sent_at_p2 *time.Time) error
 	Exists(ctx context.Context, setId int64) (bool, error)
 	WithTx(tx SQLHandler) SentSetRepo
 }
@@ -45,6 +45,7 @@ type SentSet struct {
 	SetId              int64      `json:"setId"`
 	TournamentPlatform string     `json:"tournamentPlatform"`
 	DeliveryMethod     string     `json:"deliveryMethod"`
+	DeliveryRef        string     `json:"deliveryRef"`
 	TournamentSlug     string     `json:"tournamentSlug"`
 	State              *SetState  `json:"state"`
 	SentAtP1           *time.Time `json:"sentAtP1"`
@@ -59,6 +60,7 @@ type SentSetAddRequest struct {
 	SetId              int64      `json:"setId"`
 	TournamentPlatform string     `json:"sourcePlatform"`
 	DeliveryMethod     string     `json:"deliveryMethod"`
+	DeliveryRef        string     `json:"deliveryRef"`
 	TournamentSlug     string     `json:"tournamentSlug"`
 	State              *SetState  `json:"state"`
 	SentAtP1           *time.Time `json:"sentAtP1"`
@@ -69,6 +71,7 @@ type SentSetEditRequest struct {
 	SetId              int64      `json:"setId"`
 	TournamentPlatform string     `json:"sourcePlatform"`
 	DeliveryMethod     string     `json:"deliveryMethod"`
+	DeliveryRef        string     `json:"deliveryRef"`
 	TournamentSlug     string     `json:"tournamentSlug"`
 	State              *SetState  `json:"state"`
 	SentAtP1           *time.Time `json:"sentAtP1"`
@@ -83,6 +86,7 @@ type SentSetDeleteByKeyRequest struct {
 	SetId              int64  `json:"setId"`
 	TournamentPlatform string `json:"tournamentPlatform"`
 	DeliveryMethod     string `json:"deliveryMethod"`
+	DeliveryRef        string `json:"deliveryRef"`
 }
 
 type SentSetGetRequest struct {
@@ -109,6 +113,7 @@ type SentSetGetResponse struct {
 	SetId              int64      `json:"setId"`
 	TournamentPlatform string     `json:"tournamentPlatform"`
 	DeliveryMethod     string     `json:"deliveryMethod"`
+	DeliveryRef        string     `json:"deliveryRef"`
 	TournamentSlug     string     `json:"tournamentSlug"`
 	State              *SetState  `json:"state"`
 	SentAtP1           *time.Time `json:"sentAtP1"`

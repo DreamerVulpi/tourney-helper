@@ -13,6 +13,7 @@ func TestSentSet_GetList(t *testing.T) {
 		SetID:              100,
 		TournamentPlatform: "startgg",
 		DeliveryMethod:     "discord",
+		DeliveryRef:        "discord:0",
 		TournamentSlug:     "first",
 		State:              2,
 	})
@@ -20,6 +21,7 @@ func TestSentSet_GetList(t *testing.T) {
 		SetID:              200,
 		TournamentPlatform: "challonge",
 		DeliveryMethod:     "discord",
+		DeliveryRef:        "discord:0",
 		TournamentSlug:     "second",
 		State:              3,
 	})
@@ -40,6 +42,7 @@ func TestSentSet_DeleteByKey(t *testing.T) {
 		SetID:              100,
 		TournamentPlatform: "startgg",
 		DeliveryMethod:     "discord",
+		DeliveryRef:        "discord:0",
 		TournamentSlug:     "first",
 		State:              1,
 	})
@@ -47,11 +50,12 @@ func TestSentSet_DeleteByKey(t *testing.T) {
 		SetID:              100,
 		TournamentPlatform: "challonge",
 		DeliveryMethod:     "discord",
+		DeliveryRef:        "discord:0",
 		TournamentSlug:     "second",
 		State:              1,
 	})
 
-	err := repository.DeleteByKey(ctx, 100, "startgg", "discord")
+	err := repository.DeleteByKey(ctx, 100, "startgg", "discord:0")
 	testutil.RequireNoError(t, err)
 
 	list, err := repository.GetList(ctx)
@@ -63,6 +67,6 @@ func TestSentSet_DeleteByKey(t *testing.T) {
 func TestSentSet_DeleteByKey_NotFound(t *testing.T) {
 	repository, _, ctx := testutil.NewSentSetRepo(t)
 
-	err := repository.DeleteByKey(ctx, 999, "startgg", "discord")
+	err := repository.DeleteByKey(ctx, 999, "startgg", "discord:0")
 	testutil.RequireError(t, err)
 }

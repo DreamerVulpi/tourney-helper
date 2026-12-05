@@ -29,19 +29,20 @@ func (s *SentSet) Exists(ctx context.Context, setId int64) (bool, error) {
 	return exists, err
 }
 
-func (s *SentSet) Add(ctx context.Context, setId int64, tournamentPlatform string, deliveryMethod string, tournamentSlug string, state *entity.SetState, sentAtP1 *time.Time, sentAtP2 *time.Time) (int64, error) {
+func (s *SentSet) Add(ctx context.Context, setId int64, tournamentPlatform string, deliveryMethod string, deliveryRef string, tournamentSlug string, state *entity.SetState, sentAtP1 *time.Time, sentAtP2 *time.Time) (int64, error) {
 	const sql = `
 		INSERT INTO sent_sets
-			(set_id, tournament_platform, delivery_method, tournament_slug, state, sent_at_p1, sent_at_p2)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)
-		ON CONFLICT (set_id, tournament_platform, delivery_method)
+			(set_id, tournament_platform, delivery_method, delivery_ref, tournament_slug, state, sent_at_p1, sent_at_p2)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		ON CONFLICT (set_id, tournament_platform, delivery_ref)
 		DO UPDATE SET
+			delivery_method = COALESCE(NULLIF(EXCLUDED.delivery_method, ''), sent_sets.delivery_method),
 			state = COALESCE(EXCLUDED.state, sent_sets.state),
 			sent_at_p1 = COALESCE(EXCLUDED.sent_at_p1, sent_sets.sent_at_p1),
 			sent_at_p2 = COALESCE(EXCLUDED.sent_at_p2, sent_sets.sent_at_p2)
 		RETURNING set_id`
 	var id int64
-	err := s.Conn.QueryRowContext(ctx, sql, setId, tournamentPlatform, deliveryMethod, tournamentSlug, state, sentAtP1, sentAtP2).Scan(&id)
+	err := s.Conn.QueryRowContext(ctx, sql, setId, tournamentPlatform, deliveryMethod, deliveryRef, tournamentSlug, state, sentAtP1, sentAtP2).Scan(&id)
 	if err != nil {
 		if err.Error() == "no rows in result set" {
 			return 0, nil
@@ -51,16 +52,17 @@ func (s *SentSet) Add(ctx context.Context, setId int64, tournamentPlatform strin
 	return id, nil
 }
 
-func (s *SentSet) Get(ctx context.Context, setId int64) (entity.SentSet, error) {
+func (s *SentSet) Get(ctx context.Context, setId int64, tournamentPlatform string, deliveryRef string) (entity.SentSet, error) {
 	const sql = `
-		SELECT s.set_id, s.tournament_platform, s.delivery_method, s.tournament_slug, s.state, s.sent_at_p1, s.sent_at_p2
+		SELECT s.set_id, s.tournament_platform, s.delivery_method, s.delivery_ref, s.tournament_slug, s.state, s.sent_at_p1, s.sent_at_p2
 		FROM sent_sets s
-		WHERE set_id = $1`
+		WHERE set_id = $1 AND tournament_platform = $2 AND delivery_ref = $3`
 	var sentSet entity.SentSet
-	err := s.Conn.QueryRowContext(ctx, sql, setId).Scan(
+	err := s.Conn.QueryRowContext(ctx, sql, setId, tournamentPlatform, deliveryRef).Scan(
 		&sentSet.SetId,
 		&sentSet.TournamentPlatform,
 		&sentSet.DeliveryMethod,
+		&sentSet.DeliveryRef,
 		&sentSet.TournamentSlug,
 		&sentSet.State,
 		&sentSet.SentAtP1,
@@ -74,9 +76,9 @@ func (s *SentSet) Get(ctx context.Context, setId int64) (entity.SentSet, error) 
 
 func (s *SentSet) GetList(ctx context.Context) ([]entity.SentSet, error) {
 	const sql = `
-		SELECT s.set_id, s.tournament_platform, s.delivery_method, s.tournament_slug, s.state, s.sent_at_p1, s.sent_at_p2
+		SELECT s.set_id, s.tournament_platform, s.delivery_method, s.delivery_ref, s.tournament_slug, s.state, s.sent_at_p1, s.sent_at_p2
 		FROM sent_sets s
-		ORDER BY s.set_id DESC, s.tournament_platform, s.delivery_method`
+		ORDER BY s.set_id DESC, s.tournament_platform, s.delivery_method, s.delivery_ref`
 	rows, err := s.Conn.QueryContext(ctx, sql)
 	if err != nil {
 		return nil, fmt.Errorf("query error: %w", err)
@@ -90,6 +92,7 @@ func (s *SentSet) GetList(ctx context.Context) ([]entity.SentSet, error) {
 			&sentSet.SetId,
 			&sentSet.TournamentPlatform,
 			&sentSet.DeliveryMethod,
+			&sentSet.DeliveryRef,
 			&sentSet.TournamentSlug,
 			&sentSet.State,
 			&sentSet.SentAtP1,
@@ -106,11 +109,11 @@ func (s *SentSet) GetList(ctx context.Context) ([]entity.SentSet, error) {
 	return list, nil
 }
 
-func (s *SentSet) DeleteByKey(ctx context.Context, setId int64, tournamentPlatform string, deliveryMethod string) error {
+func (s *SentSet) DeleteByKey(ctx context.Context, setId int64, tournamentPlatform string, deliveryRef string) error {
 	const sql = `
 		DELETE FROM sent_sets
-		WHERE set_id = $1 AND tournament_platform = $2 AND delivery_method = $3`
-	tag, err := s.Conn.ExecContext(ctx, sql, setId, tournamentPlatform, deliveryMethod)
+		WHERE set_id = $1 AND tournament_platform = $2 AND delivery_ref = $3`
+	tag, err := s.Conn.ExecContext(ctx, sql, setId, tournamentPlatform, deliveryRef)
 	if err != nil {
 		return fmt.Errorf("don't deleted sentset from database, %w", err)
 	}
@@ -145,16 +148,16 @@ func (s *SentSet) Del(ctx context.Context, setId int64) error {
 	return nil
 }
 
-func (s *SentSet) Edit(ctx context.Context, setId int64, tournamentPlatform string, deliveryMethod string, tournamentSlug string, state *entity.SetState, sent_at_p1 *time.Time, sent_at_p2 *time.Time) error {
+func (s *SentSet) Edit(ctx context.Context, setId int64, tournamentPlatform string, deliveryMethod string, deliveryRef string, tournamentSlug string, state *entity.SetState, sent_at_p1 *time.Time, sent_at_p2 *time.Time) error {
 	const sql = `
 		UPDATE sent_sets
 		SET
 			tournament_platform = COALESCE(NULLIF($2, ''), tournament_platform),
     		delivery_method = COALESCE(NULLIF($3, ''), delivery_method),
-			tournament_slug = COALESCE(NULLIF($4, ''), tournament_slug),
-			state = $5, sent_at_p1 = $6, sent_at_p2 = $7
-		WHERE set_id = $1`
-	tag, err := s.Conn.ExecContext(ctx, sql, setId, tournamentPlatform, deliveryMethod, tournamentSlug, state, sent_at_p1, sent_at_p2)
+			tournament_slug = COALESCE(NULLIF($5, ''), tournament_slug),
+			state = $6, sent_at_p1 = $7, sent_at_p2 = $8
+		WHERE set_id = $1 AND ($4 = '' OR delivery_ref = $4)`
+	tag, err := s.Conn.ExecContext(ctx, sql, setId, tournamentPlatform, deliveryMethod, deliveryRef, tournamentSlug, state, sent_at_p1, sent_at_p2)
 	if err != nil {
 		return fmt.Errorf("don't edited sentset from database, %w", err)
 	}

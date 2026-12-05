@@ -25,7 +25,34 @@ func ValidationParticipant(p entitySender.Participant) error {
 	return nil
 }
 
+func (ns *NotificationSystem) tournamentPlatformName() string {
+	if ns.Data == nil {
+		return ""
+	}
+	return ns.Data.GetPlatformTournamentName()
+}
+
+func (ns *NotificationSystem) deliveryMethodName() string {
+	if ns.DeliveryMethod == nil {
+		return ""
+	}
+	return ns.DeliveryMethod.GetPlatformMessengerName()
+}
+
+// deliveryRef is the stable identifier of a delivery channel instance
+// (platform:slot). It falls back to the messenger name for legacy sessions.
+func (ns *NotificationSystem) deliveryRef() string {
+	if ns.DeliveryRef != "" {
+		return ns.DeliveryRef
+	}
+	return ns.deliveryMethodName()
+}
+
 func (ns *NotificationSystem) CheckParticipant(ctx context.Context, apiData entitySender.Participant) (entitySender.Participant, error) {
+	if name := ns.deliveryMethodName(); name != "" {
+		apiData.MessengerName = name
+	}
+
 	dbData, err := ns.Db.GetParticipant(ctx, apiData)
 	switch {
 	case err == nil:
@@ -66,8 +93,9 @@ func (ns *NotificationSystem) SaveSentInfo(ctx context.Context, slug string, set
 	var currentState entityDB.SetState = entityDB.ConvertToSetState(set.State)
 	request := entityDB.SentSetAddRequest{
 		SetId:              set.SetID,
-		TournamentPlatform: ns.Data.GetPlatformTournamentName(),
-		DeliveryMethod:     ns.DeliveryMethod.GetPlatformMessengerName(),
+		TournamentPlatform: ns.tournamentPlatformName(),
+		DeliveryMethod:     ns.deliveryMethodName(),
+		DeliveryRef:        ns.deliveryRef(),
 		TournamentSlug:     slug,
 		State:              entityDB.PointerSetState(currentState),
 		SentAtP1:           timeP1,
@@ -95,7 +123,7 @@ func (ns *NotificationSystem) CountMessages(ctx context.Context, sets []entitySe
 			return 0, ctx.Err()
 		default:
 		}
-		sentInfo, err := ns.Db.SentSets.GetSentSet(ctx, set.SetID)
+		sentInfo, err := ns.Db.SentSets.GetSentSet(ctx, set.SetID, ns.tournamentPlatformName(), ns.deliveryRef())
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return 0, err
 		}

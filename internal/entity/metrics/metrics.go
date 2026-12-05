@@ -4,6 +4,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	entityPlatformRules "github.com/dreamervulpi/tourney-helper/internal/entity/platformRules"
 )
 
 type Totals struct {
@@ -92,4 +94,37 @@ type DurationView struct {
 	AverageMs int64
 	MinMs     int64
 	MaxMs     int64
+}
+
+// ChannelSnapshot describes the state of a single delivery channel.
+type ChannelSnapshot struct {
+	Ref        string                     `json:"ref"`
+	Platform   string                     `json:"platform"`
+	Slot       int                        `json:"slot"`
+	Label      string                     `json:"label"`
+	Status     string                     `json:"status"`
+	LastError  string                     `json:"lastError"`
+	Limits     entityPlatformRules.Limits `json:"limits"`
+	Metrics    Snapshot                   `json:"metrics"`
+	Total      int64                      `json:"total"`
+	Sent       int64                      `json:"sent"`
+	LogChannel bool                       `json:"logChannel"`
+}
+
+// DataSourceSnapshot describes the shared tournament platform data source.
+type DataSourceSnapshot struct {
+	Platform string                     `json:"platform"`
+	Metrics  Snapshot                   `json:"metrics"`
+	Limits   entityPlatformRules.Limits `json:"limits"`
+}
+
+// MailingSnapshot is the aggregated monitoring view for the whole session.
+type MailingSnapshot struct {
+	StartedAt           time.Time          `json:"startedAt"`
+	CycleIntervalMs     int64              `json:"cycleIntervalMs"`
+	EstimateRemainingMs int64              `json:"estimateRemainingMs"`
+	DataSource          DataSourceSnapshot `json:"dataSource"`
+	Channels            []ChannelSnapshot  `json:"channels"`
+	Totals              TotalsView         `json:"totals"`
+	Ready               bool               `json:"ready"`
 }

@@ -219,6 +219,7 @@ func (f *fakeSentSetRepo) Add(
 	setId int64,
 	tournamentPlatform string,
 	deliveryMethod string,
+	deliveryRef string,
 	tournamentSlug string,
 	state *entityDB.SetState,
 	sentAtP1 *time.Time,
@@ -230,6 +231,7 @@ func (f *fakeSentSetRepo) Add(
 		SetId:              setId,
 		TournamentPlatform: tournamentPlatform,
 		DeliveryMethod:     deliveryMethod,
+		DeliveryRef:        deliveryRef,
 		TournamentSlug:     tournamentSlug,
 		State:              state,
 		SentAtP1:           sentAtP1,
@@ -246,6 +248,8 @@ func (f *fakeSentSetRepo) Add(
 func (f *fakeSentSetRepo) Get(
 	ctx context.Context,
 	setId int64,
+	tournamentPlatform string,
+	deliveryRef string,
 ) (entityDB.SentSet, error) {
 	if f.err != nil {
 		return entityDB.SentSet{}, f.err
@@ -276,7 +280,7 @@ func (f *fakeSentSetRepo) DeleteByKey(
 	ctx context.Context,
 	setId int64,
 	tournamentPlatform string,
-	deliveryMethod string,
+	deliveryRef string,
 ) error {
 	return nil
 }
@@ -293,6 +297,7 @@ func (f *fakeSentSetRepo) Edit(
 	setId int64,
 	tournamentPlatform string,
 	deliveryMethod string,
+	deliveryRef string,
 	tournamentSlug string,
 	state *entityDB.SetState,
 	sentAtP1 *time.Time,

@@ -983,12 +983,23 @@ const sentSetColumns = [
     ),
   },
   {
-    key: "deliveryMethod",
+    key: "deliveryRef",
     size: 0.8,
     header: twoLineHeader(locale.TableDeliveryMethod),
-    render: (item) => (
-      <PlatformChip platform={item.deliveryMethod} kind="delivery" />
-    ),
+    render: (item) => {
+      const ref = item.deliveryRef || "";
+      const slotPart = ref.includes(":") ? Number(ref.split(":")[1]) : NaN;
+      return (
+        <div className="flex items-center gap-1">
+          <PlatformChip platform={item.deliveryMethod} kind="delivery" />
+          {Number.isFinite(slotPart) && (
+            <span className="text-[10px] opacity-60 font-bold">
+              #{slotPart + 1}
+            </span>
+          )}
+        </div>
+      );
+    },
   },
   {
     key: "tournamentSlug",
@@ -1666,6 +1677,7 @@ const columns = prepareColumns(
         setId: sentSetDeleteTarget.setId,
         tournamentPlatform: sentSetDeleteTarget.tournamentPlatform,
         deliveryMethod: sentSetDeleteTarget.deliveryMethod,
+        deliveryRef: sentSetDeleteTarget.deliveryRef,
       });
       setSentSetDeleteTarget(null);
       await fetchSentSets();

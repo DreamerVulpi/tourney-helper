@@ -71,6 +71,19 @@ type MonitoringSystem struct {
 	SuccessRate           string
 	AverageTime           string
 	Ms                    string
+	MessagesLabel         string
+	DataSourceLabel       string
+	DeliveryChannelsLabel string
+	StatusLabel           string
+	PlatformLabel         string
+	SlotLabel             string
+	LastErrorLabel        string
+	NoChannelsLabel       string
+	ActiveChannelsLabel   string
+	ChannelLabel          string
+	SentLabel             string
+	TotalLabel            string
+	OverallTotalsLabel    string
 }
 
 type NspLogs struct {

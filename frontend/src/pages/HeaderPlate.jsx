@@ -179,8 +179,8 @@ const HeaderPlate = ({
         width: "21.2rem",
         items: itemsByField.delivery,
         icon: Mail,
-        maxVisible: 2,
-        single: true,
+        maxVisible: 3,
+        single: false,
         hint: locale.MultiSelectClient.DeliveryMethodHint,
         hintActions: ["cycleDeliveryClient", "clearDeliveryClient"],
       },
@@ -234,12 +234,19 @@ const HeaderPlate = ({
     const next = allowed[(currentIndex + 1) % allowed.length];
     if (!next) return;
 
+    let nextIds = [next.id];
+    if (!cfg.single) {
+      nextIds = current.includes(next.id)
+        ? current.filter((id) => id !== next.id)
+        : [...current, next.id];
+    }
+
     updateConfig("settings", {
       integrationsSelections: {
         ...selections,
         [activeTab]: {
           ...(selections[activeTab] || {}),
-          [fieldKey]: [next.id],
+          [fieldKey]: nextIds,
         },
       },
     });

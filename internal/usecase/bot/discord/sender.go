@@ -8,16 +8,19 @@ import (
 	"time"
 
 	"github.com/bwmarrin/discordgo"
+	"github.com/dreamervulpi/tourney-helper/config"
 	entityLocale "github.com/dreamervulpi/tourney-helper/internal/entity/locale/bot"
 	entityLogger "github.com/dreamervulpi/tourney-helper/internal/entity/logger"
 	entitySender "github.com/dreamervulpi/tourney-helper/internal/entity/sender"
 	"github.com/dreamervulpi/tourney-helper/internal/usecase/logger"
 	"github.com/dreamervulpi/tourney-helper/internal/usecase/metrics"
+	usecaseSender "github.com/dreamervulpi/tourney-helper/internal/usecase/sender"
 )
 
 type DiscordSender struct {
 	session       *discordgo.Session
 	params        params
+	Runtime       *usecaseSender.RuntimeConfig
 	defaultLocale entityLocale.Lang
 	Metrics       *metrics.Collector
 	searchLimiter chan struct{}
@@ -26,6 +29,13 @@ type DiscordSender struct {
 
 func (s *DiscordSender) GetPlatformMessengerName() string {
 	return "Discord"
+}
+
+func (s *DiscordSender) cfg() config.NotificationSystem {
+	if s.Runtime != nil {
+		return s.Runtime.Get()
+	}
+	return s.params.tournament
 }
 
 func (s *DiscordSender) IsLogChannelEnabled() bool {
