@@ -76,6 +76,19 @@ func NewTeamsRepo(
 	}, db, context.Background()
 }
 
+func NewMonitoringRepo(
+	t *testing.T,
+) (*repo.Monitoring, *sql.DB, context.Context) {
+
+	t.Helper()
+
+	db := NewTestDB(t)
+
+	return &repo.Monitoring{
+		Conn: db,
+	}, db, context.Background()
+}
+
 func NewSentSetRepo(
 	t *testing.T,
 ) (*repo.SentSet, *sql.DB, context.Context) {

@@ -254,6 +254,7 @@ func (s *MailingSession) GetSnapshot() entityMetrics.MailingSnapshot {
 			Metrics:    m,
 			Total:      ch.TotalMessages.Load(),
 			Sent:       ch.MessagesSentCurrentCycle.Load(),
+			LastEtaMs:  ch.LastEtaMs(),
 			LogChannel: ch.DeliveryMethod != nil && ch.DeliveryMethod.IsLogChannelEnabled(),
 		})
 

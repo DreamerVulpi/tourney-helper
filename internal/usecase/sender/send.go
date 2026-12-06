@@ -62,6 +62,7 @@ func (ns *NotificationSystem) sendDebugNotifications(ctx context.Context, set en
 		logger.Log(entityLogger.Success, fmt.Sprintf("Set %d P1 notification successful (%v) to test contact: %v", set.SetID, contactP1.GameNickname, ns.TestContact.MessengerLogin))
 	}
 	ns.MessagesSentCurrentCycle.Add(1)
+	ns.recordEta()
 
 	opP2 := entityRateLimiter.Operation{
 		Type:     entityRateLimiter.OperationMessage,
@@ -82,6 +83,7 @@ func (ns *NotificationSystem) sendDebugNotifications(ctx context.Context, set en
 		logger.Log(entityLogger.Success, fmt.Sprintf("Set %d P2 notification successful (%v) to test contact: %v", set.SetID, contactP2.GameNickname, ns.TestContact.MessengerLogin))
 	}
 	ns.MessagesSentCurrentCycle.Add(1)
+	ns.recordEta()
 }
 
 func (ns *NotificationSystem) sendNotification(ctx context.Context, contact entitySender.Participant, set entitySender.SetData, lastSent *time.Time) (*time.Time, error) {

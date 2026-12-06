@@ -60,7 +60,7 @@ export const SentSetTimeChip = ({ value, lang }) => {
   return (
     <span
       title={label}
-      className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-green-500/40 bg-green-500/10 px-2 py-1 text-[9px] font-black uppercase italic text-green-500"
+      className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-slate-500/30 bg-slate-500/10 px-2 py-1 text-[9px] font-black uppercase italic text-slate-400"
     >
       <Clock size={12} className="shrink-0" />
       <span className="min-w-0 truncate">{label}</span>

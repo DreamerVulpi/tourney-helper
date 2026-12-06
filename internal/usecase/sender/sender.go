@@ -39,6 +39,7 @@ type NotificationSystem struct {
 	PerChatInterval          time.Duration
 	MessagesSentCurrentCycle atomic.Int64
 	TotalMessages            atomic.Int64
+	lastEtaMs                atomic.Int64
 
 	sentMu    sync.RWMutex
 	sentCache map[int64]entityDB.SentSetGetResponse
@@ -194,6 +195,7 @@ func (ns *NotificationSystem) processSet(ctx context.Context, slug string, set e
 			logger.Log(entityLogger.Success, fmt.Sprintf("Set %d P1 notification successful to %v", set.SetID, contactP1.GameNickname))
 		}
 		ns.MessagesSentCurrentCycle.Add(1)
+		ns.recordEta()
 	}
 
 	if p2NeedsSending && errP2 == nil && ValidationParticipant(contactP2) == nil {
@@ -207,6 +209,7 @@ func (ns *NotificationSystem) processSet(ctx context.Context, slug string, set e
 			logger.Log(entityLogger.Success, fmt.Sprintf("Set %d P2 notification successful to %v", set.SetID, contactP2.GameNickname))
 		}
 		ns.MessagesSentCurrentCycle.Add(1)
+		ns.recordEta()
 	}
 
 	if err := ns.SaveSentInfo(ctx, slug, set, timeP1, timeP2); err != nil {

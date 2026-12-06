@@ -644,6 +644,9 @@ func (h *Handler) Start(
 }
 
 func (h *Handler) Stop() error {
+	if h == nil {
+		return nil
+	}
 	h.mtx.Lock()
 	cancel := h.cancel
 	h.cancel = nil

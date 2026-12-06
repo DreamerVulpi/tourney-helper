@@ -125,6 +125,7 @@ type DatabasePanel struct {
 	ModePlayers                    string
 	ModeTeams                      string
 	ModeMailing                    string
+	ModeMonitoring                 string
 	ModeHint                       HelpQA
 	SearchLineLabel                string
 	TeamModalAddTitle              string
@@ -171,6 +172,22 @@ type DatabasePanel struct {
 	TeamResetTitle                 string
 	TeamResetMessage               string
 	TeamResetConfirm               string
+	MonitoringTableTitle           string
+	MonitoringSearchLabel          string
+	MonitoringTableChannel         string
+	MonitoringTableStatus          string
+	MonitoringTableLimitPerMinute  string
+	MonitoringTableLimitPerSecond  string
+	MonitoringTableSent            string
+	MonitoringTableSuccess         string
+	MonitoringTableAverageTime     string
+	MonitoringTableEta             string
+	MonitoringTableStartedAt       string
+	MonitoringTableStoppedAt       string
+	MonitoringStatusRunning        string
+	MonitoringStatusStarting       string
+	MonitoringStatusError          string
+	MonitoringErrorDetails         string
 	Filters                        Filters
 	Table                          Table
 	ResetRatingButton              ResetRatingModal

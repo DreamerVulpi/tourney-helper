@@ -201,6 +201,7 @@ func (a *App) LoadProfile() error {
 		Bans:                  usecaseDB.ParticipantBans{Repo: &repo.ParticipantBans{Conn: conn}},
 		SentSets:              usecaseDB.SentSet{Repo: &repo.SentSet{Conn: conn}},
 		Teams:                 usecaseDB.Teams{Repo: &repo.Teams{Conn: conn}},
+		Monitoring:            usecaseDB.Monitoring{Repo: &repo.Monitoring{Conn: conn}},
 		OnParticipantsChanged: a.emitParticipantsChanged,
 	}
 

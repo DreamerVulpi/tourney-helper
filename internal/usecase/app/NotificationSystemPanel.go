@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"fmt"
+	"runtime/debug"
 	"strings"
 	"time"
 
@@ -503,7 +504,30 @@ func (a *App) resetNotificationSystem() {
 	a.activeBots = nil
 }
 
-func (a *App) StopSendNotifications() error {
+func safeStopBot(b entityBot.BotHandler) (err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			logger.Log(entityLogger.Error, fmt.Sprintf(
+				"panic while stopping bot: %v\n%s",
+				r, debug.Stack(),
+			))
+			err = fmt.Errorf("bot stop panic: %v", r)
+		}
+	}()
+	return b.Stop()
+}
+
+func (a *App) StopSendNotifications() (err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			logger.Log(entityLogger.Error, fmt.Sprintf(
+				"panic in StopSendNotifications: %v\n%s",
+				r, debug.Stack(),
+			))
+			err = fmt.Errorf("stop notifications panic: %v", r)
+		}
+	}()
+
 	a.mu.Lock()
 	session := a.session
 	cancel := a.nsCancel
@@ -527,10 +551,12 @@ func (a *App) StopSendNotifications() error {
 	}
 
 	if session != nil {
-		select {
-		case <-session.Done():
-		case <-time.After(5 * time.Second):
-			logger.Log(entityLogger.Warning, "Notification session stop timed out; forcing shutdown")
+		if done := session.Done(); done != nil {
+			select {
+			case <-done:
+			case <-time.After(5 * time.Second):
+				logger.Log(entityLogger.Warning, "Notification session stop timed out; forcing shutdown")
+			}
 		}
 	}
 
@@ -538,10 +564,12 @@ func (a *App) StopSendNotifications() error {
 		if b == nil {
 			continue
 		}
-		if err := b.Stop(); err != nil {
+		if err := safeStopBot(b); err != nil {
 			logger.Log(entityLogger.Error, fmt.Sprintf("Couldn't stop the bot from running: %v\n", err))
 		}
 	}
+
+	a.saveMonitoringSnapshot(session, time.Now())
 
 	logger.Log(entityLogger.Success, "The notification system was successfully stopped")
 	return nil

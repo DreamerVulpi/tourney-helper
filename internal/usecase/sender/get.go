@@ -22,8 +22,30 @@ func (ns *NotificationSystem) GetMessengerMetrics() entityMetrics.Snapshot {
 	}
 
 	snapshot := ns.MetricsDeliveryMethod.Snapshot()
-	snapshot.EstimateRemainingMs = ns.estimateRemaining(remaining).Milliseconds()
+	eta := ns.estimateRemaining(remaining)
+	snapshot.EstimateRemainingMs = eta.Milliseconds()
+	if eta > 0 {
+		ns.lastEtaMs.Store(eta.Milliseconds())
+	}
 	return snapshot
+}
+
+func (ns *NotificationSystem) LastEtaMs() int64 {
+	return ns.lastEtaMs.Load()
+}
+
+func (ns *NotificationSystem) recordEta() {
+	total := ns.TotalMessages.Load()
+	sent := ns.MessagesSentCurrentCycle.Load()
+	remaining := total - sent
+	if remaining <= 0 {
+		return
+	}
+
+	eta := ns.estimateRemaining(remaining)
+	if eta > 0 {
+		ns.lastEtaMs.Store(eta.Milliseconds())
+	}
 }
 
 func (ns *NotificationSystem) GetTournamentPlatformMetrics() entityMetrics.Snapshot {

@@ -109,6 +109,7 @@ type ChannelSnapshot struct {
 	Metrics    Snapshot                   `json:"metrics"`
 	Total      int64                      `json:"total"`
 	Sent       int64                      `json:"sent"`
+	LastEtaMs  int64                      `json:"lastEtaMs"`
 	LogChannel bool                       `json:"logChannel"`
 }
 

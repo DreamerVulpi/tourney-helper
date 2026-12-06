@@ -23,6 +23,7 @@ type Database struct {
 	Bans        db.ParticipantBans
 	SentSets    db.SentSet
 	Teams       db.Teams
+	Monitoring  db.Monitoring
 
 	OnParticipantsChanged func()
 }

@@ -18,6 +18,8 @@ import {
   FilterX,
   ShieldAlert,
   ShieldCheck,
+  CheckCircle2,
+  AlertTriangle,
   Trash2,
   Edit2,
   Ban,
@@ -45,6 +47,7 @@ import {
   GetSentSets,
   DeleteSentSetByKey,
   ResetTeamRating,
+  GetMonitoring,
 } from "../../wailsjs/go/application/App.js";
 import ProgressModal from "../components/modals/ProgressModal.jsx";
 import ImportFileModal from "../components/ImportFileModal.jsx";
@@ -59,6 +62,7 @@ import { debounce } from "../utils/debounce.jsx";
 import { CopyButton } from "../components/ui/CopyButton.jsx";
 import { ToggleSwitch } from "../components/ui/ToggleSwitch.jsx";
 import { HotkeyHint } from "../components/ui/HotkeyHint.jsx";
+import { HelpHint } from "../components/ui/HelpHint.jsx";
 import { HIDDEN_MENU_STYLE, useFloatingMenu } from "../components/ui/useFloatingMenu.jsx";
 import { TableHeader } from "../components/ui/TableHeader.jsx";
 import { TableBody } from "../components/ui/TableBody.jsx";
@@ -208,6 +212,7 @@ const DatabasePlate = ({ locale, scoreboardLocale, updateConfig }) => {
     players: "",
     teams: "",
     notifications: "",
+    monitoring: "",
   });
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
   const [gameSearch, setGameSearch] = useState("");
@@ -255,18 +260,21 @@ const DatabasePlate = ({ locale, scoreboardLocale, updateConfig }) => {
     { value: "players", label: locale.ModePlayers },
     { value: "teams", label: locale.ModeTeams },
     { value: "notifications", label: locale.ModeMailing },
+    { value: "monitoring", label: locale.ModeMonitoring },
   ];
   const isPlayersMode = databaseMode === "players";
   const isTeamsMode = databaseMode === "teams";
   const isNotificationsMode = databaseMode === "notifications";
+  const isMonitoringMode = databaseMode === "monitoring";
   const dbPlayersTourneySelections =
     settings?.integrationsSelections?.dbPlayers?.tourney ?? [];
   const hasStartggOAuthSelected = dbPlayersTourneySelections.some((id) =>
     String(id).startsWith("startgg:"),
   );
-  const databaseModeTitle =
-    databaseModeOptions.find((mode) => mode.value === databaseMode)?.label ??
-    locale.ModePlayers;
+  const databaseModeTitle = isMonitoringMode
+    ? locale.MonitoringTableTitle
+    : (databaseModeOptions.find((mode) => mode.value === databaseMode)?.label ??
+      locale.ModePlayers);
   const activeGameName = gameFilter || selectedGame;
 
   useHotkeyAction("nextMode", () => {
@@ -310,6 +318,17 @@ const DatabasePlate = ({ locale, scoreboardLocale, updateConfig }) => {
       ];
     }
 
+    if (isMonitoringMode) {
+      return [
+        { value: "channelLabel", label: locale.MonitoringTableChannel },
+        { value: "platform", label: locale.TableDeliveryMethod },
+        { value: "sent", label: locale.MonitoringTableSent },
+        { value: "successRate", label: locale.MonitoringTableSuccess },
+        { value: "sessionStartedAt", label: locale.MonitoringTableStartedAt },
+        { value: "sessionStoppedAt", label: locale.MonitoringTableStoppedAt },
+      ];
+    }
+
     if (databaseMode === "notifications") {
       return [
         { value: "setId", label: locale.TableSetID },
@@ -337,7 +356,7 @@ const DatabasePlate = ({ locale, scoreboardLocale, updateConfig }) => {
   )
     ? currentModeFilters.searchFields
     : [];
-  const searchFields = isNotificationsMode
+  const searchFields = isNotificationsMode || isMonitoringMode
     ? defaultSearchFields
     : configuredSearchFields.length > 0
       ? configuredSearchFields.filter((value) =>
@@ -384,7 +403,9 @@ const DatabasePlate = ({ locale, scoreboardLocale, updateConfig }) => {
   }, [locale.GamesLabel, locale.SearchFieldsLabel, locale.TeamTypeLabel, searchFieldOptions]);
 
   const hasSearchFieldFilter =
-    !isNotificationsMode && searchFields.length !== defaultSearchFields.length;
+    !isNotificationsMode &&
+    !isMonitoringMode &&
+    searchFields.length !== defaultSearchFields.length;
   const hasTeamTypeFilter =
     isTeamsMode && teamTypeFilter !== "all" && teamTypeFilter !== "";
   const hasStatusFilter = isNotificationsMode && statusFilter > 0;
@@ -916,7 +937,7 @@ const teamColumns = [
   },
   {
     key: "control",
-    size: 0.45,
+    size: 0.55,
     header: locale.Table.Management.Label,
     render: (team) => (
       <div className="flex items-center justify-start gap-1">
@@ -1053,6 +1074,90 @@ const sentSetColumns = [
 
 const sentSetPreparedColumns = prepareColumns(sentSetColumns);
 
+const monitoringColumns = [
+  {
+    key: "correctness",
+    size: 0.4,
+    header: "",
+    render: (item) => {
+      const hasError = item.status === "error" || Boolean(item.lastError);
+
+      if (hasError) {
+        return (
+          <HelpHint
+            hint={{
+              Title: locale.MonitoringErrorDetails,
+              Text: item.lastError || locale.MonitoringStatusError,
+            }}
+            themeClasses={themeClasses}
+            className="!bg-red-500/15 !text-red-500 hover:!bg-red-500/25"
+            icon={AlertTriangle}
+            iconSize={14}
+          />
+        );
+      }
+
+      return (
+        <span
+          title={locale.MonitoringStatusRunning}
+          className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-green-500/20 text-green-500"
+        >
+          <CheckCircle2 size={14} />
+        </span>
+      );
+    },
+  },
+  {
+    key: "channelLabel",
+    size: 1.2,
+    header: locale.MonitoringTableChannel,
+    render: (item) => (
+      <span className="block truncate font-bold" title={item.channelLabel}>
+        {item.channelLabel || `${item.platform} #${Number(item.slot) + 1}`}
+      </span>
+    ),
+  },
+  {
+    key: "deliveryMethod",
+    size: 0.9,
+    header: locale.TableDeliveryMethod,
+    render: (item) => (
+      <PlatformChip platform={item.platform} kind="delivery" />
+    ),
+  },
+  {
+    key: "sent",
+    size: 0.7,
+    header: locale.MonitoringTableSent,
+    render: (item) => `${item.sent ?? 0}/${item.total ?? 0}`,
+  },
+  {
+    key: "successRate",
+    size: 0.8,
+    header: twoLineHeader(locale.MonitoringTableSuccess),
+    render: (item) => {
+      const rate = Number(item.successRate) || 0;
+      return `${rate.toFixed(1)}%`;
+    },
+  },
+  {
+    key: "sessionStartedAt",
+    size: 1,
+    header: locale.MonitoringTableStartedAt,
+    thClassName: "whitespace-nowrap",
+    render: (item) => <SentSetTimeChip value={item.sessionStartedAt} lang={lang} />,
+  },
+  {
+    key: "sessionStoppedAt",
+    size: 1,
+    header: locale.MonitoringTableStoppedAt,
+    thClassName: "whitespace-nowrap",
+    render: (item) => <SentSetTimeChip value={item.sessionStoppedAt} lang={lang} />,
+  },
+];
+
+const monitoringPreparedColumns = prepareColumns(monitoringColumns);
+
 const columns = prepareColumns(
   activeFilter === "banned"
     ? bannedColumns
@@ -1091,6 +1196,8 @@ const columns = prepareColumns(
   const [teamResetLoading, setTeamResetLoading] = useState(false);
   const [sentSets, setSentSets] = useState([]);
   const [sentSetsLoading, setSentSetsLoading] = useState(false);
+  const [monitoring, setMonitoring] = useState([]);
+  const [monitoringLoading, setMonitoringLoading] = useState(false);
   const [sentSetDeleteTarget, setSentSetDeleteTarget] = useState(null);
   const [sentSetDeleteLoading, setSentSetDeleteLoading] = useState(false);
   const [importStatus, setImportStatus] = useState(null); // "idle" | "loading" | "success"
@@ -1668,6 +1775,18 @@ const columns = prepareColumns(
     }
   };
 
+  const fetchMonitoring = async () => {
+    setMonitoringLoading(true);
+    try {
+      const response = await GetMonitoring();
+      setMonitoring(Array.isArray(response?.list) ? response.list : []);
+    } catch (err) {
+      console.error(`Failed to get monitoring: ${err?.message || err}`);
+    } finally {
+      setMonitoringLoading(false);
+    }
+  };
+
   const handleDeleteSentSet = async () => {
     if (!sentSetDeleteTarget) return;
 
@@ -1910,6 +2029,9 @@ const columns = prepareColumns(
     if (databaseMode === "notifications") {
       fetchSentSets();
     }
+    if (isMonitoringMode) {
+      fetchMonitoring();
+    }
   }, [databaseMode]);
 
   // Update count for every filter
@@ -2035,6 +2157,26 @@ const columns = prepareColumns(
     searchQuery,
     searchFields,
   ]);
+
+  const filteredMonitoring = useMemo(() => {
+    const query = searchQuery.trim();
+    if (!query || searchFields.length === 0) return monitoring;
+
+    return monitoring.filter((item) => {
+      const values = {
+        channelLabel: item.channelLabel,
+        platform: item.platform,
+        sent: `${item.sent ?? 0}/${item.total ?? 0}`,
+        successRate: item.successRate,
+        sessionStartedAt: item.sessionStartedAt,
+        sessionStoppedAt: item.sessionStoppedAt,
+      };
+
+      return searchFields.some((field) =>
+        matchesSearchField(values[field], query),
+      );
+    });
+  }, [monitoring, searchQuery, searchFields]);
 
   // Function for prepare text of contact participant
   const getParticipantCopyText = (participant) => {
@@ -2190,7 +2332,9 @@ const columns = prepareColumns(
                       ? locale.SearchLineLabel
                       : isTeamsMode
                         ? locale.TeamSearchLabel
-                        : locale.SentSetSearchLabel
+                        : isMonitoringMode
+                          ? locale.MonitoringSearchLabel
+                          : locale.SentSetSearchLabel
                   }
                   className={`h-full min-h-11 w-full min-w-0 bg-transparent pl-12 pr-2 text-[12px] font-bold outline-none ${
                     theme === "dark"
@@ -2200,6 +2344,7 @@ const columns = prepareColumns(
                 />
               </div>
 
+              {!isMonitoringMode && (
               <div
                 ref={filterAnchorRef}
                 className="flex shrink-0 items-center gap-1 pr-2"
@@ -2274,6 +2419,7 @@ const columns = prepareColumns(
                   </button>
                 )}
               </div>
+              )}
             </div>
 
             <div className="w-full shrink-0 lg:ml-auto lg:w-[30rem]">
@@ -2391,7 +2537,7 @@ const columns = prepareColumns(
                   </div>
                 )}
 
-                {!isNotificationsMode && (
+                {!isNotificationsMode && !isMonitoringMode && (
                   <>
                 <div className="px-2 pb-1 text-[9px] font-black uppercase italic opacity-60">
                   {locale.ModeTeams}
@@ -2784,6 +2930,38 @@ const columns = prepareColumns(
                     columns={sentSetPreparedColumns}
                     locale={locale}
                     loading={sentSetsLoading}
+                  />
+                </table>
+              </div>
+            </>
+          ) : isMonitoringMode ? (
+            <>
+              {/* Monitoring header */}
+              <div
+                ref={headerScrollRef}
+                onScroll={() => syncScroll("header")}
+                className={`${theme === "dark" ? "bg-[#111]" : "bg-slate-100"} border-b border-white/5 overflow-hidden`}
+              >
+                <table className="w-full text-left text-[11px] table-fixed min-w-[800px]">
+                  <TableHeader
+                    columns={monitoringPreparedColumns}
+                    theme={theme}
+                  />
+                </table>
+              </div>
+
+              {/* Monitoring body */}
+              <div
+                ref={bodyScrollRef}
+                onScroll={() => syncScroll("body")}
+                className="flex-1 min-h-0 overflow-auto custom-scrollbar"
+              >
+                <table className="w-full text-left text-[11px] table-fixed min-w-[800px] border-collapse">
+                  <TableBody
+                    players={filteredMonitoring}
+                    columns={monitoringPreparedColumns}
+                    locale={locale}
+                    loading={monitoringLoading}
                   />
                 </table>
               </div>
