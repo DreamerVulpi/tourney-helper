@@ -187,6 +187,16 @@ func (db *Database) GetParticipant(ctx context.Context, p entitySender.Participa
 		)
 	}
 
+	// Fallback for platforms where the contact is stored per participant but not
+	// present in the tournament data (e.g. Telegram registrations).
+	if responseMessenger.ParticipantId == 0 && p.MessengerName != "" {
+		if account, accErr := db.Accounts.GetParticipantAccountByParticipantAndPlatform(ctx, participantId, p.MessengerName); accErr == nil {
+			responseMessenger = account
+		} else if !errors.Is(accErr, sql.ErrNoRows) {
+			return entitySender.Participant{}, fmt.Errorf("db | failed to get messenger account by participant: %w", accErr)
+		}
+	}
+
 	responseStats, errStats := db.findStatsParticipant(ctx, participantId, p.GameName)
 	if errStats != nil {
 		return entitySender.Participant{}, fmt.Errorf("db | failed to get participant: %v | %v | %v | %v", participantId, errMessenger, errTournament, errStats)

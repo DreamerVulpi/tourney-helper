@@ -60,3 +60,8 @@ type NotificationData interface {
 	GetPlatformTournamentName() string
 	GetTournamentSlug() (string, error)
 }
+
+// TournamentNamer is an optional capability of a NotificationData adapter.
+type TournamentNamer interface {
+	GetTournamentName(ctx context.Context, slug string) (string, error)
+}

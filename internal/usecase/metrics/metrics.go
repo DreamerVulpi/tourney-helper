@@ -41,6 +41,11 @@ func (c *Collector) Snapshot() metrics.Snapshot {
 		requestRemaining = 0
 	}
 
+	requestMinuteRemaining := time.Minute - time.Since(c.current.RequestMinuteWindowStarted)
+	if requestMinuteRemaining < 0 {
+		requestMinuteRemaining = 0
+	}
+
 	messageRemaining := time.Minute - time.Since(c.current.MessageMinuteWindowStarted)
 	if messageRemaining < 0 {
 		messageRemaining = 0
@@ -80,12 +85,13 @@ func (c *Collector) Snapshot() metrics.Snapshot {
 		},
 
 		Current: metrics.CurrentView{
-			RequestAttemptsLastSecond: c.current.RequestAttemptsLastSecond.Load(),
-			RequestAttemptsLastMinute: c.current.RequestAttemptsLastMinute.Load(),
-			MessageAttemptsLastMinute: c.current.MessageAttemptsLastMinute.Load(),
-			MessageSuccessLastMinute:  c.current.MessageSuccessLastMinute.Load(),
-			RequestWindowRemaining:    requestRemaining,
-			MessageWindowRemaining:    messageRemaining,
+			RequestAttemptsLastSecond:    c.current.RequestAttemptsLastSecond.Load(),
+			RequestAttemptsLastMinute:    c.current.RequestAttemptsLastMinute.Load(),
+			MessageAttemptsLastMinute:    c.current.MessageAttemptsLastMinute.Load(),
+			MessageSuccessLastMinute:     c.current.MessageSuccessLastMinute.Load(),
+			RequestWindowRemaining:       requestRemaining,
+			RequestMinuteWindowRemaining: requestMinuteRemaining,
+			MessageWindowRemaining:       messageRemaining,
 		},
 
 		State: metrics.StateView{

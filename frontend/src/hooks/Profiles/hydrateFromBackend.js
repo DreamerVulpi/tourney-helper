@@ -415,6 +415,8 @@ function normalizePlatform(platform) {
     secretClient: "",
     token: "",
     guildID: "",
+    chatID: "",
+    debugUserID: "",
     debugChannelID: "",
     roles: { default: "en", ru: "", en: "" },
     status: "unknown",

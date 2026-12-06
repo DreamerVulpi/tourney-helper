@@ -27,6 +27,14 @@ type ParticipantAccountsRepo interface {
 		participantId int,
 		platformName string,
 		contactData *string) error
+	Link(
+		ctx context.Context,
+		participantId int,
+		platformName string,
+		platformId string,
+		platformLogin string,
+		contactData *string,
+		isFound bool) error
 	DelByPlatform(
 		ctx context.Context,
 		participantId int,
@@ -37,6 +45,11 @@ type ParticipantAccountsRepo interface {
 		ctx context.Context,
 		platformName string,
 		platformLogin string,
+	) (ParticipantAccount, error)
+	GetByParticipantAndPlatform(
+		ctx context.Context,
+		participantId int,
+		platformName string,
 	) (ParticipantAccount, error)
 	GetByPlatform(
 		ctx context.Context,

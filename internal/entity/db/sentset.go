@@ -33,6 +33,7 @@ func PointerSetState(s SetState) *SetState {
 type SentSetRepo interface {
 	Add(ctx context.Context, setId int64, tournamentPlatform string, deliveryMethod string, deliveryRef string, tournamentSlug string, state *SetState, sent_at_p1 *time.Time, sent_at_p2 *time.Time) (int64, error)
 	Get(ctx context.Context, setId int64, tournamentPlatform string, deliveryRef string) (SentSet, error)
+	GetListByKey(ctx context.Context, tournamentPlatform string, deliveryRef string, setIDs []int64) ([]SentSet, error)
 	GetList(ctx context.Context) ([]SentSet, error)
 	Del(ctx context.Context, setId int64) error
 	DeleteByKey(ctx context.Context, setId int64, tournamentPlatform string, deliveryRef string) error

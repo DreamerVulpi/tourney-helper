@@ -262,6 +262,25 @@ func (f *fakeSentSetRepo) Get(
 	return entityDB.SentSet{}, sql.ErrNoRows
 }
 
+func (f *fakeSentSetRepo) GetListByKey(
+	ctx context.Context,
+	tournamentPlatform string,
+	deliveryRef string,
+	setIDs []int64,
+) ([]entityDB.SentSet, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
+
+	list := make([]entityDB.SentSet, 0, len(setIDs))
+	for _, id := range setIDs {
+		if set, ok := f.sent[id]; ok {
+			list = append(list, set)
+		}
+	}
+	return list, nil
+}
+
 func (f *fakeSentSetRepo) GetList(
 	ctx context.Context,
 ) ([]entityDB.SentSet, error) {
@@ -331,6 +350,17 @@ type fakeParticipantRepo struct {
 }
 
 func (f *fakeParticipantRepo) GetByNickname(
+	ctx context.Context,
+	nickname string,
+) (entityDB.Participant, error) {
+	if f.getErr != nil {
+		return entityDB.Participant{}, f.getErr
+	}
+
+	return entityDB.Participant{}, nil
+}
+
+func (f *fakeParticipantRepo) GetByNicknameInsensitive(
 	ctx context.Context,
 	nickname string,
 ) (entityDB.Participant, error) {

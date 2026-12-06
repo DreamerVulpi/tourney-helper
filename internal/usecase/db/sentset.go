@@ -68,6 +68,28 @@ func (s *SentSet) DeleteSentSetByKey(ctx context.Context, request entity.SentSet
 	return entity.SentSetDeleteResponse{}, nil
 }
 
+func (s *SentSet) GetSentSetsByKey(ctx context.Context, tournamentPlatform string, deliveryRef string, setIDs []int64) (map[int64]entity.SentSetGetResponse, error) {
+	list, err := s.Repo.GetListByKey(ctx, tournamentPlatform, deliveryRef, setIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	result := make(map[int64]entity.SentSetGetResponse, len(list))
+	for _, sentSet := range list {
+		result[sentSet.SetId] = entity.SentSetGetResponse{
+			SetId:              sentSet.SetId,
+			TournamentPlatform: sentSet.TournamentPlatform,
+			DeliveryMethod:     sentSet.DeliveryMethod,
+			DeliveryRef:        sentSet.DeliveryRef,
+			TournamentSlug:     sentSet.TournamentSlug,
+			State:              sentSet.State,
+			SentAtP1:           sentSet.SentAtP1,
+			SentAtP2:           sentSet.SentAtP2,
+		}
+	}
+	return result, nil
+}
+
 func (s *SentSet) GetSentSet(ctx context.Context, setId int64, tournamentPlatform string, deliveryRef string) (*entity.SentSetGetResponse, error) {
 	sentSet, err := s.Repo.Get(ctx, setId, tournamentPlatform, deliveryRef)
 	if err != nil {

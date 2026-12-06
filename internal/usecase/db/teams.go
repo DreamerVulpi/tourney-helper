@@ -54,6 +54,14 @@ func (t *Teams) GetTeamByName(ctx context.Context, request entity.TeamGetRequest
 	return teamResponse(team), nil
 }
 
+func (t *Teams) GetTeamByTag(ctx context.Context, tag string) (entity.TeamGetResponse, error) {
+	team, err := t.Repo.GetByTag(ctx, tag)
+	if err != nil {
+		return entity.TeamGetResponse{}, err
+	}
+	return teamResponse(team), nil
+}
+
 func (t *Teams) ResetTeamRating(ctx context.Context) error {
 	return t.Repo.ResetRating(ctx)
 }

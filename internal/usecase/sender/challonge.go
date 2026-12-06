@@ -36,6 +36,14 @@ func (c ChallongeMatchAdapter) GetTournamentSlug() (string, error) {
 	return c.UrlToTournament, nil
 }
 
+func (c ChallongeMatchAdapter) GetTournamentName(ctx context.Context, slug string) (string, error) {
+	tournament, err := c.Client.GetTournament(ctx, c.UrlToTournament)
+	if err != nil {
+		return "", fmt.Errorf("GetTournamentName | Challonge | %w", err)
+	}
+	return tournament.Name, nil
+}
+
 func (c ChallongeMatchAdapter) GetSetsData(ctx context.Context, slug string) ([]entitySender.SetData, error) {
 	// TODO: Complete method
 

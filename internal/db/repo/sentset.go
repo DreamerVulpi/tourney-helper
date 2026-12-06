@@ -3,6 +3,7 @@ package repo
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	entity "github.com/dreamervulpi/tourney-helper/internal/entity/db"
@@ -72,6 +73,67 @@ func (s *SentSet) Get(ctx context.Context, setId int64, tournamentPlatform strin
 		return entity.SentSet{}, fmt.Errorf("unable to get sentSet in database, %w", err)
 	}
 	return sentSet, nil
+}
+
+func (s *SentSet) GetListByKey(ctx context.Context, tournamentPlatform string, deliveryRef string, setIDs []int64) ([]entity.SentSet, error) {
+	if len(setIDs) == 0 {
+		return nil, nil
+	}
+
+	const chunkSize = 500
+	result := make([]entity.SentSet, 0, len(setIDs))
+
+	for start := 0; start < len(setIDs); start += chunkSize {
+		end := start + chunkSize
+		if end > len(setIDs) {
+			end = len(setIDs)
+		}
+
+		placeholders := make([]string, 0, end-start)
+		args := make([]any, 0, 2+end-start)
+		args = append(args, tournamentPlatform, deliveryRef)
+		for i, id := range setIDs[start:end] {
+			placeholders = append(placeholders, fmt.Sprintf("$%d", i+3))
+			args = append(args, id)
+		}
+
+		sql := `
+			SELECT s.set_id, s.tournament_platform, s.delivery_method, s.delivery_ref, s.tournament_slug, s.state, s.sent_at_p1, s.sent_at_p2
+			FROM sent_sets s
+			WHERE s.tournament_platform = $1
+				AND s.delivery_ref = $2
+				AND s.set_id IN (` + strings.Join(placeholders, ", ") + `)`
+
+		rows, err := s.Conn.QueryContext(ctx, sql, args...)
+		if err != nil {
+			return nil, fmt.Errorf("query error: %w", err)
+		}
+
+		for rows.Next() {
+			var sentSet entity.SentSet
+			if err := rows.Scan(
+				&sentSet.SetId,
+				&sentSet.TournamentPlatform,
+				&sentSet.DeliveryMethod,
+				&sentSet.DeliveryRef,
+				&sentSet.TournamentSlug,
+				&sentSet.State,
+				&sentSet.SentAtP1,
+				&sentSet.SentAtP2,
+			); err != nil {
+				rows.Close()
+				return nil, fmt.Errorf("scan error: %w", err)
+			}
+			result = append(result, sentSet)
+		}
+		if err := rows.Err(); err != nil {
+			rows.Close()
+			return nil, fmt.Errorf("rows iteration error: %w", err)
+		}
+		rows.Close()
+	}
+
+	return result, nil
 }
 
 func (s *SentSet) GetList(ctx context.Context) ([]entity.SentSet, error) {

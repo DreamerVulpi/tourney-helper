@@ -1,7 +1,9 @@
 package application
 
 import (
+	"context"
 	"fmt"
+	"time"
 
 	"os/exec"
 
@@ -11,6 +13,7 @@ import (
 	entityMetrics "github.com/dreamervulpi/tourney-helper/internal/entity/metrics"
 	entityPlatformRules "github.com/dreamervulpi/tourney-helper/internal/entity/platformRules"
 	"github.com/dreamervulpi/tourney-helper/internal/entity/update"
+	telegramInfra "github.com/dreamervulpi/tourney-helper/internal/infrastructure/telegram"
 	"github.com/dreamervulpi/tourney-helper/internal/usecase/logger"
 	"github.com/dreamervulpi/tourney-helper/internal/usecase/sender"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
@@ -215,4 +218,59 @@ func (a *App) AuthorizeDiscord(clientID, clientSecret string, slotIndex int) err
 
 func (a *App) AuthorizeStartgg(clientID, clientSecret string, slotIndex int) error {
 	return a.authorizePlatform("startgg", clientID, clientSecret, slotIndex)
+}
+
+// AuthorizeTelegram validates a bot token via getMe. Telegram bots are
+// authorized with a token only (no OAuth flow).
+func (a *App) AuthorizeTelegram(token string, slotIndex int) error {
+	if slotIndex < 0 || slotIndex >= config.SlotsPerPlatform {
+		return a.authorizeError("telegram", slotIndex, "invalid_slot", fmt.Errorf("invalid slot index: %d", slotIndex))
+	}
+	if token == "" {
+		return a.authorizeError("telegram", slotIndex, "empty_token", fmt.Errorf("bot token is empty"))
+	}
+
+	if err := a.SetSlotStatus("telegram", slotIndex, config.AuthStatusPending, ""); err != nil {
+		logger.Log(loggerEntity.Warning, "failed to set pending status: "+err.Error())
+	}
+	runtime.EventsEmit(a.ctx, "auth:pending", "telegram", slotIndex)
+
+	client := telegramInfra.NewClient(token)
+	ctx, cancel := context.WithTimeout(a.ctx, 20*time.Second)
+	defer cancel()
+
+	if _, err := client.GetMe(ctx); err != nil {
+		return a.authorizeError("telegram", slotIndex, "get_me", err)
+	}
+
+	logger.Log(loggerEntity.Info, fmt.Sprintf("Telegram bot slot #%d authorized", slotIndex+1))
+	a.authorizeSuccess("telegram", slotIndex)
+	return nil
+}
+
+// SendTelegramDebugTest sends a test message to the configured Debug User ID.
+func (a *App) SendTelegramDebugTest(slotIndex int) error {
+	if slotIndex < 0 || slotIndex >= len(a.AuthorizationsCfg.Telegram.Slots) {
+		return fmt.Errorf("invalid telegram slot index: %d", slotIndex)
+	}
+
+	slot := a.AuthorizationsCfg.Telegram.Slots[slotIndex]
+	if slot.Token == "" {
+		return fmt.Errorf("telegram slot #%d has no bot token", slotIndex+1)
+	}
+	if slot.DebugUserID == "" {
+		return fmt.Errorf("telegram slot #%d has no debug user id", slotIndex+1)
+	}
+
+	client := telegramInfra.NewClient(slot.Token)
+	ctx, cancel := context.WithTimeout(a.ctx, 20*time.Second)
+	defer cancel()
+
+	if _, err := client.SendMessage(ctx, slot.DebugUserID, "TourneyHelper: test message (Debug Mode).", nil); err != nil {
+		logger.Log(loggerEntity.Error, fmt.Sprintf("telegram debug test failed: %v", err))
+		return err
+	}
+
+	logger.Log(loggerEntity.Success, fmt.Sprintf("Telegram debug test sent to %s", slot.DebugUserID))
+	return nil
 }

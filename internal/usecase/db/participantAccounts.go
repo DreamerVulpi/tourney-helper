@@ -38,6 +38,10 @@ func (p *ParticipantAccounts) EditContactDataParticipantAccount(ctx context.Cont
 	return nil
 }
 
+func (p *ParticipantAccounts) LinkParticipantAccount(ctx context.Context, request entity.ParticipantAccountEditRequest) error {
+	return p.Repo.Link(ctx, request.ParticipantId, request.PlatformName, request.PlatformId, request.PlatformLogin, request.ContactData, request.IsFound)
+}
+
 func (p *ParticipantAccounts) DeleteParticipantAccountByPlatform(ctx context.Context, request entity.ParticipantAccountDeleteRequestByPlatform) (entity.ParticipantAccountDeleteResponse, error) {
 	err := p.Repo.DelByPlatform(ctx, request.ParticipantId, request.PlatformName, request.PlatformId)
 	if err != nil {
@@ -67,6 +71,23 @@ func (p *ParticipantAccounts) GetParticipantAccountsByParticipantId(ctx context.
 	}
 
 	return response, nil
+}
+
+func (p *ParticipantAccounts) GetParticipantAccountByParticipantAndPlatform(ctx context.Context, participantId int, platformName string) (entity.ParticipantAccountGetResponse, error) {
+	account, err := p.Repo.GetByParticipantAndPlatform(ctx, participantId, platformName)
+	if err != nil {
+		return entity.ParticipantAccountGetResponse{}, err
+	}
+	return entity.ParticipantAccountGetResponse{
+		Id:            account.Id,
+		ParticipantId: account.ParticipantId,
+		PlatformName:  account.PlatformName,
+		PlatformLogin: account.PlatformLogin,
+		ContactData:   account.ContactData,
+		PlatformId:    account.PlatformId,
+		IsFound:       account.IsFound,
+		UpdatedAt:     account.UpdatedAt,
+	}, nil
 }
 
 func (p *ParticipantAccounts) GetParticipantAccountByPlatform(ctx context.Context, request entity.ParticipantAccountGetRequestByPlatform) (entity.ParticipantAccountGetResponse, error) {

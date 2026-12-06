@@ -105,6 +105,26 @@ func (p *ParticipantAccounts) EditContactData(ctx context.Context, participantId
 	return nil
 }
 
+func (p *ParticipantAccounts) Link(ctx context.Context, participantId int, platformName string, platformId string, platformLogin string, contactData *string, isFound bool) error {
+	const sql = `
+		INSERT INTO participant_accounts (
+			participant_id, platform_name, platform_id, contact_data, platform_login, is_found
+		)
+		VALUES ($1, $2, $3, $4, $5, $6)
+		ON CONFLICT (platform_name, participant_id)
+		DO UPDATE SET
+			platform_id = EXCLUDED.platform_id,
+			platform_login = EXCLUDED.platform_login,
+			contact_data = EXCLUDED.contact_data,
+			is_found = EXCLUDED.is_found,
+			updated_at = CURRENT_TIMESTAMP`
+	_, err := p.Conn.ExecContext(ctx, sql, participantId, platformName, platformId, contactData, platformLogin, isFound)
+	if err != nil {
+		return fmt.Errorf("failed to link participant account (%v - %v) in database, %w", platformName, platformLogin, err)
+	}
+	return nil
+}
+
 func (p *ParticipantAccounts) GetById(ctx context.Context, id int) ([]entity.ParticipantAccount, error) {
 	const sql = `
 		SELECT pa.id, pa.platform_name, pa.participant_id, pa.platform_login, pa.contact_data, pa.platform_id, pa.is_found, pa.updated_at
@@ -160,6 +180,28 @@ func (p *ParticipantAccounts) GetByLogin(ctx context.Context, platformName strin
 	)
 	if err != nil {
 		return entity.ParticipantAccount{}, fmt.Errorf("unable to find account %v of participant in database using login: %v | %w", platformName, platformLogin, err)
+	}
+	return account, nil
+}
+
+func (p *ParticipantAccounts) GetByParticipantAndPlatform(ctx context.Context, participantId int, platformName string) (entity.ParticipantAccount, error) {
+	const sql = `
+		SELECT pa.id, pa.platform_name, pa.participant_id, pa.platform_login, pa.contact_data, pa.platform_id, pa.is_found, pa.updated_at
+		FROM participant_accounts pa
+		WHERE pa.participant_id = $1 AND pa.platform_name = $2`
+	var account entity.ParticipantAccount
+	err := p.Conn.QueryRowContext(ctx, sql, participantId, platformName).Scan(
+		&account.Id,
+		&account.PlatformName,
+		&account.ParticipantId,
+		&account.PlatformLogin,
+		&account.ContactData,
+		&account.PlatformId,
+		&account.IsFound,
+		&account.UpdatedAt,
+	)
+	if err != nil {
+		return entity.ParticipantAccount{}, fmt.Errorf("unable to find account %v of participant (ID: %v) in database | %w", platformName, participantId, err)
 	}
 	return account, nil
 }

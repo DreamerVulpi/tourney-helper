@@ -283,6 +283,8 @@ type ClientCredentials struct {
 	// Bot-specific
 	Token          string  `toml:"token,omitempty" json:"token,omitempty"`
 	GuildID        string  `toml:"guildID,omitempty" json:"guildID,omitempty"`
+	ChatID         string  `toml:"chatID,omitempty" json:"chatID,omitempty"`
+	DebugUserID    string  `toml:"debugUserID,omitempty" json:"debugUserID,omitempty"`
 	DebugChannelID string  `toml:"debugChannelID,omitempty" json:"debugChannelID,omitempty"`
 	Roles          RolesID `toml:"roles,omitempty" json:"roles,omitempty"`
 

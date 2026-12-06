@@ -137,6 +137,18 @@ func (s *StartggSetAdapter) GetPlatformTournamentName() string {
 	return "Startgg"
 }
 
+func (s *StartggSetAdapter) GetTournamentName(ctx context.Context, slug string) (string, error) {
+	parts := strings.Split(slug, "/")
+	if len(parts) < 2 {
+		return "", fmt.Errorf("GetTournamentName | Startgg | incorrect slug")
+	}
+	tournament, err := s.Client.GetTournament(parts[1])
+	if err != nil {
+		return "", fmt.Errorf("GetTournamentName | Startgg | %w", err)
+	}
+	return tournament.Name, nil
+}
+
 func (s *StartggSetAdapter) GetTournamentSlug() (string, error) {
 	log.Printf("DEBUG: GetTournamentSlug called with URL: '%s'", s.UrlToEvent)
 	slug := startggTemplateSlug.FindString(s.UrlToEvent)

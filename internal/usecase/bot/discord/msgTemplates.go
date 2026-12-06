@@ -3,7 +3,6 @@ package discord
 import (
 	"fmt"
 	"log"
-	"strings"
 	"time"
 
 	"github.com/bwmarrin/discordgo"
@@ -12,22 +11,12 @@ import (
 	entityLocale "github.com/dreamervulpi/tourney-helper/internal/entity/locale/bot"
 	entityLogger "github.com/dreamervulpi/tourney-helper/internal/entity/logger"
 	entitySender "github.com/dreamervulpi/tourney-helper/internal/entity/sender"
+	"github.com/dreamervulpi/tourney-helper/internal/usecase/bot/common"
 	"github.com/dreamervulpi/tourney-helper/internal/usecase/logger"
 )
 
 func formatDisplay(local entityLocale.Lang, raw string) string {
-	value := strings.ToUpper(strings.TrimSpace(raw))
-	if value == "" {
-		value = "FT2"
-	}
-
-	if strings.HasPrefix(value, "BO") {
-		return fmt.Sprintf(local.InviteMessage.BO, strings.TrimPrefix(value, "BO"))
-	}
-
-	number := strings.TrimPrefix(value, "FT")
-	return fmt.Sprintf(local.InviteMessage.FT, number) +
-		fmt.Sprintf(local.InviteMessage.FormatDescription, number)
+	return common.FormatDisplay(local, raw)
 }
 
 const (
@@ -194,7 +183,7 @@ func (s *DiscordSender) prepareMsgSetData(opponent entitySender.Participant, set
 	return message, nil
 }
 
-func (s *DiscordSender) btnSupport(donName, donURL, donEmoji, subName, subURL, subEmoji string) []discordgo.MessageComponent {
+func (s *DiscordSender) btnSupport(donName, donURL, donEmoji string) []discordgo.MessageComponent {
 	return []discordgo.MessageComponent{
 		discordgo.ActionsRow{
 			Components: []discordgo.MessageComponent{
@@ -209,12 +198,6 @@ func (s *DiscordSender) btnSupport(donName, donURL, donEmoji, subName, subURL, s
 					Style: discordgo.LinkButton,
 					URL:   donURL,
 					Emoji: &discordgo.ComponentEmoji{Name: donEmoji},
-				},
-				discordgo.Button{
-					Label: subName,
-					Style: discordgo.LinkButton,
-					URL:   subURL,
-					Emoji: &discordgo.ComponentEmoji{Name: subEmoji},
 				},
 			},
 		},
@@ -347,9 +330,6 @@ func (s *DiscordSender) logMsgToDiscord(success bool, errStr string, set entityS
 			local.DonateField.Name,
 			local.DonateField.URL,
 			local.DonateField.Emoji,
-			local.SubscribeField.Name,
-			local.SubscribeField.URL,
-			local.SubscribeField.Emoji,
 		),
 	})
 	if err != nil {

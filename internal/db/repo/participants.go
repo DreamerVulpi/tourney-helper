@@ -123,6 +123,27 @@ func (p *Participants) GetByNickname(ctx context.Context, nickname string) (enti
 	return participant, nil
 }
 
+func (p *Participants) GetByNicknameInsensitive(ctx context.Context, nickname string) (entity.Participant, error) {
+	const sql = `
+		SELECT p.id, p.nickname, p.region, p.locale, p.updated_at
+		FROM participants p
+		WHERE LOWER(p.nickname) = LOWER($1)
+		LIMIT 1`
+
+	var participant entity.Participant
+	err := p.Conn.QueryRowContext(ctx, sql, nickname).Scan(
+		&participant.Id,
+		&participant.Nickname,
+		&participant.Region,
+		&participant.Locale,
+		&participant.UpdatedAt,
+	)
+	if err != nil {
+		return entity.Participant{}, fmt.Errorf("unable to find participant in database using nickname (case-insensitive): %v | %w", nickname, err)
+	}
+	return participant, nil
+}
+
 func (p *Participants) TotalCount(ctx context.Context, gameName string) (int, error) {
 	const sql = `
 		SELECT COUNT(DISTINCT p.id)

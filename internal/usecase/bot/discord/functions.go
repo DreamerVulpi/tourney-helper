@@ -76,10 +76,32 @@ func (s *DiscordSender) getMemberLocale(ctx context.Context, targetID string) (s
 		return "", err
 	}
 
+	s.localeMu.Lock()
+	if cached, ok := s.localeCache[targetID]; ok {
+		s.localeMu.Unlock()
+		return cached, nil
+	}
+	s.localeMu.Unlock()
+
+	release, err := s.waitRequest(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer release()
+
 	member, err := s.session.GuildMember(s.params.guildID, targetID)
 	if err != nil {
 		return "", fmt.Errorf("failed to get Discord member %s: %w", targetID, err)
 	}
 	s.Metrics.RecordAPIRequest(err, time.Since(start))
-	return s.getLocale(member.Roles), nil
+
+	locale := s.getLocale(member.Roles)
+	s.localeMu.Lock()
+	if s.localeCache == nil {
+		s.localeCache = make(map[string]string)
+	}
+	s.localeCache[targetID] = locale
+	s.localeMu.Unlock()
+
+	return locale, nil
 }

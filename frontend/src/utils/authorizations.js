@@ -7,6 +7,8 @@ export function createEmptySlot(index) {
     secretClient: "",
     token: "",
     guildID: "",
+    chatID: "",
+    debugUserID: "",
     debugChannelID: "",
     roles: { default: "en", ru: "", en: "" },
     status: "unauthorized",
@@ -22,6 +24,8 @@ export function createBlankSlot() {
     secretClient: "",
     token: "",
     guildID: "",
+    chatID: "",
+    debugUserID: "",
     debugChannelID: "",
     roles: { default: "en", ru: "", en: "" },
     status: "unknown",
@@ -75,6 +79,7 @@ export function isSlotOccupied(slot) {
     slot.name ||
     slot.token ||
     slot.secretClient ||
-    slot.guildID
+    slot.guildID ||
+    slot.chatID
   );
 }

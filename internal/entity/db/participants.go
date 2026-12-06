@@ -40,6 +40,9 @@ type ParticipantRepo interface {
 	GetByNickname(
 		ctx context.Context,
 		nickname string) (Participant, error)
+	GetByNicknameInsensitive(
+		ctx context.Context,
+		nickname string) (Participant, error)
 	GetList(ctx context.Context, nameMessengerPlatform, nameTournamentPlatform, nameGame string, offset, limit int, search string) ([]entitySender.Participant, error)
 	GetListSortByRating(ctx context.Context, nameMessengerPlatform, nameTournamentPlatform, nameGame string, offset, limit int, search string) ([]entitySender.Participant, error)
 	TotalCount(ctx context.Context, nameGame string) (int, error)

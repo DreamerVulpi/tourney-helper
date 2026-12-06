@@ -32,7 +32,10 @@ import {
   needsReauth,
 } from "../utils/authStatus";
 import { EmptyState } from "../components/ui/EmptyState.jsx";
-import { DeleteClientToken } from "../../wailsjs/go/application/App";
+import {
+  DeleteClientToken,
+  SendTelegramDebugTest,
+} from "../../wailsjs/go/application/App";
 import { TabbedSection } from "../components/ui/tabbedSection.jsx";
 import ConfirmModal from "../components/modals/ConfirmModal.jsx";
 
@@ -166,6 +169,11 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [slotToDelete, setSlotToDelete] = useState(null);
   const [pendingAction, setPendingAction] = useState(null);
+  const [telegramTest, setTelegramTest] = useState({
+    loading: false,
+    ok: null,
+    message: "",
+  });
 
   const activeAuthorizationSettings = useAppStore(
     (s) => s.activeAuthorizationSettings
@@ -415,6 +423,28 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
     });
   };
 
+  const handleTelegramTest = async () => {
+    if (activeSlotIndex === null) return;
+
+    debouncedSaveAuthorizations?.flush?.();
+    setTelegramTest({ loading: true, ok: null, message: "" });
+
+    try {
+      await SendTelegramDebugTest(activeSlotIndex);
+      setTelegramTest({
+        loading: false,
+        ok: true,
+        message: locale.Platform.TestMessageSuccess,
+      });
+    } catch (err) {
+      setTelegramTest({
+        loading: false,
+        ok: false,
+        message: `${locale.Platform.TestMessageError}: ${err?.message || err}`,
+      });
+    }
+  };
+
   const CATEGORY_TABS = [
     { id: "tournament", icon: Trophy,   label: locale.TourneyLabel },
     { id: "delivery",   icon: Send,     label: locale.DeliveryMethodLabel },
@@ -545,7 +575,15 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
                     authorizedCount={getAuthorizedCount("discord")}
                     reauthCount={getReauthCount("discord")}
                   />
-                  <PlatformBtn label="Telegram (WIP)" themeClasses={themeClasses} locked />
+                  <PlatformBtn
+                    label="Telegram"
+                    active={activeAuthorizationSettings === "telegram"}
+                    onClick={() => handlePlatformClick("telegram")}
+                    themeClasses={themeClasses}
+                    slotsCount={getOccupiedCount("telegram")}
+                    authorizedCount={getAuthorizedCount("telegram")}
+                    reauthCount={getReauthCount("telegram")}
+                  />
                   <PlatformBtn label="E-mail (WIP)"   themeClasses={themeClasses} locked />
                 </>
               )}
@@ -662,19 +700,16 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
                       </div>
                     )}
 
-                    {/* --- DISCORD / TELEGRAM --- */}
-                    {(activeAuthorizationSettings === "discord" ||
-                      activeAuthorizationSettings === "telegram") && (
+                    {/* --- DISCORD --- */}
+                    {activeAuthorizationSettings === "discord" && (
                       <>
-                        {activeAuthorizationSettings === "discord" && (
-                          <Field
-                            label={locale.Platform.RedirectURL}
-                            variant="copy"
-                            value={`${oauthCallbackBaseUrl}/discord/callback`}
-                            icon={HardDriveDownload}
-                            themeClasses={themeClasses}
-                          />
-                        )}
+                        <Field
+                          label={locale.Platform.RedirectURL}
+                          variant="copy"
+                          value={`${oauthCallbackBaseUrl}/discord/callback`}
+                          icon={HardDriveDownload}
+                          themeClasses={themeClasses}
+                        />
 
                         <div className="grid grid-cols-2 gap-2">
                           <Field
@@ -752,6 +787,103 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
                             onChange={(v) => patchRoles({ en: v })}
                             themeClasses={themeClasses}
                           />
+                        </div>
+
+                        <div className="flex justify-end pt-2">
+                          <button
+                            onClick={() => authorizeMessengerSlot(activeAuthorizationSettings, activeSlotIndex)}
+                            disabled={
+                              getCurrentSlot()?.status === AUTH_STATUS.PENDING
+                            }
+                            className={`px-4 py-2 rounded-lg text-xs font-black uppercase italic transition-colors ${
+                              isAuthorizeDisabled
+                                ? "bg-slate-700 text-slate-500 cursor-not-allowed"
+                                : "bg-blue-600 hover:bg-blue-500 text-white"
+                            }`}
+                          >
+                            {getCurrentSlot()?.status === AUTH_STATUS.PENDING
+                              ? locale.AuthorizeButtonLabel
+                              : locale.SignInButtonLabel}
+                          </button>
+                        </div>
+                      </>
+                    )}
+
+                    {/* --- TELEGRAM --- */}
+                    {activeAuthorizationSettings === "telegram" && (
+                      <>
+                        <div className="grid grid-cols-2 gap-2">
+                          <Field
+                            label={locale.Platform.TokenBot + "*"}
+                            icon={Key}
+                            variant="password"
+                            value={getCurrentSlot()?.token || ""}
+                            onChange={(v) => {
+                              invalidateAuth();
+                              patchSlot({ token: v });
+                            }}
+                            themeClasses={themeClasses}
+                          />
+                          <Field
+                            label={locale.Platform.DefaultLocale}
+                            variant="select"
+                            value={getCurrentSlot()?.roles?.default || "en"}
+                            icon={Languages}
+                            onChange={handleDefaultLocaleChange}
+                            items={locales}
+                            themeClasses={themeClasses}
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2">
+                          <Field
+                            label="GROUP CHAT ID*"
+                            icon={Server}
+                            value={getCurrentSlot()?.chatID || ""}
+                            onChange={(v) => patchSlot({ chatID: v })}
+                            themeClasses={themeClasses}
+                          />
+                          <Field
+                            label={locale.Platform.DebugUserID}
+                            icon={Key}
+                            value={getCurrentSlot()?.debugUserID || ""}
+                            onChange={(v) => patchSlot({ debugUserID: v })}
+                            labelHint={locale.Platform.DebugUserIDHint}
+                            themeClasses={themeClasses}
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2 items-end">
+                          <Field
+                            label="LOG CHANNEL ID"
+                            icon={ScrollText}
+                            value={getCurrentSlot()?.debugChannelID || ""}
+                            onChange={(v) => patchSlot({ debugChannelID: v })}
+                            themeClasses={themeClasses}
+                          />
+                          <div className="flex flex-col gap-1">
+                            <button
+                              type="button"
+                              onClick={handleTelegramTest}
+                              disabled={telegramTest.loading}
+                              className={`px-3 py-2 rounded-lg text-[10px] font-black uppercase italic transition-colors ${
+                                telegramTest.loading
+                                  ? "bg-slate-700 text-slate-500 cursor-not-allowed"
+                                  : "bg-emerald-600 hover:bg-emerald-500 text-white"
+                              }`}
+                            >
+                              {locale.Platform.TestMessageButton}
+                            </button>
+                            {telegramTest.message && (
+                              <span
+                                className={`text-[9px] font-bold leading-tight ${
+                                  telegramTest.ok ? "text-emerald-500" : "text-red-500"
+                                }`}
+                              >
+                                {telegramTest.message}
+                              </span>
+                            )}
+                          </div>
                         </div>
 
                         <div className="flex justify-end pt-2">

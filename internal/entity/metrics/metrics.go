@@ -80,8 +80,9 @@ type CurrentView struct {
 	MessageAttemptsLastMinute int64
 	MessageSuccessLastMinute  int64
 
-	RequestWindowRemaining time.Duration
-	MessageWindowRemaining time.Duration
+	RequestWindowRemaining       time.Duration
+	RequestMinuteWindowRemaining time.Duration
+	MessageWindowRemaining       time.Duration
 }
 
 type StateView struct {

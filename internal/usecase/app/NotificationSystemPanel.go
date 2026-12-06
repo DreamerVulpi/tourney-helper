@@ -2,6 +2,8 @@ package application
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/base64"
 	"fmt"
 	"strings"
 	"time"
@@ -12,22 +14,40 @@ import (
 	entityLogger "github.com/dreamervulpi/tourney-helper/internal/entity/logger"
 	entitySender "github.com/dreamervulpi/tourney-helper/internal/entity/sender"
 	"github.com/dreamervulpi/tourney-helper/internal/usecase/bot/discord"
+	"github.com/dreamervulpi/tourney-helper/internal/usecase/bot/telegram"
 	"github.com/dreamervulpi/tourney-helper/internal/usecase/logger"
 	"github.com/dreamervulpi/tourney-helper/internal/usecase/metrics"
 	"github.com/dreamervulpi/tourney-helper/internal/usecase/rateLimiter"
 	"github.com/dreamervulpi/tourney-helper/internal/usecase/sender"
 )
 
-const notificationReminderInterval = 5 * time.Minute
+const (
+	notificationReminderInterval = 5 * time.Minute
+	discordParallelism           = 12
+	telegramParallelism          = 10
+)
+
+type readyBot interface {
+	entityBot.BotHandler
+	Ready() <-chan struct{}
+}
 
 type startedChannel struct {
-	handler     *discord.Handler
+	handler     readyBot
 	botCred     config.ClientCredentials
 	tourneyCred config.ClientCredentials
 }
 
 func deliveryRefString(platform string, slot int) string {
 	return fmt.Sprintf("%s:%d", strings.ToLower(platform), slot)
+}
+
+func newDeepLinkCode() string {
+	buf := make([]byte, 9)
+	if _, err := rand.Read(buf); err != nil {
+		return fmt.Sprintf("%d", time.Now().UnixNano())
+	}
+	return base64.RawURLEncoding.EncodeToString(buf)
 }
 
 func (a *App) resolveDeliveryCredentials(
@@ -158,12 +178,76 @@ func (a *App) newDiscordChannel(
 		notificationReminderInterval,
 	)
 	ns.DeliveryRef = deliveryRefString(ref.Platform, ref.Slot)
+	ns.Parallelism = discordParallelism
 
 	dh.Ns = ns
 	dh.ReadyChan = make(chan struct{})
 
 	logger.Log(entityLogger.Success, fmt.Sprintf("Discord slot #%d authorized", ref.Slot+1))
 	return dh, ns, nil
+}
+
+func (a *App) newTelegramChannel(
+	ref entityApp.DeliveryRef,
+	cred config.ClientCredentials,
+	adapter entitySender.NotificationData,
+	tourneyLimiter *rateLimiter.RateLimiter,
+	tourneyMetrics *metrics.Collector,
+	runtime *sender.RuntimeConfig,
+	settings config.SettingsApplicationCfg,
+) (*telegram.Handler, *sender.NotificationSystem, error) {
+	if cred.Token == "" {
+		return nil, nil, fmt.Errorf("no token in telegram slot #%d", ref.Slot+1)
+	}
+	// Older Telegram slots used the shared GuildID field for the target chat.
+	// An empty chat id is allowed: Telegram direct messages still work, and the
+	// group announcement is skipped until the id is configured.
+	if cred.ChatID == "" {
+		cred.ChatID = cred.GuildID
+	}
+
+	debugUserID := strings.TrimSpace(cred.DebugUserID)
+	if settings.DebugMode && debugUserID == "" {
+		return nil, nil, fmt.Errorf("no debug user id in telegram slot #%d (required in Debug Mode)", ref.Slot+1)
+	}
+	if debugUserID == "" {
+		debugUserID = cred.ChatID
+	}
+
+	collectorTelegram := metrics.NewCollector()
+	limiterTelegram := rateLimiter.NewTelegramLimiter(collectorTelegram)
+
+	th := &telegram.Handler{
+		Metrics:   collectorTelegram,
+		Runtime:   runtime,
+		Db:        a.Db,
+		ReadyChan: make(chan struct{}),
+	}
+
+	ns := sender.NewNotificationSystem(
+		nil,
+		adapter,
+		a.Db,
+		settings.DebugMode,
+		entitySender.Participant{
+			MessengerID:    debugUserID,
+			MessengerLogin: debugUserID,
+			Locale:         strings.ToLower(cred.Roles.Default),
+			GameName:       runtime.Get().Game.Name,
+		},
+		limiterTelegram,
+		tourneyLimiter,
+		collectorTelegram,
+		tourneyMetrics,
+		notificationReminderInterval,
+	)
+	ns.DeliveryRef = deliveryRefString(ref.Platform, ref.Slot)
+	ns.Parallelism = telegramParallelism
+	ns.PerChatInterval = telegram.DefaultChatInterval
+	th.Ns = ns
+
+	logger.Log(entityLogger.Debug, fmt.Sprintf("Telegram slot #%d prepared", ref.Slot+1))
+	return th, ns, nil
 }
 
 func (a *App) StartSendNotifications(
@@ -251,11 +335,22 @@ func (a *App) StartSendNotifications(
 		return err
 	}
 
+	tournamentName := cfgTournament.UrlToTournament
+	if namer, ok := adapter.(entitySender.TournamentNamer); ok {
+		if name, nameErr := namer.GetTournamentName(a.ctx, cfgTournament.UrlToTournament); nameErr == nil && strings.TrimSpace(name) != "" {
+			tournamentName = name
+		} else if nameErr != nil {
+			logger.Log(entityLogger.Debug, fmt.Sprintf("tournament name lookup failed: %v", nameErr))
+		}
+	}
+	deepLinkCode := newDeepLinkCode()
+
 	// --- Delivery channels ---
 	channels := make([]*sender.NotificationSystem, 0, len(deliveryRefs))
 	started := make([]startedChannel, 0, len(deliveryRefs))
 
 	seen := make(map[string]struct{}, len(deliveryRefs))
+	telegramGates := make(map[string]*telegram.Gate)
 	for _, ref := range deliveryRefs {
 		key := deliveryRefString(ref.Platform, ref.Slot)
 		if _, ok := seen[key]; ok {
@@ -289,6 +384,32 @@ func (a *App) StartSendNotifications(
 			}
 			channels = append(channels, ns)
 			started = append(started, startedChannel{handler: dh, botCred: cred, tourneyCred: tourneyCred})
+		case "telegram":
+			th, ns, err := a.newTelegramChannel(
+				ref,
+				cred,
+				adapter,
+				limiterTournament,
+				collectorTournament,
+				runtime,
+				settings,
+			)
+			if err != nil {
+				logger.Log(entityLogger.Error, err.Error())
+				return err
+			}
+			gate, ok := telegramGates[cred.Token]
+			if !ok {
+				gate = telegram.NewGate()
+				telegramGates[cred.Token] = gate
+			}
+			gate.DebugMode = settings.DebugMode
+			th.Gate = gate
+			th.TournamentName = tournamentName
+			th.DeepLinkCode = deepLinkCode
+			th.DeepLinkSlug = cfgTournament.UrlToTournament
+			channels = append(channels, ns)
+			started = append(started, startedChannel{handler: th, botCred: cred, tourneyCred: tourneyCred})
 		default:
 			err := fmt.Errorf("delivery platform %q is not supported yet", ref.Platform)
 			logger.Log(entityLogger.Error, err.Error())
@@ -341,7 +462,7 @@ func (a *App) StartSendNotifications(
 	// --- Wait until every bot is ready ---
 	for _, ch := range started {
 		select {
-		case <-ch.handler.ReadyChan:
+		case <-ch.handler.Ready():
 		case err := <-errCh:
 			cancel()
 			for _, ch := range started {
@@ -403,6 +524,14 @@ func (a *App) StopSendNotifications() error {
 
 	if cancel != nil {
 		cancel()
+	}
+
+	if session != nil {
+		select {
+		case <-session.Done():
+		case <-time.After(5 * time.Second):
+			logger.Log(entityLogger.Warning, "Notification session stop timed out; forcing shutdown")
+		}
 	}
 
 	for _, b := range bots {

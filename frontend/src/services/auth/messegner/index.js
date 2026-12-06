@@ -1,7 +1,9 @@
 import { authorizeDiscord } from "./discord.js";
+import { authorizeTelegram } from "./telegram.js";
 
 const authHandlers = {
   discord: authorizeDiscord,
+  telegram: authorizeTelegram,
 };
 
 export const AuthorizeMessenger = async (

@@ -43,8 +43,13 @@ export const useMessengerAuth = ({
       }
 
       const { token, clientID, secretClient, guildID } = slot;
+      const isTelegram = messengerName === "telegram";
 
-      if (!token || !clientID || !secretClient || !guildID) {
+      const missingFields = isTelegram
+        ? !token
+        : !token || !clientID || !secretClient || !guildID;
+
+      if (missingFields) {
         setValidationAlert({
           isOpen: true,
           message: locale.Platform.RequireMsgMessengerPlatform,

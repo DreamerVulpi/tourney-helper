@@ -58,6 +58,32 @@ func TestCollector_EstimateRemaining_OneMessage(t *testing.T) {
 	}
 }
 
+func TestCollector_EstimateRemainingWithParallelism(t *testing.T) {
+	c := metrics.NewCollector()
+
+	c.RecordMessageSend(nil, 100*time.Millisecond)
+	c.RecordMessageSend(nil, 200*time.Millisecond)
+	c.RecordMessageSend(nil, 300*time.Millisecond)
+
+	eta := c.EstimateRemainingWithParallelism(5, 2)
+
+	expected := 500 * time.Millisecond
+
+	if eta != expected {
+		t.Fatalf("expected %v, got %v", expected, eta)
+	}
+}
+
+func TestCollector_EstimateRemainingWithParallelism_DefaultToOne(t *testing.T) {
+	c := metrics.NewCollector()
+
+	c.RecordMessageSend(nil, 200*time.Millisecond)
+
+	if eta := c.EstimateRemainingWithParallelism(3, 0); eta != 600*time.Millisecond {
+		t.Fatalf("expected 600ms, got %v", eta)
+	}
+}
+
 func TestCollector_EstimateRemaining_WithErrors(t *testing.T) {
 	c := metrics.NewCollector()
 

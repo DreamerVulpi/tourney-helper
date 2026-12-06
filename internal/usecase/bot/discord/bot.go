@@ -50,6 +50,10 @@ type Handler struct {
 	Metrics *metrics.Collector
 }
 
+func (h *Handler) Ready() <-chan struct{} {
+	return h.ReadyChan
+}
+
 func (h *Handler) InitBot(
 	botCred config.ClientCredentials,
 	activeTournamentPlatform string,
@@ -131,6 +135,7 @@ func (h *Handler) Start(
 		params:     h.params,
 		Runtime:    h.Runtime,
 		Metrics:    h.Metrics,
+		Limiter:    h.Ns.LimiterDeliveryMethod,
 		saveLocale: h.Ns.Db.EditParticipantLocale,
 	}
 
@@ -185,7 +190,7 @@ func (h *Handler) Stop() error {
 
 	if h.session == nil {
 		h.mtx.Unlock()
-		return fmt.Errorf("discord bot isn't running (session is nil)")
+		return nil
 	}
 
 	session := h.session

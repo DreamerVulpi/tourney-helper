@@ -84,6 +84,20 @@ type MonitoringSystem struct {
 	SentLabel             string
 	TotalLabel            string
 	OverallTotalsLabel    string
+	StatusRunning         string
+	StatusStarting        string
+	StatusError           string
+	TableChannel          string
+	TableStatus           string
+	TableLimitPerMinute   string
+	TableLimitPerSecond   string
+	TableSent             string
+	TableSuccess          string
+	TableAverageTime      string
+	TableEta              string
+	HideMonitor           string
+	ShowMonitor           string
+	DebugModeNotice       string
 }
 
 type NspLogs struct {
@@ -315,6 +329,11 @@ type Platform struct {
 	ErrMsg                       string
 	TokenBot                     string
 	DefaultLocale                string
+	DebugUserID                  string
+	DebugUserIDHint              HelpQA
+	TestMessageButton            string
+	TestMessageSuccess           string
+	TestMessageError             string
 	DownloadSettings             string
 	RedirectURL                  string
 	ParamsBot                    string
@@ -355,10 +374,12 @@ type AuthorizeStatePlatform struct {
 }
 
 type Mailing struct {
-	Debug                 string
-	Start                 string
-	AttentionDebugModeMsg string
-	Stop                  string
+	Debug                       string
+	Start                       string
+	AttentionDebugModeMsg       string
+	Stop                        string
+	TelegramChatIDRequired      string
+	TelegramDebugUserIDRequired string
 }
 
 type RulesOfTournament struct {

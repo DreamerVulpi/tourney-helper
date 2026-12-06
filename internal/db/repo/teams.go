@@ -132,6 +132,28 @@ func (t *Teams) GetByName(ctx context.Context, name string) (entity.Team, error)
 	return team, nil
 }
 
+func (t *Teams) GetByTag(ctx context.Context, tag string) (entity.Team, error) {
+	const sql = `
+		SELECT t.id, t.name, t.tag, t.path_logo, t.rating, t.temp, t.updated_at
+		FROM teams t
+		WHERE LOWER(t.tag) = LOWER($1)
+		LIMIT 1`
+	var team entity.Team
+	err := t.Conn.QueryRowContext(ctx, sql, tag).Scan(
+		&team.Id,
+		&team.Name,
+		&team.Tag,
+		&team.PathLogo,
+		&team.Rating,
+		&team.Temp,
+		&team.UpdatedAt,
+	)
+	if err != nil {
+		return entity.Team{}, fmt.Errorf("unable to find team in database using tag: %v | %w", tag, err)
+	}
+	return team, nil
+}
+
 func (t *Teams) ResetRating(ctx context.Context) error {
 	const sql = `
 		UPDATE teams

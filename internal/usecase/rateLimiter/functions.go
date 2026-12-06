@@ -7,6 +7,8 @@ import (
 	entity "github.com/dreamervulpi/tourney-helper/internal/entity/rateLimiter"
 )
 
+const minRetryDelay = 50 * time.Millisecond
+
 func (r *RateLimiter) Wait(ctx context.Context, operation entity.Operation) error {
 	for {
 		if err := r.Allow(operation); err == nil {
@@ -15,7 +17,9 @@ func (r *RateLimiter) Wait(ctx context.Context, operation entity.Operation) erro
 
 		delay := r.Delay(operation)
 		if delay <= 0 {
-			return nil
+			// Allow() failed but the delay was not computable (window boundary).
+			// Do not bypass the limit: back off briefly and retry.
+			delay = minRetryDelay
 		}
 		timer := time.NewTimer(delay)
 
@@ -69,20 +73,48 @@ func (r *RateLimiter) Allow(operation entity.Operation) error {
 }
 
 func (r *RateLimiter) Delay(operation entity.Operation) time.Duration {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	r.resetReservations()
+
 	limits := r.rules.Limits()
 	snapshot := r.reader.Snapshot()
 
 	switch operation.Type {
 	case entity.OperationRequest:
-		if snapshot.Current.RequestAttemptsLastSecond+operation.Cost <= limits.RequestPerSecond {
-			return 0
+		var delay time.Duration
+
+		usedSecond := snapshot.Current.RequestAttemptsLastSecond + r.ReservedRequestsSecond
+		violatedSecond := limits.RequestPerSecond > 0 && usedSecond+operation.Cost > limits.RequestPerSecond
+		if violatedSecond {
+			delay = snapshot.Current.RequestWindowRemaining
 		}
-		return snapshot.Current.RequestWindowRemaining
+
+		usedMinute := snapshot.Current.RequestAttemptsLastMinute + r.ReservedRequestsMinute
+		violatedMinute := limits.RequestPerMinute > 0 && usedMinute+operation.Cost > limits.RequestPerMinute
+		if violatedMinute {
+			if snapshot.Current.RequestMinuteWindowRemaining > delay {
+				delay = snapshot.Current.RequestMinuteWindowRemaining
+			}
+		}
+
+		if delay <= 0 && (violatedSecond || violatedMinute) {
+			// The limit was reached, but the window boundary gives 0. Avoid a
+			// busy loop by returning a small delay.
+			delay = minRetryDelay
+		}
+		return delay
+
 	case entity.OperationMessage:
-		if snapshot.Current.MessageAttemptsLastMinute+operation.Cost <= limits.MessagesPerMinute {
-			return 0
+		usedMinute := snapshot.Current.MessageAttemptsLastMinute + r.ReservedMessagesMinute
+		if limits.MessagesPerMinute > 0 && usedMinute+operation.Cost > limits.MessagesPerMinute {
+			if snapshot.Current.MessageWindowRemaining > 0 {
+				return snapshot.Current.MessageWindowRemaining
+			}
+			return minRetryDelay
 		}
-		return snapshot.Current.MessageWindowRemaining
+		return 0
 	}
 	return 0
 }

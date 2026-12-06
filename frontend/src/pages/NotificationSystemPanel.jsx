@@ -102,6 +102,12 @@ const NotificationSystemPlate = ({
     deliveryClients.length === deliveryRefs.length &&
     deliveryClients.every((client) => client?.status === "authorized");
 
+  const telegramMissingDebugUserID =
+    debugMode &&
+    deliveryClients.some(
+      (client) => client?.platform === "telegram" && !client?.debugUserID,
+    );
+
   // State for ready of notification system
   const isReadyToStart =
     tourneyClient?.status === "authorized" &&
@@ -132,6 +138,17 @@ const NotificationSystemPlate = ({
       settings,
     },
   );
+
+  const handleToggleSending = () => {
+    if (!isStartedSending && telegramMissingDebugUserID) {
+      setValidationAlert({
+        isOpen: true,
+        message: locale.Mailing.TelegramDebugUserIDRequired,
+      });
+      return;
+    }
+    handleStartedSendingToggle();
+  };
 
   // Push live-editable settings to the running session (rules/lobby/logo/game).
   const liveConfigTimer = useRef(null);
@@ -192,12 +209,12 @@ const NotificationSystemPlate = ({
 
   useHotkeyAction("pageStart", () => {
     if (isStartedSending || !isReadyToStart || isProcessing) return;
-    handleStartedSendingToggle();
+    handleToggleSending();
   });
 
   useHotkeyAction("pageStop", () => {
     if (!isStartedSending || isProcessing) return;
-    handleStartedSendingToggle();
+    handleToggleSending();
   });
 
   const TOOL_TABS = [
@@ -217,6 +234,19 @@ const NotificationSystemPlate = ({
           <ButtonFooter
             zIndex={isStartedSending ? "z-[100]" : "z-40"}
           >
+            {isStartedSending && report.isOpen && report.hidden && (
+              <button
+                type="button"
+                onClick={() =>
+                  setReport((prev) => ({ ...prev, hidden: false }))
+                }
+                title={locale.MonitoringSystem.ShowMonitor}
+                aria-label={locale.MonitoringSystem.ShowMonitor}
+                className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-xl transition-colors hover:bg-blue-500 active:scale-95"
+              >
+                <Monitor size={20} />
+              </button>
+            )}
             <NotificationButton
               isStartedSending={isStartedSending}
               debugMode={debugMode}
@@ -234,18 +264,26 @@ const NotificationSystemPlate = ({
               }
               isReadyToStart={isReadyToStart}
               isProcessing={isProcessing}
-              handleStartedSendingToggle={handleStartedSendingToggle}
+              handleStartedSendingToggle={handleToggleSending}
               getButtonStyle={getButtonStyle}
             />
           </ButtonFooter>
-          <NotificationMonitorModal
-            isOpen={report.isOpen}
-            isStartedSending={isStartedSending}
-            onClose={() => setReport({ isOpen: false })}
-            locale={locale.MonitoringSystem}
-            themeClasses={themeClasses}
-            layer={40}
-          />
+          {report.isOpen && !report.hidden && (
+            <NotificationMonitorModal
+              isOpen={true}
+              isStartedSending={isStartedSending}
+              debugMode={debugMode}
+              onClose={() =>
+                setReport((prev) => ({ ...prev, hidden: true }))
+              }
+              onHide={() =>
+                setReport((prev) => ({ ...prev, hidden: true }))
+              }
+              locale={locale.MonitoringSystem}
+              themeClasses={themeClasses}
+              layer={40}
+            />
+          )}
         </>
       }
     >

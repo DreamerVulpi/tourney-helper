@@ -133,7 +133,7 @@ const App = () => {
   // Detail description components for Light/Dark themes 
   const themeClasses = useThemeClasses(getThemeClasses);
   // State for modal "Monitoring"
-  const [report, setReport] = useState({isOpen: false});
+  const [report, setReport] = useState({ isOpen: false, hidden: false });
 
 
   // Status of projects

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -34,8 +35,16 @@ type NotificationSystem struct {
 	MetricsTournamentPlatform *metrics.Collector
 
 	ReminderInterval         time.Duration
+	Parallelism              int
+	PerChatInterval          time.Duration
 	MessagesSentCurrentCycle atomic.Int64
 	TotalMessages            atomic.Int64
+
+	sentMu    sync.RWMutex
+	sentCache map[int64]entityDB.SentSetGetResponse
+
+	participantMu    sync.Mutex
+	participantCache map[string]entitySender.Participant
 }
 
 func NewNotificationSystem(
@@ -99,9 +108,27 @@ func (ns *NotificationSystem) processSet(ctx context.Context, slug string, set e
 	default:
 	}
 
-	sentInfo, err := ns.Db.SentSets.GetSentSet(ctx, set.SetID, ns.tournamentPlatformName(), ns.deliveryRef())
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return err
+	if ns.DeliveryMethod == nil {
+		return nil
+	}
+
+	var sentInfo *entityDB.SentSetGetResponse
+	ns.sentMu.RLock()
+	cache := ns.sentCache
+	if cache != nil {
+		if cached, ok := cache[set.SetID]; ok {
+			copy := cached
+			sentInfo = &copy
+		}
+	}
+	ns.sentMu.RUnlock()
+
+	var err error
+	if cache == nil {
+		sentInfo, err = ns.Db.SentSets.GetSentSet(ctx, set.SetID, ns.tournamentPlatformName(), ns.deliveryRef())
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
 	}
 
 	currentState := entityDB.SetState(set.State)
@@ -190,14 +217,63 @@ func (ns *NotificationSystem) processSet(ctx context.Context, slug string, set e
 }
 
 // PrepareCycle recalculates the expected message count for the upcoming cycle
-// and resets per-cycle counters.
+// and resets per-cycle caches/counters.
 func (ns *NotificationSystem) PrepareCycle(ctx context.Context, sets []entitySender.SetData) {
-	total, err := ns.CountMessages(ctx, sets)
-	if err != nil {
-		logger.Log(entityLogger.Error, "Can't count sets...")
+	ids := make([]int64, len(sets))
+	for i := range sets {
+		ids[i] = sets[i].SetID
+	}
+
+	var cache map[int64]entityDB.SentSetGetResponse
+	bulkLoaded := false
+	if ns.Db != nil {
+		loaded, err := ns.Db.SentSets.GetSentSetsByKey(ctx, ns.tournamentPlatformName(), ns.deliveryRef(), ids)
+		if err != nil {
+			logger.Log(entityLogger.Error, fmt.Sprintf("Can't load sent sets for cycle: %v", err))
+		} else {
+			cache = loaded
+			bulkLoaded = true
+		}
+	}
+
+	ns.sentMu.Lock()
+	ns.sentCache = cache
+	ns.sentMu.Unlock()
+
+	ns.participantMu.Lock()
+	ns.participantCache = make(map[string]entitySender.Participant)
+	ns.participantMu.Unlock()
+
+	var total int64
+	if bulkLoaded {
+		total = ns.countMessagesFromCache(sets)
+	} else if ns.Db != nil {
+		var countErr error
+		total, countErr = ns.CountMessages(ctx, sets)
+		if countErr != nil {
+			logger.Log(entityLogger.Error, "Can't count sets...")
+		}
 	}
 	ns.TotalMessages.Store(total)
 	ns.MessagesSentCurrentCycle.Store(0)
+}
+
+func (ns *NotificationSystem) countMessagesFromCache(sets []entitySender.SetData) int64 {
+	ns.sentMu.RLock()
+	cache := ns.sentCache
+	ns.sentMu.RUnlock()
+
+	var total int64
+	for _, set := range sets {
+		sent := cache[set.SetID]
+		if ns.ShouldSend(sent.SentAtP1) {
+			total++
+		}
+		if ns.ShouldSend(sent.SentAtP2) {
+			total++
+		}
+	}
+	return total
 }
 
 // ProcessSets sends notifications for an already fetched list of sets. It is
@@ -210,24 +286,67 @@ func (ns *NotificationSystem) ProcessSets(ctx context.Context, slug string, sets
 	default:
 	}
 
+	if ns.DeliveryMethod == nil {
+		return nil
+	}
+
 	if len(sets) == 0 {
 		logger.Log(entityLogger.Info, "There are currently no battles with the \"Not Started\" status...")
 	}
 
-	var sendErrors int64
-	for _, set := range sets {
-		if err := ns.processSet(ctx, slug, set); err != nil {
-			sendErrors++
-			logger.Log(entityLogger.Error, err.Error())
+	workers := ns.effectiveParallelism()
+	if workers > len(sets) {
+		workers = len(sets)
+	}
+
+	var sendErrors atomic.Int64
+
+	if workers <= 1 {
+		for _, set := range sets {
+			if err := ns.processSet(ctx, slug, set); err != nil {
+				sendErrors.Add(1)
+				logger.Log(entityLogger.Error, err.Error())
+			}
 		}
+	} else {
+		jobs := make(chan entitySender.SetData)
+		var wg sync.WaitGroup
+
+		for i := 0; i < workers; i++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				for set := range jobs {
+					if ctx.Err() != nil {
+						return
+					}
+					if err := ns.processSet(ctx, slug, set); err != nil {
+						sendErrors.Add(1)
+						logger.Log(entityLogger.Error, err.Error())
+					}
+				}
+			}()
+		}
+
+	feed:
+		for _, set := range sets {
+			select {
+			case <-ctx.Done():
+				break feed
+			case jobs <- set:
+			}
+		}
+		close(jobs)
+		wg.Wait()
 	}
 
 	sent := ns.MessagesSentCurrentCycle.Load()
 	total := ns.TotalMessages.Load()
-	if sent+sendErrors != total {
+	errorsCount := sendErrors.Load()
+	if sent+errorsCount != total {
 		logger.Log(entityLogger.Debug, fmt.Sprintf(
 			"Process | metrics mismatch: total=%d sent=%d errors=%d",
-			total, sent, sendErrors,
+			total, sent, errorsCount,
 		))
 	}
 

@@ -35,7 +35,9 @@ type MailingSession struct {
 	ReminderInterval time.Duration
 	StartedAt        time.Time
 
-	ready atomic.Bool
+	ready    atomic.Bool
+	doneOnce sync.Once
+	done     chan struct{}
 }
 
 func NewMailingSession(
@@ -58,7 +60,22 @@ func NewMailingSession(
 		DebugMode:        debugMode,
 		ReminderInterval: reminderInterval,
 		StartedAt:        time.Now(),
+		done:             make(chan struct{}),
 	}
+}
+
+func (s *MailingSession) markDone() {
+	s.doneOnce.Do(func() {
+		close(s.done)
+	})
+}
+
+// Done is closed when Run exits.
+func (s *MailingSession) Done() <-chan struct{} {
+	if s == nil {
+		return nil
+	}
+	return s.done
 }
 
 func (s *MailingSession) MarkReady() {
@@ -78,14 +95,13 @@ func (s *MailingSession) IsReady() bool {
 }
 
 func (s *MailingSession) Run(ctx context.Context) error {
+	defer s.markDone()
+
 	slug, err := s.Data.GetTournamentSlug()
 	if err != nil {
 		slug = "N/D"
 		logger.Log(entityLogger.Error, fmt.Sprintf("Error after attempt to get tourney slug: %v", err))
 	}
-
-	ticker := time.NewTicker(s.ReminderInterval)
-	defer ticker.Stop()
 
 	for {
 		logger.Log(entityLogger.Info, "Notification System | Starting process...")
@@ -97,12 +113,28 @@ func (s *MailingSession) Run(ctx context.Context) error {
 			}
 			logger.Log(entityLogger.Error, fmt.Sprintf("Notification System | Error: %v", err))
 		}
-		logger.Log(entityLogger.Success, fmt.Sprintf("Notification System | Cycle finished in %v", time.Since(started)))
 
+		elapsed := time.Since(started)
+		logger.Log(entityLogger.Success, fmt.Sprintf("Notification System | Cycle finished in %v", elapsed))
+
+		wait := s.ReminderInterval - elapsed
+		if wait <= 0 {
+			// The cycle overran the reminder interval. Wait a full interval
+			// instead of starting again immediately; this prevents the
+			// reminders from piling up and turning into an endless backlog.
+			logger.Log(entityLogger.Warning, fmt.Sprintf(
+				"Notification System | Cycle took %v (>= %v); delaying next cycle by %v",
+				elapsed, s.ReminderInterval, s.ReminderInterval,
+			))
+			wait = s.ReminderInterval
+		}
+
+		timer := time.NewTimer(wait)
 		select {
 		case <-ctx.Done():
+			timer.Stop()
 			return ctx.Err()
-		case <-ticker.C:
+		case <-timer.C:
 		}
 	}
 }

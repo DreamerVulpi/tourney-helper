@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"log"
+	"strings"
 	"time"
 
 	"errors"
@@ -48,37 +49,53 @@ func (ns *NotificationSystem) deliveryRef() string {
 	return ns.deliveryMethodName()
 }
 
-func (ns *NotificationSystem) CheckParticipant(ctx context.Context, apiData entitySender.Participant) (entitySender.Participant, error) {
+func (ns *NotificationSystem) CheckParticipant(ctx context.Context, apiData entitySender.Participant) (result entitySender.Participant, err error) {
 	if name := ns.deliveryMethodName(); name != "" {
 		apiData.MessengerName = name
+		// Telegram contacts are registered through /start and are not present in
+		// tournament platform data, so do not reuse the Discord login here.
+		if strings.EqualFold(name, "Telegram") {
+			apiData.MessengerID = ""
+			apiData.MessengerLogin = ""
+		}
 	}
+
+	cacheKey := ns.participantCacheKey(apiData)
+	if cached, ok := ns.getCachedParticipant(cacheKey); ok {
+		return cached, nil
+	}
+	defer func() {
+		if err == nil && cacheKey != "" {
+			ns.storeCachedParticipant(cacheKey, result)
+		}
+	}()
 
 	dbData, err := ns.Db.GetParticipant(ctx, apiData)
 	switch {
 	case err == nil:
 		if dbData.MessengerID == "" || dbData.MessengerID == "N/D" {
-			updated, err := ns.DeliveryMethod.FindContactOfParticipant(ctx, dbData)
-			if err == nil {
+			updated, errFind := ns.DeliveryMethod.FindContactOfParticipant(ctx, dbData)
+			if errFind == nil {
 				updated.Id = dbData.Id
 				dbData = updated
 			}
 		}
-		participant, err := ns.Db.SyncParticipant(ctx, apiData, dbData)
-		if err != nil {
-			return dbData, err
+		participant, errSync := ns.Db.SyncParticipant(ctx, apiData, dbData)
+		if errSync != nil {
+			return dbData, errSync
 		}
 		return participant, nil
 
 	case errors.Is(err, sql.ErrNoRows):
 		log.Printf("Process | Player not found in DB, searching in %s...", apiData.MessengerName)
 
-		foundParticipant, err := ns.DeliveryMethod.FindContactOfParticipant(ctx, apiData)
-		if err != nil {
-			log.Printf("Process | Player not found in %s: %v", apiData.MessengerName, err)
+		foundParticipant, errFind := ns.DeliveryMethod.FindContactOfParticipant(ctx, apiData)
+		if errFind != nil {
+			log.Printf("Process | Player not found in %s: %v", apiData.MessengerName, errFind)
 			if _, errSave := ns.Db.AddParticipant(ctx, foundParticipant); errSave != nil {
 				log.Printf("Process | failed to save player (%v) to DB: %v", foundParticipant.MessengerName, errSave)
 			}
-			return foundParticipant, err
+			return foundParticipant, errFind
 		}
 		if _, errSave := ns.Db.AddParticipant(ctx, foundParticipant); errSave != nil {
 			log.Printf("Process | failed to save player (%v) to DB: %v", foundParticipant.MessengerName, errSave)
@@ -87,6 +104,61 @@ func (ns *NotificationSystem) CheckParticipant(ctx context.Context, apiData enti
 	default:
 		return entitySender.Participant{}, err
 	}
+}
+
+func (ns *NotificationSystem) participantCacheKey(p entitySender.Participant) string {
+	if p.TournamentPlatformID == "" && p.GameNickname == "" {
+		return ""
+	}
+	return fmt.Sprintf("%s|%s|%s|%s",
+		ns.deliveryMethodName(),
+		p.TournamentPlatformID,
+		p.GameNickname,
+		p.GameName,
+	)
+}
+
+func (ns *NotificationSystem) getCachedParticipant(key string) (entitySender.Participant, bool) {
+	if key == "" {
+		return entitySender.Participant{}, false
+	}
+	ns.participantMu.Lock()
+	defer ns.participantMu.Unlock()
+	if ns.participantCache == nil {
+		return entitySender.Participant{}, false
+	}
+	cached, ok := ns.participantCache[key]
+	return cached, ok
+}
+
+func (ns *NotificationSystem) storeCachedParticipant(key string, participant entitySender.Participant) {
+	if key == "" {
+		return
+	}
+	ns.participantMu.Lock()
+	defer ns.participantMu.Unlock()
+	if ns.participantCache == nil {
+		ns.participantCache = make(map[string]entitySender.Participant)
+	}
+	ns.participantCache[key] = participant
+}
+
+func (ns *NotificationSystem) updateCachedContactData(participant entitySender.Participant, contactData string) {
+	key := ns.participantCacheKey(participant)
+	if key == "" {
+		return
+	}
+	ns.participantMu.Lock()
+	defer ns.participantMu.Unlock()
+	if ns.participantCache == nil {
+		return
+	}
+	cached, ok := ns.participantCache[key]
+	if !ok {
+		return
+	}
+	cached.ContactData = &contactData
+	ns.participantCache[key] = cached
 }
 
 func (ns *NotificationSystem) SaveSentInfo(ctx context.Context, slug string, set entitySender.SetData, timeP1 *time.Time, timeP2 *time.Time) error {

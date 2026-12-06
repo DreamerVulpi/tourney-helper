@@ -1,6 +1,7 @@
 import React from "react";
-import { Clock3, Database, Monitor, Server } from "lucide-react";
+import { AlertTriangle, Clock3, Database, EyeOff, Monitor, Server } from "lucide-react";
 import { Modal } from "./Modal.jsx";
+import { HelpHint } from "../ui/HelpHint.jsx";
 import { useMailingMonitor } from "../../hooks/NotificationSystemPanel/useMailingMonitor.jsx";
 import { formatDuration } from "../../utils/NotificationSystemPanel.jsx/formatDuration.jsx";
 
@@ -8,16 +9,10 @@ const BLUE = {
   iconColor: "text-blue-500",
   borderClass: "border-blue-500/20 bg-blue-500/10",
 };
-const AMBER = {
-  iconColor: "text-amber-500",
-  borderClass: "border-amber-500/20 bg-amber-500/10",
-};
 const GREEN = {
   iconColor: "text-green-500",
   borderClass: "border-green-500/20 bg-green-500/10",
 };
-
-const textClass = "text-base uppercase font-bold italic";
 
 function rateColor(value) {
   if (value >= 85) return "text-green-500";
@@ -33,6 +28,19 @@ function statusColor(status) {
       return "text-amber-500";
     default:
       return "text-green-500";
+  }
+}
+
+function statusLabel(locale, status) {
+  switch (status) {
+    case "error":
+      return locale.StatusError;
+    case "starting":
+      return locale.StatusStarting;
+    case "running":
+      return locale.StatusRunning;
+    default:
+      return status;
   }
 }
 
@@ -69,6 +77,8 @@ const NotificationMonitorModal = ({
   isOpen,
   onClose,
   isStartedSending,
+  onHide,
+  debugMode = false,
   locale,
   themeClasses,
   layer,
@@ -79,56 +89,36 @@ const NotificationMonitorModal = ({
 
   const channels = Array.isArray(snapshot?.channels) ? snapshot.channels : [];
   const dataSource = snapshot?.dataSource ?? {};
-  const totals = snapshot?.totals ?? {};
 
   const headerRight = (
-    <div className="flex items-center gap-2 text-xs font-semibold">
-      <Clock3 size={16} className="text-blue-500" />
-      <h2 className="text-sm font-black uppercase italic tracking-tight">
-        {!snapshot || snapshot.estimateRemainingMs === 0
-          ? locale.WaitingCycle
-          : `${locale.TimeRemains} ~${formatDuration(
-              snapshot.estimateRemainingMs ?? 0,
-              locale,
-            )}`}
-      </h2>
+    <div className="flex items-center gap-3 text-xs font-semibold">
+      <div className="flex items-center gap-2">
+        <Clock3 size={16} className="text-blue-500" />
+        <h2 className="text-sm font-black uppercase italic tracking-tight">
+          {!snapshot || snapshot.estimateRemainingMs === 0
+            ? locale.WaitingCycle
+            : `${locale.TimeRemains} ~${formatDuration(
+                snapshot.estimateRemainingMs ?? 0,
+                locale,
+              )}`}
+        </h2>
+      </div>
+      {onHide && (
+        <button
+          type="button"
+          onClick={onHide}
+          title={locale.HideMonitor}
+          aria-label={locale.HideMonitor}
+          className="p-2 rounded-lg text-slate-500 hover:text-blue-500 hover:bg-blue-500/10 transition-colors"
+        >
+          <EyeOff size={18} />
+        </button>
+      )}
     </div>
   );
 
   const content = (
     <div className="p-6 max-h-[70vh] overflow-y-auto space-y-5">
-      {/* Summary */}
-      <div className="grid grid-cols-3 gap-4">
-        <div className={`rounded-xl border p-4 ${BLUE.borderClass}`}>
-          <div className="text-[10px] uppercase opacity-50 font-bold">
-            {locale.ActiveChannelsLabel}
-          </div>
-          <div className="text-2xl font-black italic">
-            {channels.length}
-          </div>
-        </div>
-        <div className={`rounded-xl border p-4 ${GREEN.borderClass}`}>
-          <div className="text-[10px] uppercase opacity-50 font-bold">
-            {locale.TotalSuccessSent}
-          </div>
-          <div className="text-2xl font-black italic text-green-500">
-            {totals.MessagesSuccess ?? 0}
-          </div>
-        </div>
-        <div className={`rounded-xl border p-4 ${AMBER.borderClass}`}>
-          <div className="text-[10px] uppercase opacity-50 font-bold">
-            {locale.SuccessRate}
-          </div>
-          <div
-            className={`text-2xl font-black italic ${rateColor(
-              totals.MessageSuccessRate ?? 0,
-            )}`}
-          >
-            {formatRate(totals.MessageSuccessRate)}%
-          </div>
-        </div>
-      </div>
-
       {/* Tournament data source */}
       <div className="space-y-2">
         <Header
@@ -187,14 +177,14 @@ const NotificationMonitorModal = ({
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-[10px] uppercase opacity-60">
-                  <th className="px-3 py-2">{locale.ChannelLabel}</th>
-                  <th className="px-3 py-2">{locale.StatusLabel}</th>
-                  <th className="px-3 py-2">{locale.LimitRequestPerMinute}</th>
-                  <th className="px-3 py-2">{locale.LimitRequestPerSecond}</th>
-                  <th className="px-3 py-2">{locale.SentLabel}</th>
-                  <th className="px-3 py-2">{locale.SuccessRate}</th>
-                  <th className="px-3 py-2">{locale.AverageTime}</th>
-                  <th className="px-3 py-2">{locale.TimeRemains}</th>
+                  <th className="px-3 py-2 whitespace-nowrap">{locale.TableChannel}</th>
+                  <th className="px-3 py-2 whitespace-nowrap">{locale.TableStatus}</th>
+                  <th className="px-3 py-2 whitespace-nowrap">{locale.TableLimitPerMinute}</th>
+                  <th className="px-3 py-2 whitespace-nowrap">{locale.TableLimitPerSecond}</th>
+                  <th className="px-3 py-2 whitespace-nowrap">{locale.TableSent}</th>
+                  <th className="px-3 py-2 whitespace-nowrap">{locale.TableSuccess}</th>
+                  <th className="px-3 py-2 whitespace-nowrap">{locale.TableAverageTime}</th>
+                  <th className="px-3 py-2 whitespace-nowrap">{locale.TableEta}</th>
                 </tr>
               </thead>
               <tbody>
@@ -209,13 +199,28 @@ const NotificationMonitorModal = ({
                         {channel.label ??
                           `${channel.platform} #${(channel.slot ?? 0) + 1}`}
                       </td>
-                      <td
-                        className={`px-3 py-2 font-black uppercase italic text-xs ${statusColor(
-                          channel.status,
-                        )}`}
-                        title={channel.lastError || ""}
-                      >
-                        {channel.status}
+                      <td className="px-3 py-2 whitespace-nowrap">
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={`font-black uppercase italic text-xs ${statusColor(
+                              channel.status,
+                            )}`}
+                          >
+                            {statusLabel(locale, channel.status)}
+                          </span>
+                          {channel.lastError && (
+                            <HelpHint
+                              hint={{
+                                Title: locale.LastErrorLabel,
+                                Text: channel.lastError,
+                              }}
+                              themeClasses={themeClasses}
+                              className="!text-red-500 hover:!text-red-400"
+                              icon={AlertTriangle}
+                              iconSize={14}
+                            />
+                          )}
+                        </div>
                       </td>
                       <td className="px-3 py-2 whitespace-nowrap">
                         {metrics.Current?.MessageAttemptsLastMinute ?? 0}/
@@ -259,7 +264,16 @@ const NotificationMonitorModal = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={locale.Title}
+      title={
+        <span className="inline-flex flex-wrap items-center gap-2">
+          <span>{locale.Title}</span>
+          {debugMode && (
+            <span className="text-[10px] font-bold normal-case not-italic tracking-normal text-amber-500">
+              {locale.DebugModeNotice}
+            </span>
+          )}
+        </span>
+      }
       icon={Monitor}
       iconColor="blue"
       children={content}
@@ -267,7 +281,7 @@ const NotificationMonitorModal = ({
       layer={layer}
       position="content"
       showCloseButton={false}
-      width="max-w-5xl"
+      width="max-w-7xl"
       headerRight={headerRight}
     />
   );

@@ -26,7 +26,7 @@ export function useStartSendingToggle(
 
     if (isStartedSending) {
       try {
-        setReport({ isOpen: false });
+        setReport({ isOpen: false, hidden: false });
         await StopSendNotifications();
         setIsStartedSending(false);
         setStatusNotificationSystem(SERVICE_STATUS.OFF);
@@ -57,7 +57,7 @@ export function useStartSendingToggle(
         settings,                   // SettingsApplicationCfg
       );
 
-      setReport({ isOpen: true });
+      setReport({ isOpen: true, hidden: false });
       setIsStartedSending(true);
       setStatusNotificationSystem(SERVICE_STATUS.RUNNING);
     } catch (err) {

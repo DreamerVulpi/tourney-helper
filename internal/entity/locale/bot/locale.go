@@ -37,6 +37,7 @@ type InviteMessage struct {
 	Nickname                 string
 	GameID                   string
 	Discord                  string
+	Telegram                 string
 	CheckIn                  string
 	Warning                  string
 	SettingsHeader           string
@@ -122,6 +123,34 @@ type Field struct {
 	URL   string
 }
 
+type TelegramMessage struct {
+	AnnouncementTitle string
+	AnnouncementText  string
+	OpenChatButton    string
+	Welcome           string
+	AskNickname       string
+	AskGameID         string
+	AskTeamTag        string
+	TeamTagHint       string
+	TeamNotFound      string
+	ConfirmFound      string
+	ConfirmYes        string
+	ConfirmNo         string
+	NotFoundRegister  string
+	LinkSuccess       string
+	AlreadyLinked     string
+	RegistrationDone  string
+	InvalidGameID     string
+	InvalidNickname   string
+	UnknownCommand    string
+	InviteTitle       string
+	InviteOpponent    string
+	InviteGameID      string
+	InviteCheckIn     string
+	InviteFormat      string
+	ChatIDMessage     string
+}
+
 type Lang struct {
 	InviteMessage      InviteMessage
 	StreamLobbyMessage StreamLobbyMessage
@@ -133,4 +162,5 @@ type Lang struct {
 	DonateField        Field
 	SubscribeField     Field
 	Stages             stages.Stages
+	Telegram           TelegramMessage
 }

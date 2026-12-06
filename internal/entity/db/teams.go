@@ -43,6 +43,10 @@ type TeamsRepo interface {
 		ctx context.Context,
 		name string,
 	) (Team, error)
+	GetByTag(
+		ctx context.Context,
+		tag string,
+	) (Team, error)
 	GetList(
 		ctx context.Context,
 	) ([]Team, error)

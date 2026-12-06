@@ -20,6 +20,12 @@ func (ns *NotificationSystem) sendDebugNotifications(ctx context.Context, set en
 		return
 	}
 
+	sender := ns.DeliveryMethod
+	limiter := ns.LimiterDeliveryMethod
+	if sender == nil || limiter == nil {
+		return
+	}
+
 	setForP1 := set
 	setForP2 := set
 
@@ -37,17 +43,18 @@ func (ns *NotificationSystem) sendDebugNotifications(ctx context.Context, set en
 		return
 	}
 
-	errWaitP1 := ns.LimiterDeliveryMethod.Wait(ctx, entityRateLimiter.Operation{
+	opP1 := entityRateLimiter.Operation{
 		Type:     entityRateLimiter.OperationMessage,
 		Priority: entityRateLimiter.PriorityHigh,
 		Cost:     1,
-	})
-	if errWaitP1 != nil {
-		logger.Log(entityLogger.Error, errWaitP1.Error())
+	}
+	if err := limiter.Wait(ctx, opP1); err != nil {
+		logger.Log(entityLogger.Error, err.Error())
 		return
 	}
 
-	_, errP1 := ns.DeliveryMethod.SendMessage(ctx, ns.TestContact.MessengerID, &debugChannelID, setForP1)
+	_, errP1 := sender.SendMessage(ctx, ns.TestContact.MessengerID, &debugChannelID, setForP1)
+	limiter.Release(opP1)
 	if errP1 != nil && !errors.Is(errP1, context.Canceled) {
 		logger.Log(entityLogger.Error, fmt.Sprintf("Set %d P1 notification failed (%v) to test contact: %v. Error: %v", set.SetID, contactP1.GameNickname, ns.TestContact.MessengerLogin, errP1.Error()))
 	}
@@ -56,17 +63,18 @@ func (ns *NotificationSystem) sendDebugNotifications(ctx context.Context, set en
 	}
 	ns.MessagesSentCurrentCycle.Add(1)
 
-	errWaitP2 := ns.LimiterDeliveryMethod.Wait(ctx, entityRateLimiter.Operation{
+	opP2 := entityRateLimiter.Operation{
 		Type:     entityRateLimiter.OperationMessage,
 		Priority: entityRateLimiter.PriorityHigh,
 		Cost:     1,
-	})
-	if errWaitP2 != nil {
-		logger.Log(entityLogger.Error, errWaitP2.Error())
+	}
+	if err := limiter.Wait(ctx, opP2); err != nil {
+		logger.Log(entityLogger.Error, err.Error())
 		return
 	}
 
-	_, errP2 := ns.DeliveryMethod.SendMessage(ctx, ns.TestContact.MessengerID, &debugChannelID, setForP2)
+	_, errP2 := sender.SendMessage(ctx, ns.TestContact.MessengerID, &debugChannelID, setForP2)
+	limiter.Release(opP2)
 	if errP2 != nil && !errors.Is(errP2, context.Canceled) {
 		logger.Log(entityLogger.Error, fmt.Sprintf("Set %d P2 notification failed (%v) to test contact: %v. Error: %v", set.SetID, contactP2.GameNickname, ns.TestContact.MessengerLogin, errP2.Error()))
 	}
@@ -80,6 +88,10 @@ func (ns *NotificationSystem) sendNotification(ctx context.Context, contact enti
 	if err := ctx.Err(); err != nil {
 		log.Println("sendNotification | Cancel context. Breaking process...")
 		return lastSent, fmt.Errorf("sendNotification | %w", err)
+	}
+
+	if ns.DeliveryMethod == nil {
+		return lastSent, fmt.Errorf("sendNotification | delivery method is not initialized")
 	}
 
 	if contact.MessengerID == "" || contact.MessengerID == "N/D" {
@@ -100,6 +112,10 @@ func (ns *NotificationSystem) sendNotification(ctx context.Context, contact enti
 		if err := ns.Db.Accounts.EditContactDataParticipantAccount(ctx, request); err != nil && !errors.Is(err, context.Canceled) {
 			log.Printf("sendNotification | can't update contact data: %v", err)
 		}
+	}
+
+	if dmChannelID != "" {
+		ns.updateCachedContactData(contact, dmChannelID)
 	}
 
 	now := time.Now()

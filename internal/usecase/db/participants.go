@@ -132,3 +132,17 @@ func (p *Participant) GetParticipantByNickname(ctx context.Context, request enti
 		UpdatedAt: participant.UpdatedAt,
 	}, nil
 }
+
+func (p *Participant) GetParticipantByNicknameInsensitive(ctx context.Context, request entity.ParticipantGetRequestByNickname) (entity.ParticipantGetResponse, error) {
+	participant, err := p.Repo.GetByNicknameInsensitive(ctx, request.Nickname)
+	if err != nil {
+		return entity.ParticipantGetResponse{}, err
+	}
+	return entity.ParticipantGetResponse{
+		Id:        participant.Id,
+		Nickname:  participant.Nickname,
+		Region:    participant.Region,
+		Locale:    participant.Locale,
+		UpdatedAt: participant.UpdatedAt,
+	}, nil
+}
