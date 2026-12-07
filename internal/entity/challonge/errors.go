@@ -1,10 +1,15 @@
 package challonge
 
 type ErrorResponse struct {
-	Errors `json:"errors"`
+	Errors []ErrorModel `json:"errors"`
 }
 
-type Errors struct {
-	Detail string `json:"detail"`
-	Status int    `json:"status"`
+type ErrorModel struct {
+	Detail string       `json:"detail"`
+	Status int          `json:"status"`
+	Source *ErrorSource `json:"source"`
+}
+
+type ErrorSource struct {
+	Pointer string `json:"pointer"`
 }

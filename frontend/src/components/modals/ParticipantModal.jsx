@@ -609,6 +609,10 @@ const ParticipantModal = ({
                         label: "Start.gg",
                         value: "Startgg",
                       },
+                      {
+                        label: "Challonge",
+                        value: "Challonge",
+                      },
                     ]}
                   />
                   <Field

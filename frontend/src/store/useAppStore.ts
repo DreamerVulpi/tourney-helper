@@ -102,6 +102,7 @@ interface AppState {
 
 const defaultAuthFlags: AuthFlags = {
   startgg: false,
+  challonge: false,
   discord: false,
   telegram: false,
 };

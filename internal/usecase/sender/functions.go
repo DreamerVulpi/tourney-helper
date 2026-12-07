@@ -87,6 +87,16 @@ func (ns *NotificationSystem) CheckParticipant(ctx context.Context, apiData enti
 		return participant, nil
 
 	case errors.Is(err, sql.ErrNoRows):
+		if dbData, errName := ns.Db.GetParticipantByNickname(ctx, apiData); errName == nil {
+			participant, errSync := ns.Db.SyncParticipant(ctx, apiData, dbData)
+			if errSync != nil {
+				return dbData, errSync
+			}
+			return participant, nil
+		} else if !errors.Is(errName, sql.ErrNoRows) {
+			log.Printf("Process | Failed to find player by nickname %q: %v", apiData.GameNickname, errName)
+		}
+
 		log.Printf("Process | Player not found in DB, searching in %s...", apiData.MessengerName)
 
 		foundParticipant, errFind := ns.DeliveryMethod.FindContactOfParticipant(ctx, apiData)

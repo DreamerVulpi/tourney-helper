@@ -233,6 +233,7 @@ export interface Authorizations {
 /** Флаги «есть ли хотя бы один авторизованный слот» по платформам */
 export interface AuthFlags {
   startgg: boolean;
+  challonge: boolean;
   discord: boolean;
   telegram: boolean;
 }

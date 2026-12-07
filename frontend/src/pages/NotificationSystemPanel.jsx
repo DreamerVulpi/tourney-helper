@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  AlertTriangle,
   Bug,
   Search,
   FileSignature,
@@ -70,6 +71,7 @@ const NotificationSystemPlate = ({
   const tourneyClient = useClientFromRef(tourneyRef);
   const deliveryClients = useClientsFromRefs(deliveryRefs);
   const isStartgg = tourneyClient?.platform === "startgg";
+  const isChallonge = tourneyClient?.platform === "challonge";
   const deliveryLabel =
     deliveryClients.length > 0
       ? deliveryClients
@@ -140,6 +142,7 @@ const NotificationSystemPlate = ({
     isOpen: false,
     message: "",
   });
+  const [challongeWarning, setChallongeWarning] = useState({ open: false });
 
   const tools = useAppStore((s) => s.tools);
   const activeNotificationSlot = tools?.activeNotificationSystemSlot ?? 0;
@@ -199,6 +202,10 @@ const NotificationSystemPlate = ({
         isOpen: true,
         message: locale.Mailing.TelegramDebugUserIDRequired,
       });
+      return;
+    }
+    if (!isStartedSending && isChallonge) {
+      setChallongeWarning({ open: true });
       return;
     }
     handleStartedSendingToggle();
@@ -780,6 +787,27 @@ const NotificationSystemPlate = ({
         iconColor="red"
         iconColorClass="text-red-500"
         danger
+        theme={theme}
+        themeClasses={themeClasses}
+      />
+
+      <ConfirmModal
+        isOpen={challongeWarning.open}
+        onClose={() => setChallongeWarning({ open: false })}
+        onConfirm={() => {
+          setChallongeWarning({ open: false });
+          handleStartedSendingToggle();
+        }}
+        title={locale.Mailing.ChallongeWarningTitle}
+        message={locale.Mailing.ChallongeWarningMessage}
+        confirmLabel={locale.Mailing.ChallongeWarningConfirm}
+        icon={AlertTriangle}
+        iconColor="amber"
+        iconColorClass="text-amber-500"
+        borderClass="bg-amber-500/10 border-amber-500/20"
+        textClass={theme === "dark" ? "text-slate-300" : "text-slate-600"}
+        danger={false}
+        confirmTone="amber"
         theme={theme}
         themeClasses={themeClasses}
       />

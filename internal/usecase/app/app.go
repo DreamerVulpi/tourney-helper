@@ -198,6 +198,10 @@ func (a *App) RestoreClientStatuses() (config.AuthorizationsCfg, error) {
 			continue
 		}
 		slot.Status = a.checkChallongeSlot(ctx, *slot, i)
+		if slot.Status == config.AuthStatusAuthorized {
+			now := time.Now()
+			slot.LastAuthAt = &now
+		}
 	}
 
 	// ---------- DISCORD ----------

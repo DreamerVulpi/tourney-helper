@@ -111,10 +111,22 @@ func (a *App) authorizeTournamentPlatform(platform string, cred config.ClientCre
 		if cred.ClientID == "" || cred.SecretClient == "" {
 			return fmt.Errorf("challonge slot #%d has empty credentials", slot+1)
 		}
-		// TODO: a.AuthorizeChallonge(...)
-		return fmt.Errorf("challonge authorization is not implemented yet")
+		if err := a.AuthorizeChallonge(cred.ClientID, cred.SecretClient, slot); err != nil {
+			return err
+		}
+		logger.Log(entityLogger.Success, fmt.Sprintf("Challonge slot #%d authorized", slot+1))
+		return nil
 	default:
 		return fmt.Errorf("unknown tournament platform: %s", platform)
+	}
+}
+
+func newTournamentLimiter(platform string, collector *metrics.Collector) *rateLimiter.RateLimiter {
+	switch strings.ToLower(platform) {
+	case "challonge":
+		return rateLimiter.NewChallongeLimiter(collector)
+	default:
+		return rateLimiter.NewStartggLimiter(collector)
 	}
 }
 
@@ -324,7 +336,7 @@ func (a *App) StartSendNotifications(
 	runtime := sender.NewRuntimeConfig(cfgTournament)
 
 	collectorTournament := metrics.NewCollector()
-	limiterTournament := rateLimiter.NewStartggLimiter(collectorTournament)
+	limiterTournament := newTournamentLimiter(tournamentPlatform, collectorTournament)
 
 	adapter, err := sender.GetTournamentAdapter(
 		collectorTournament,
@@ -335,6 +347,7 @@ func (a *App) StartSendNotifications(
 		cfgTournament.Game.Name,
 		nil,
 		func() string { return runtime.Get().Game.Name },
+		limiterTournament,
 	)
 	if err != nil {
 		logger.Log(entityLogger.Error, err.Error())

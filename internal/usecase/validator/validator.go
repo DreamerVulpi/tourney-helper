@@ -35,7 +35,7 @@ func NewValidator() *Validator {
 	return &Validator{
 		platforms: []Platform{
 			NewStartGGPlatform(),
-			// NewChallongePlatform(),  // ← добавить позже
+			NewChallongePlatform(),
 			// NewTonamelPlatform(),    // ← добавить позже
 		},
 	}

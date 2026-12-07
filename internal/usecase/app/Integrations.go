@@ -2,6 +2,7 @@ package application
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -22,12 +23,13 @@ import (
 
 // platformSpec описывает различия между платформами.
 type platformSpec struct {
-	ID           string // "discord" / "startgg"
-	DisplayName  string // "Discord" / "Startgg"
+	ID           string // "discord" / "startgg" / "challonge"
+	DisplayName  string // "Discord" / "Startgg" / "Challonge"
 	CallbackPath string // "/discord/callback"
 	RedirectPath string // "/discord/redirect"
 	OAuthConfig  func(clientID, clientSecret, redirectURL string) *oauth2.Config
 	AssignClient func(a *App, client *auth.AuthClient) // куда положить готовый клиент
+	Verify       func(ctx context.Context, client *auth.AuthClient) error
 }
 
 var platformSpecs = map[string]platformSpec{
@@ -46,6 +48,18 @@ var platformSpecs = map[string]platformSpec{
 		RedirectPath: "/startgg/redirect",
 		OAuthConfig:  auth.GetStartggOauth2,
 		AssignClient: func(a *App, c *auth.AuthClient) { a.TournamentClient = c },
+	},
+	"challonge": {
+		ID:           "challonge",
+		DisplayName:  "Challonge",
+		CallbackPath: "/challonge/callback",
+		RedirectPath: "/challonge/redirect",
+		OAuthConfig:  auth.GetChallongeOauth2,
+		AssignClient: func(a *App, c *auth.AuthClient) { a.TournamentClient = c },
+		Verify: func(ctx context.Context, c *auth.AuthClient) error {
+			_, err := c.GetChallongeMe(ctx)
+			return err
+		},
 	},
 }
 
@@ -180,13 +194,18 @@ func (a *App) authorizePlatform(platformID, clientID, clientSecret string, slotI
 	}
 	client.NamePlatform = spec.DisplayName
 
-	if token, err := auth.GetTokenFromFile(client.TokenFile); err == nil && token != nil && token.Valid() {
-		client.Token = token
-		client.HTTPClient = client.Config.Client(a.ctx, token)
+	if err := client.TryRestore(a.ctx); err == nil {
+		if spec.Verify != nil {
+			if err := spec.Verify(a.ctx, client); err != nil {
+				return a.authorizeError(spec.ID, slotIndex, "verify_token", err)
+			}
+		}
 		spec.AssignClient(a, client)
-
 		a.authorizeSuccess(spec.ID, slotIndex)
 		return nil
+	} else if !errors.Is(err, auth.ErrTokenMissing) {
+		logger.Log(loggerEntity.Warning,
+			fmt.Sprintf("%s token restore failed before OAuth: %v", spec.DisplayName, err))
 	}
 
 	authURL, codeChan, err := client.StartAuth(a.ctx)
@@ -200,6 +219,13 @@ func (a *App) authorizePlatform(platformID, clientID, clientSecret string, slotI
 			_ = a.authorizeError(spec.ID, slotIndex, "finish_auth", err)
 			return
 		}
+		if spec.Verify != nil {
+			if err := spec.Verify(a.ctx, client); err != nil {
+				_ = a.authorizeError(spec.ID, slotIndex, "verify_token", err)
+				return
+			}
+		}
+		spec.AssignClient(a, client)
 		logger.Log(loggerEntity.Info, spec.DisplayName+" auth successful")
 		a.authorizeSuccess(spec.ID, slotIndex)
 	}()
@@ -218,6 +244,10 @@ func (a *App) AuthorizeDiscord(clientID, clientSecret string, slotIndex int) err
 
 func (a *App) AuthorizeStartgg(clientID, clientSecret string, slotIndex int) error {
 	return a.authorizePlatform("startgg", clientID, clientSecret, slotIndex)
+}
+
+func (a *App) AuthorizeChallonge(clientID, clientSecret string, slotIndex int) error {
+	return a.authorizePlatform("challonge", clientID, clientSecret, slotIndex)
 }
 
 // AuthorizeTelegram validates a bot token via getMe. Telegram bots are

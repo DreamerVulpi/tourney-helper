@@ -9,6 +9,7 @@ import (
 	"github.com/dreamervulpi/tourney-helper/config"
 	"github.com/dreamervulpi/tourney-helper/internal/auth"
 	entityLogger "github.com/dreamervulpi/tourney-helper/internal/entity/logger"
+	infraChallonge "github.com/dreamervulpi/tourney-helper/internal/infrastructure/challonge"
 	"github.com/dreamervulpi/tourney-helper/internal/usecase/logger"
 )
 
@@ -46,7 +47,44 @@ func (a *App) checkStartggSlot(ctx context.Context, slot config.ClientCredential
 }
 
 func (a *App) checkChallongeSlot(ctx context.Context, slot config.ClientCredentials, index int) config.AuthStatus {
-	return config.AuthStatusUnauthorized
+	if slot.ClientID == "" || slot.SecretClient == "" {
+		return config.AuthStatusUnauthorized
+	}
+
+	tokenPath := config.GetClientTokenPath(a.ActiveProfile, "challonge", index)
+
+	client := &auth.AuthClient{
+		Config:         auth.GetChallongeOauth2(slot.ClientID, slot.SecretClient, a.oauthBaseURL()+"/challonge/callback"),
+		TokenFile:      tokenPath,
+		CallbackPath:   "/challonge/callback",
+		CallbackServer: a.OAuthServer,
+	}
+
+	if err := client.TryRestore(ctx); err != nil {
+		if errors.Is(err, auth.ErrTokenMissing) {
+			return config.AuthStatusUnauthorized
+		}
+		logger.Log(entityLogger.Warning,
+			fmt.Sprintf("challonge slot #%d restore failed: %v", index+1, err))
+		return config.AuthStatusExpired
+	}
+
+	if _, err := client.GetChallongeMe(ctx); err != nil {
+		var apiErr *infraChallonge.APIError
+		if errors.As(err, &apiErr) && apiErr.IsRateLimit() {
+			logger.Log(entityLogger.Warning,
+				fmt.Sprintf("challonge slot #%d is rate limited: %v", index+1, err))
+			if slot.Status == config.AuthStatusAuthorized {
+				return config.AuthStatusAuthorized
+			}
+			return config.AuthStatusError
+		}
+		logger.Log(entityLogger.Warning,
+			fmt.Sprintf("challonge slot #%d verify failed: %v", index+1, err))
+		return config.AuthStatusExpired
+	}
+
+	return config.AuthStatusAuthorized
 }
 
 func (a *App) checkDiscordSlot(ctx context.Context, slot config.ClientCredentials, index int) config.AuthStatus {

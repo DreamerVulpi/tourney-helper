@@ -8,8 +8,10 @@ import (
 	entityLogger "github.com/dreamervulpi/tourney-helper/internal/entity/logger"
 	"github.com/dreamervulpi/tourney-helper/internal/infrastructure/startgg"
 	"github.com/dreamervulpi/tourney-helper/internal/usecase/logger"
+	challongeProvider "github.com/dreamervulpi/tourney-helper/internal/widgets/provider/challonge"
 	startggProvider "github.com/dreamervulpi/tourney-helper/internal/widgets/provider/startgg"
 	"github.com/dreamervulpi/tourney-helper/internal/widgets/renderer"
+	challongeRenderer "github.com/dreamervulpi/tourney-helper/internal/widgets/renderer/challonge"
 	startggRenderer "github.com/dreamervulpi/tourney-helper/internal/widgets/renderer/startgg"
 	"github.com/dreamervulpi/tourney-helper/internal/widgets/service"
 )
@@ -91,6 +93,35 @@ func (a *App) LaunchWidgetBracket(
 		client := startgg.NewClient(a.TournamentClient.HTTPClient)
 		provider = startggProvider.NewStartGGBracketProvider(client)
 		renderer = startggRenderer.NewStartGGRendererWithThemeProvider(a.ThemeProvider)
+
+	case "challonge":
+		slot, ok := cfgAuthorizations.Challonge.GetSlotByIndex(slotIndex)
+		if !ok {
+			err := fmt.Errorf("no slot with index=%d for challonge", slotIndex)
+			logger.Log(entityLogger.Error, err.Error())
+			return err
+		}
+		tourneyCred, tourneySlotIndex = slot, slotIndex
+
+		if tourneyCred.ClientID == "" {
+			err := fmt.Errorf("no clientID in challonge slot #%d", tourneySlotIndex+1)
+			logger.Log(entityLogger.Error, err.Error())
+			return err
+		}
+		if tourneyCred.SecretClient == "" {
+			err := fmt.Errorf("no secretClient in challonge slot #%d", tourneySlotIndex+1)
+			logger.Log(entityLogger.Error, err.Error())
+			return err
+		}
+
+		if err := a.AuthorizeChallonge(tourneyCred.ClientID, tourneyCred.SecretClient, tourneySlotIndex); err != nil {
+			logger.Log(entityLogger.Error, err.Error())
+			return err
+		}
+		logger.Log(entityLogger.Success, fmt.Sprintf("Challonge slot #%d authorized", tourneySlotIndex+1))
+
+		provider = challongeProvider.NewBracketProvider()
+		renderer = challongeRenderer.NewRenderer()
 
 	default:
 		err := fmt.Errorf("Unsupported tournament platform: %s", tournamentPlatform)

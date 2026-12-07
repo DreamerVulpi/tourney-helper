@@ -264,6 +264,7 @@ type WidgetBracketPanel struct {
 	FetchData              string
 	AutoRefresh            string
 	AutoRefreshHint        HelpQA
+	ChallongeEmbedNotice   string
 	ValidationUrlBracket   ValidationUrlBracket
 	FlagsLabel             string
 	FlagPlaceholder        string

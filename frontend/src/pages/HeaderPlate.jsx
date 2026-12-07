@@ -134,6 +134,10 @@ const HeaderPlate = ({
 
   return {
     tourney:  buildFor("tourney",  tournamentItems),
+    dbTourney: buildFor(
+      "tourney",
+      tournamentItems.filter((item) => item.platformId !== "challonge"),
+    ),
     delivery: buildFor("delivery", deliveryItems),
   };
 }, [selections, activeTab, tournamentItems, deliveryItems, locale]);
@@ -192,7 +196,7 @@ const HeaderPlate = ({
         label: locale.MultiSelectClient.TourneyLabel,
         labelWidth: "6rem",
         width: "22.2rem",
-        items: itemsByField.tourney,
+        items: itemsByField.dbTourney,
         icon: Trophy,
         maxVisible: 2,
         single: false,
@@ -224,7 +228,12 @@ const HeaderPlate = ({
     if (!cfg) return;
 
     const current = selections?.[activeTab]?.[fieldKey] || [];
-    const baseItems = fieldKey === "delivery" ? deliveryItems : tournamentItems;
+    const baseItems =
+      fieldKey === "delivery"
+        ? deliveryItems
+        : activeTab === "dbPlayers"
+          ? tournamentItems.filter((item) => item.platformId !== "challonge")
+          : tournamentItems;
     const busy = getAllBusyIds(selections, activeTab, fieldKey);
     const allowed = baseItems.filter((item) => !busy.has(item.id));
     if (allowed.length === 0) return;

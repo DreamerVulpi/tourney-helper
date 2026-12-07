@@ -2,6 +2,7 @@ package sender
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -107,11 +108,37 @@ func (s *MailingSession) Run(ctx context.Context) error {
 		logger.Log(entityLogger.Info, "Notification System | Starting process...")
 		started := time.Now()
 		logger.Log(entityLogger.Info, fmt.Sprintf("Notification System | Cycle started at %s", started.Format("15:04:05")))
+
+		waitOverride := time.Duration(0)
 		if err := s.Process(ctx, slug); err != nil {
 			if ctx.Err() != nil {
 				return ctx.Err()
 			}
 			logger.Log(entityLogger.Error, fmt.Sprintf("Notification System | Error: %v", err))
+
+			if delay, ok := rateLimitDelay(err); ok {
+				logger.Log(entityLogger.Warning, fmt.Sprintf(
+					"Notification System | Rate limited by tournament platform; retry after %v",
+					delay,
+				))
+				if delay <= s.ReminderInterval {
+					if sleepErr := sleepContext(ctx, delay); sleepErr != nil {
+						return sleepErr
+					}
+					logger.Log(entityLogger.Info, "Notification System | Retrying cycle after rate limit")
+					if retryErr := s.Process(ctx, slug); retryErr != nil {
+						if ctx.Err() != nil {
+							return ctx.Err()
+						}
+						logger.Log(entityLogger.Error, fmt.Sprintf("Notification System | Retry error: %v", retryErr))
+						if retryDelay, ok := rateLimitDelay(retryErr); ok {
+							waitOverride = retryDelay
+						}
+					}
+				} else {
+					waitOverride = delay
+				}
+			}
 		}
 
 		elapsed := time.Since(started)
@@ -128,6 +155,9 @@ func (s *MailingSession) Run(ctx context.Context) error {
 			))
 			wait = s.ReminderInterval
 		}
+		if waitOverride > wait {
+			wait = waitOverride
+		}
 
 		timer := time.NewTimer(wait)
 		select {
@@ -136,6 +166,37 @@ func (s *MailingSession) Run(ctx context.Context) error {
 			return ctx.Err()
 		case <-timer.C:
 		}
+	}
+}
+
+const defaultRateLimitDelay = 60 * time.Second
+
+type rateLimitError interface {
+	error
+	IsRateLimit() bool
+	RetryAfterDuration() time.Duration
+}
+
+func rateLimitDelay(err error) (time.Duration, bool) {
+	var target rateLimitError
+	if !errors.As(err, &target) || !target.IsRateLimit() {
+		return 0, false
+	}
+	delay := target.RetryAfterDuration()
+	if delay <= 0 {
+		delay = defaultRateLimitDelay
+	}
+	return delay, true
+}
+
+func sleepContext(ctx context.Context, delay time.Duration) error {
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		return nil
 	}
 }
 

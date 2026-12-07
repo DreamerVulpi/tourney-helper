@@ -4,6 +4,7 @@ import {
   LoadWidgetsCfg,
   LoadAuthorizations,
   RestoreClientStatuses,
+  SaveSettingsApp,
   GetActiveProfileName,
   GetOAuthBaseURL,
   GetWidgetBaseURL,
@@ -414,10 +415,36 @@ export async function hydrateFromBackend({ markLoaded = false } = {}) {
     useAppStore.getState().authorizations
   );
 
+  const dbTourney = pruned?.dbPlayers?.tourney;
+  const cleanedDbTourney = Array.isArray(dbTourney)
+    ? dbTourney.filter((id) => !String(id).startsWith("challonge:"))
+    : [];
+  const removedChallongeFromDb =
+    Array.isArray(dbTourney) && cleanedDbTourney.length !== dbTourney.length;
+
+  const sanitizedSelections = removedChallongeFromDb
+    ? {
+        ...pruned,
+        dbPlayers: {
+          ...(pruned.dbPlayers || {}),
+          tourney: cleanedDbTourney,
+        },
+      }
+    : pruned;
+
   store.setSettings((prev) => ({
     ...prev,
-    integrationsSelections: pruned,
+    integrationsSelections: sanitizedSelections,
   }));
+
+  if (removedChallongeFromDb && settings) {
+    SaveSettingsApp({
+      ...settings,
+      integrationsSelections: sanitizedSelections,
+    }).catch((err) =>
+      console.warn("Failed to persist sanitized integrations selections:", err),
+    );
+  }
 
   store.setSelectionsHydrated(true);
 }

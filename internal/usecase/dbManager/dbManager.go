@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"strings"
 	"time"
 
 	entityApp "github.com/dreamervulpi/tourney-helper/internal/entity/app"
@@ -209,6 +210,53 @@ func (db *Database) GetParticipant(ctx context.Context, p entitySender.Participa
 	}
 
 	return db.buildDataOfParticipant(responseParticipant, responseMessenger, responseTournamentAccount, responseStats, p), nil
+}
+
+func (db *Database) GetParticipantByNickname(ctx context.Context, p entitySender.Participant) (entitySender.Participant, error) {
+	if err := ctx.Err(); err != nil {
+		return entitySender.Participant{}, err
+	}
+	nickname := strings.TrimSpace(p.GameNickname)
+	if nickname == "" {
+		return entitySender.Participant{}, sql.ErrNoRows
+	}
+
+	participant, err := db.Participant.GetParticipantByNicknameInsensitive(ctx,
+		entityDB.ParticipantGetRequestByNickname{Nickname: nickname})
+	if err != nil {
+		return entitySender.Participant{}, err
+	}
+
+	var responseMessenger entityDB.ParticipantAccountGetResponse
+	if p.MessengerName != "" {
+		responseMessenger, err = db.Accounts.GetParticipantAccountByParticipantAndPlatform(ctx,
+			participant.Id, p.MessengerName)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return entitySender.Participant{}, fmt.Errorf("db | failed to get messenger account by participant: %w", err)
+		}
+	}
+
+	var responseTournament entityDB.ParticipantAccountGetResponse
+	if p.TournamentPlatformName != "" {
+		responseTournament, err = db.Accounts.GetParticipantAccountByParticipantAndPlatform(ctx,
+			participant.Id, p.TournamentPlatformName)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return entitySender.Participant{}, fmt.Errorf("db | failed to get tournament account by nickname: %w", err)
+		}
+	}
+
+	responseStats, errStats := db.findStatsParticipant(ctx, participant.Id, p.GameName)
+	if errStats != nil && !errors.Is(errStats, sql.ErrNoRows) {
+		return entitySender.Participant{}, fmt.Errorf("db | failed to get participant stats by nickname: %w", errStats)
+	}
+
+	participantData, err := db.Participant.GetParticipantById(ctx,
+		entityDB.ParticipantGetRequestById{Id: participant.Id})
+	if err != nil {
+		return entitySender.Participant{}, fmt.Errorf("db | failed to get participant by nickname: %w", err)
+	}
+
+	return db.buildDataOfParticipant(participantData, responseMessenger, responseTournament, responseStats, p), nil
 }
 
 func (db *Database) EditParticipant(ctx context.Context, p entitySender.Participant, ban *entityApp.BanRequest) error {

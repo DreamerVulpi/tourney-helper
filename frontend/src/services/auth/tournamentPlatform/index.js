@@ -1,7 +1,9 @@
+import { authorizeChallonge } from "./challonge.js";
 import { authorizeStartgg } from "./startgg.js";
 
 const platformHandlers = {
   startgg: authorizeStartgg,
+  challonge: authorizeChallonge,
 };
 
 export const authorizeTournamentPlatform = async (

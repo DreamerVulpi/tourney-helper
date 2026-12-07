@@ -47,6 +47,11 @@ type Bracket struct {
 	Label            string
 	Sets             []Set
 	PreviousBrackets []ProgressionTarget
+
+	// EmbedURL is used by external bracket embeds (for example Challonge).
+	EmbedURL string
+	// Rounds contains round numbers exposed by the external bracket.
+	Rounds []int
 }
 
 type PlayerView struct {

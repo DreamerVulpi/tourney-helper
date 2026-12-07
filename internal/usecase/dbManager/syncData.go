@@ -2,6 +2,8 @@ package dbManager
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 
 	entityDB "github.com/dreamervulpi/tourney-helper/internal/entity/db"
 	entitySender "github.com/dreamervulpi/tourney-helper/internal/entity/sender"
@@ -85,6 +87,26 @@ func (db *Database) syncTournamentAccount(ctx context.Context, api, database ent
 		PlatformLogin: database.TournamentPlatformLogin,
 		IsFound:       database.IsFound,
 	}
+
+	if database.TournamentPlatformName != "" && database.TournamentPlatformID != "" && database.TournamentPlatformID != "N/D" {
+		_, err := db.Accounts.GetParticipantAccountByParticipantAndPlatform(ctx,
+			database.Id, database.TournamentPlatformName)
+		if errors.Is(err, sql.ErrNoRows) {
+			_, addErr := db.Accounts.AddParticipantAccount(ctx, entityDB.ParticipantAccountAddRequest{
+				ParticipantId: database.Id,
+				PlatformName:  database.TournamentPlatformName,
+				PlatformId:    database.TournamentPlatformID,
+				ContactData:   database.ContactData,
+				PlatformLogin: database.TournamentPlatformLogin,
+				IsFound:       database.IsFound,
+			})
+			return addErr
+		}
+		if err != nil {
+			return err
+		}
+	}
+
 	needUpdate := false
 
 	if shouldReplace(api.TournamentPlatformID, database.TournamentPlatformID) {

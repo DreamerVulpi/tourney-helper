@@ -380,6 +380,9 @@ type Mailing struct {
 	Stop                        string
 	TelegramChatIDRequired      string
 	TelegramDebugUserIDRequired string
+	ChallongeWarningTitle       string
+	ChallongeWarningMessage     string
+	ChallongeWarningConfirm     string
 }
 
 type RulesOfTournament struct {

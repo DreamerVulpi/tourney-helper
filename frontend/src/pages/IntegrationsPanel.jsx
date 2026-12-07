@@ -551,8 +551,15 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
                     onClick={() => handlePlatformClick("startgg")}
                     themeClasses={themeClasses}
                   />
-                  <PlatformBtn label="Challonge (WIP)" themeClasses={themeClasses} locked />
-                  <PlatformBtn label="Toornament (WIP)" themeClasses={themeClasses} locked />
+                  <PlatformBtn
+                    label="Challonge"
+                    authorizedCount={getAuthorizedCount("challonge")}
+                    reauthCount={getReauthCount("challonge")}
+                    slotsCount={getOccupiedCount("challonge")}
+                    active={activeAuthorizationSettings === "challonge"}
+                    onClick={() => handlePlatformClick("challonge")}
+                    themeClasses={themeClasses}
+                  />
                 </>
               )}
 

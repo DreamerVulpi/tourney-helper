@@ -158,6 +158,12 @@ const NotificationMonitorModal = ({
             value={`${dataSource.metrics?.Totals?.RequestDuration?.AverageMs ?? 0} ${locale.Ms}`}
           />
         </div>
+        {dataSource.metrics?.State?.LastError && (
+          <div className="flex items-start gap-2 px-2 text-xs text-red-500">
+            <AlertTriangle size={14} className="mt-0.5 shrink-0" />
+            <span className="break-all">{dataSource.metrics.State.LastError}</span>
+          </div>
+        )}
       </div>
 
       {/* Delivery channels */}
