@@ -1412,8 +1412,12 @@ var Ru = Ui{
 		},
 		UrlToTournamentLabel: "Ссылка на турнирную сетку",
 		DefaultLocaleLabel:   "Стандартная локаль",
-		GenreOrGameLabel:     "Жанр/Игра",
-		ListOfGamesLabel:     "Список игр",
+		DefaultLocaleHint: HelpQA{
+			Question: "Стандартная локаль",
+			Answer:   "Язык рассылки по умолчанию, если для игрока не указаны роли/ID для локалей.",
+		},
+		GenreOrGameLabel: "Жанр/Игра",
+		ListOfGamesLabel: "Список игр",
 		RulesOfTournament: RulesOfTournament{
 			Label:          "Правила турнира",
 			StandardFormat: "Стандартный формат",
@@ -1458,8 +1462,16 @@ var Ru = Ui{
 			ChallongeWarningConfirm:     "Продолжить рассылку",
 		},
 		InvitationStructureLabel: "Структура приглашения",
-		InvitationContentLabel:   "Содержимое приглашения",
-		SlotLabel:                "Слот",
+		InvitationStructureHint: HelpQA{
+			Question: "Структура приглашения",
+			Answer:   "Поля можно перетаскивать для изменения порядка. Также можно скрыть отдельное поле или целый раздел.",
+		},
+		InvitationContentLabel: "Содержимое приглашения",
+		InvitationContentHint: HelpQA{
+			Question: "Содержимое приглашения",
+			Answer:   "Настройте содержимое приглашения для правил турнира, лобби и логотипа.",
+		},
+		SlotLabel: "Слот",
 		SlotHint: HelpQA{
 			Question: "Слот",
 			Answer:   "Несколько независимых конфигураций уведомлений. Переключайте слоты, чтобы использовать другую конфигурацию.",

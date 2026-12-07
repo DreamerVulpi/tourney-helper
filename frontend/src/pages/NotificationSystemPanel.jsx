@@ -42,6 +42,7 @@ import { useClientsFromRefs } from "../hooks/App/useClientsFromRefs.jsx"
 import { useHotkeyAction } from "../hooks/App/useHotkeys.jsx";
 import { UpdateMailingConfig } from "../../wailsjs/go/application/App.js";
 import { HotkeyHint } from "../components/ui/HotkeyHint.jsx";
+import { HelpHint } from "../components/ui/HelpHint.jsx";
 import InvitationStructureEditor from "../components/NotificationSystemPanel/InvitationStructureEditor.jsx";
 import { normalizeInvitationStructure } from "../utils/NotificationSystemPanel.jsx/invitationStructure.js";
 import PromptModal from "../components/modals/PromptModal.jsx";
@@ -344,8 +345,13 @@ const NotificationSystemPlate = ({
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch flex-1 min-h-0">
         {/* Column 1: invitation structure */}
         <div className="xl:col-span-5 flex flex-col min-h-0 h-full">
-          <div className="mb-2 text-[10px] font-black uppercase italic tracking-tight text-amber-500">
+          <div className="mb-2 flex items-center justify-center gap-1 text-[10px] font-black uppercase italic tracking-tight text-amber-500">
             {locale.InvitationStructureLabel}
+            <HelpHint
+              hint={locale.InvitationStructureHint}
+              themeClasses={themeClasses}
+              className="ml-0"
+            />
           </div>
           <InvitationStructureEditor
             structure={invitationStructure}
@@ -357,8 +363,13 @@ const NotificationSystemPlate = ({
 
         {/* Column 2: invitation content */}
         <div className="xl:col-span-4 flex flex-col min-h-0 h-full">
-          <div className="mb-2 text-[10px] font-black uppercase italic tracking-tight text-amber-500">
+          <div className="mb-2 flex items-center justify-center gap-1 text-[10px] font-black uppercase italic tracking-tight text-amber-500">
             {locale.InvitationContentLabel}
+            <HelpHint
+              hint={locale.InvitationContentHint}
+              themeClasses={themeClasses}
+              className="ml-0"
+            />
           </div>
           <TabbedSection
             tabs={TOOL_TABS}
@@ -684,7 +695,15 @@ const NotificationSystemPlate = ({
   
             <Field
               variant="select"
-              label={locale.DefaultLocaleLabel}
+              label={
+                <>
+                  {locale.DefaultLocaleLabel}
+                  <HelpHint
+                    hint={locale.DefaultLocaleHint}
+                    themeClasses={themeClasses}
+                  />
+                </>
+              }
               icon={Languages}
               value={defaultLocale}
               onChange={handleDefaultLocaleChange}

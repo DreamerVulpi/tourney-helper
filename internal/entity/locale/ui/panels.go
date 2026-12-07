@@ -122,6 +122,7 @@ type NotificationSystemPanel struct {
 	Platform                 Platform
 	UrlToTournamentLabel     string
 	DefaultLocaleLabel       string
+	DefaultLocaleHint        HelpQA
 	GenreOrGameLabel         string
 	ListOfGamesLabel         string
 	RulesOfTournament        RulesOfTournament
@@ -130,7 +131,9 @@ type NotificationSystemPanel struct {
 	Mailing                  Mailing
 	Logs                     NspLogs
 	InvitationStructureLabel string
+	InvitationStructureHint  HelpQA
 	InvitationContentLabel   string
+	InvitationContentHint    HelpQA
 	SlotLabel                string
 	SlotHint                 HelpQA
 	RenameSlotTitle          string

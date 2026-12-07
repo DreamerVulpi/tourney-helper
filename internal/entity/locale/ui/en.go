@@ -1413,8 +1413,12 @@ Switch between slots to change the appearance and data without reconfiguring eve
 		},
 		UrlToTournamentLabel: "Tournament Bracket URL",
 		DefaultLocaleLabel:   "Default locale",
-		GenreOrGameLabel:     "Genre/Game",
-		ListOfGamesLabel:     "Games List",
+		DefaultLocaleHint: HelpQA{
+			Question: "Default locale",
+			Answer:   "Default mailing language used when no locale role/ID is specified for a player.",
+		},
+		GenreOrGameLabel: "Genre/Game",
+		ListOfGamesLabel: "Games List",
 		RulesOfTournament: RulesOfTournament{
 			Label:          "Tournament Rules",
 			StandardFormat: "Standard Format",
@@ -1459,8 +1463,16 @@ Switch between slots to change the appearance and data without reconfiguring eve
 			ChallongeWarningConfirm:     "Continue mailing",
 		},
 		InvitationStructureLabel: "Invitation structure",
-		InvitationContentLabel:   "Invitation content",
-		SlotLabel:                "Slot",
+		InvitationStructureHint: HelpQA{
+			Question: "Invitation structure",
+			Answer:   "Drag fields to change their order. You can also hide an individual field or an entire section.",
+		},
+		InvitationContentLabel: "Invitation content",
+		InvitationContentHint: HelpQA{
+			Question: "Invitation content",
+			Answer:   "Configure the invitation content for tournament rules, lobby, and logo.",
+		},
+		SlotLabel: "Slot",
 		SlotHint: HelpQA{
 			Question: "Slot",
 			Answer:   "Multiple independent notification configurations. Switch slots to use a different setup.",
