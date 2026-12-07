@@ -269,13 +269,14 @@ func (a *App) LoadProfile() error {
 		logger.Log(entityLogger.Warning, "tools configs not loaded, using defaults values: "+err.Error())
 		toolsCfg = config.NewDefaultTools()
 	}
-	a.NotificationSystemCfg = &toolsCfg.NotificationSystem
 
 	authorizationsCfg, err := config.LoadAuthorizations(a.ActiveProfile)
 	if err != nil {
 		logger.Log(entityLogger.Warning, "authorizations not loaded, using defaults values: "+err.Error())
 		authorizationsCfg = config.NewEmptyAuthorizations()
 	}
+	a.ensureNotificationDefaultLocale(&toolsCfg, authorizationsCfg)
+	a.NotificationSystemCfg = &toolsCfg.NotificationSystem
 	a.AuthorizationsCfg = authorizationsCfg
 	return nil
 }

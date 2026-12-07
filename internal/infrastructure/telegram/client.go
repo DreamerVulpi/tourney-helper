@@ -142,14 +142,39 @@ func (c *Client) SendMessage(
 	return c.sendMessage(ctx, chatID, text, keyboard, "")
 }
 
-// SendMessageHTML sends a message with Telegram HTML formatting enabled.
-func (c *Client) SendMessageHTML(
+// SendMessageMarkdown sends a message with Telegram MarkdownV2 formatting enabled.
+func (c *Client) SendMessageMarkdown(
 	ctx context.Context,
 	chatID string,
 	text string,
 	keyboard *entityTelegram.InlineKeyboardMarkup,
 ) (*entityTelegram.Message, error) {
-	return c.sendMessage(ctx, chatID, text, keyboard, "HTML")
+	return c.sendMessage(ctx, chatID, text, keyboard, "MarkdownV2")
+}
+
+// SendPhotoMarkdown sends a photo with a MarkdownV2 caption and optional inline keyboard.
+func (c *Client) SendPhotoMarkdown(
+	ctx context.Context,
+	chatID string,
+	photo string,
+	caption string,
+	keyboard *entityTelegram.InlineKeyboardMarkup,
+) (*entityTelegram.Message, error) {
+	payload := map[string]any{
+		"chat_id":    chatIDValue(chatID),
+		"photo":      photo,
+		"caption":    caption,
+		"parse_mode": "MarkdownV2",
+	}
+	if keyboard != nil {
+		payload["reply_markup"] = keyboard
+	}
+
+	var message entityTelegram.Message
+	if err := c.call(ctx, "sendPhoto", payload, &message); err != nil {
+		return nil, err
+	}
+	return &message, nil
 }
 
 func (c *Client) sendMessage(

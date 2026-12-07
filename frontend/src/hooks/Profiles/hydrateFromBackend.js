@@ -14,6 +14,7 @@ import { normalizePreviewResolution } from "../../utils/widgetPreview.js";
 import { DEFAULT_FORMAT_OFFSET, normalizeFormatOffset } from "../../utils/formatOffset.js";
 import { resolveHotkeys } from "../../utils/hotkeys.js";
 import { normalizeFlagCode } from "../../utils/flagCodes.js";
+import { normalizeInvitationStructure } from "../../utils/NotificationSystemPanel.jsx/invitationStructure.js";
 
 const normalizeSide = (side, fallbackName) => ({
   teamTag:    side?.teamTag    ?? "",
@@ -192,6 +193,31 @@ const normalizeSlotNames = (names) => {
   });
 };
 
+const normalizeNotificationSystemCfg = (ns) => ({
+  urlToTournament: ns?.urlToTournament ?? "",
+  tournamentSlug: ns?.tournamentSlug ?? "",
+  bracketID: ns?.bracketID ?? "",
+  defaultLocale: ns?.defaultLocale ?? "en",
+  rules: {
+    standardFormat: normalizeFormat(ns?.rules?.standardFormat, "FT2"),
+    finalsFormat: normalizeFormat(ns?.rules?.finalsFormat, "FT3"),
+    rounds: Number(ns?.rules?.rounds) || 3,
+    duration: Number(ns?.rules?.duration) || 60,
+    stage: ns?.rules?.stage ?? "Random",
+  },
+  stream: {
+    area: ns?.stream?.area ?? "Any",
+    language: ns?.stream?.language ?? "EN",
+    conn: ns?.stream?.conn ?? "Wired",
+    crossplatform: ns?.stream?.crossplatform ?? false,
+    passcode: ns?.stream?.passcode ?? "0000",
+    linkToLobby: ns?.stream?.linkToLobby ?? "",
+  },
+  logo: { img: ns?.logo?.img ?? "" },
+  game: { name: ns?.game?.name ?? "tekken" },
+  invitationStructure: normalizeInvitationStructure(ns?.invitationStructure),
+});
+
 export async function hydrateFromBackend({ markLoaded = false } = {}) {
   const store = useAppStore.getState();
 
@@ -278,29 +304,23 @@ export async function hydrateFromBackend({ markLoaded = false } = {}) {
   // 3. Tools
   const tools = await LoadToolsCfg();
   if (tools) {
-    const ns = tools?.notificationSystem ?? {};
+    const activeSlot = clampSlotIndex(tools?.activeNotificationSystemSlot);
+    const notificationSystem = normalizeNotificationSystemCfg(tools?.notificationSystem);
+    const slots = normalizeSlots(
+      tools?.notificationSystemSlots,
+      notificationSystem,
+      normalizeNotificationSystemCfg,
+    );
+    slots[activeSlot] = notificationSystem;
+
     store.setTools((prev) => ({
       ...(prev ?? {}),
-      notificationSystem: {
-        urlToTournament: ns.urlToTournament ?? "",
-        rules: {
-          standardFormat: normalizeFormat(ns.rules?.standardFormat, "FT2"),
-          finalsFormat:   normalizeFormat(ns.rules?.finalsFormat,   "FT3"),
-          rounds:         Number(ns.rules?.rounds)         || 3,
-          duration:       Number(ns.rules?.duration)       || 60,
-          stage:          ns.rules?.stage ?? "Random",
-        },
-        stream: {
-          area:          ns.stream?.area          ?? "Any",
-          language:      ns.stream?.language      ?? "EN",
-          conn:          ns.stream?.conn          ?? "Wired",
-          crossplatform: ns.stream?.crossplatform ?? false,
-          passcode:      ns.stream?.passcode      ?? "0000",
-          linkToLobby:   ns.stream?.linkToLobby   ?? "",
-        },
-        logo: { img: ns.logo?.img ?? "" },
-        game: { name: ns.game?.name ?? "tekken" },
-      },
+      notificationSystem,
+      notificationSystemSlots: slots,
+      notificationSystemSlotNames: normalizeSlotNames(
+        tools?.notificationSystemSlotNames,
+      ),
+      activeNotificationSystemSlot: activeSlot,
     }));
   }
 

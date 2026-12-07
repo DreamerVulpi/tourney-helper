@@ -139,6 +139,9 @@ export interface WidgetsCfg {
 
 export interface ToolsCfg {
   notificationSystem: NotificationSystemCfg;
+  notificationSystemSlots: NotificationSystemCfg[];
+  notificationSystemSlotNames: string[];
+  activeNotificationSystemSlot: number;
 }
 
 export interface RulesMatches {
@@ -163,14 +166,32 @@ export interface DeliveryClientRef {
   clientId: string;
 }
 
+export interface InvitationField {
+  id: string;
+  visible: boolean;
+}
+
+export interface InvitationSection {
+  id: string;
+  visible: boolean;
+  normal: InvitationField[];
+  stream: InvitationField[];
+}
+
+export interface InvitationStructure {
+  sections: InvitationSection[];
+}
+
 export interface NotificationSystemCfg {
   urlToTournament: string;
   tournamentSlug: string;
   bracketID: string;
+  defaultLocale: string;
   rules: RulesMatches;
   stream: StreamLobby;
   logo: { img: string };
   game: { name: string };
+  invitationStructure: InvitationStructure;
 }
 
 /** Статус одного клиента/слота */

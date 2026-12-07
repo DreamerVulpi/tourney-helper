@@ -254,18 +254,39 @@ type DeliveryClientRef struct {
 // Tools (tools.toml)
 // ============================================================
 
+type InvitationField struct {
+	ID      string `toml:"id" json:"id"`
+	Visible bool   `toml:"visible" json:"visible"`
+}
+
+type InvitationSection struct {
+	ID      string            `toml:"id" json:"id"`
+	Visible bool              `toml:"visible" json:"visible"`
+	Normal  []InvitationField `toml:"normal" json:"normal"`
+	Stream  []InvitationField `toml:"stream" json:"stream"`
+}
+
+type InvitationStructure struct {
+	Sections []InvitationSection `toml:"sections" json:"sections"`
+}
+
 type NotificationSystem struct {
-	UrlToTournament string       `toml:"urlToTournament" json:"urlToTournament"`
-	TournamentSlug  string       `toml:"tournamentSlug" json:"tournamentSlug"`
-	BracketId       string       `toml:"bracketID" json:"bracketID"`
-	Rules           RulesMatches `toml:"rules" json:"rules"`
-	Stream          StreamLobby  `toml:"stream" json:"stream"`
-	Logo            Logo         `toml:"logo" json:"logo"`
-	Game            GameConfig   `toml:"game" json:"game"`
+	UrlToTournament     string              `toml:"urlToTournament" json:"urlToTournament"`
+	TournamentSlug      string              `toml:"tournamentSlug" json:"tournamentSlug"`
+	BracketId           string              `toml:"bracketID" json:"bracketID"`
+	DefaultLocale       string              `toml:"defaultLocale" json:"defaultLocale"`
+	Rules               RulesMatches        `toml:"rules" json:"rules"`
+	Stream              StreamLobby         `toml:"stream" json:"stream"`
+	Logo                Logo                `toml:"logo" json:"logo"`
+	Game                GameConfig          `toml:"game" json:"game"`
+	InvitationStructure InvitationStructure `toml:"invitationStructure" json:"invitationStructure"`
 }
 
 type ToolsCfg struct {
-	NotificationSystem NotificationSystem `toml:"notificationSystem" json:"notificationSystem"`
+	NotificationSystem           NotificationSystem   `toml:"notificationSystem" json:"notificationSystem"`
+	NotificationSystemSlots      []NotificationSystem `toml:"notificationSystemSlots" json:"notificationSystemSlots"`
+	NotificationSystemSlotNames  []string             `toml:"notificationSystemSlotNames" json:"notificationSystemSlotNames"`
+	ActiveNotificationSystemSlot int                  `toml:"activeNotificationSystemSlot" json:"activeNotificationSystemSlot"`
 }
 
 // ============================================================

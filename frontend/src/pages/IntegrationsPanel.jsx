@@ -22,7 +22,6 @@ import { getThemeClasses } from "../utils/themeClasses";
 import PanelTemplate from "../components/layout/PanelTemplate";
 import { useTournamentPlatform } from "../hooks/useTournamentPlatform.jsx";
 import { useMessengerAuth } from "../hooks/useMessengerAuth.jsx";
-import { locales } from "../utils/listLocales.js";
 import { updatePlatformSlot, isSlotOccupied } from "../utils/authorizations";
 import {
   AUTH_STATUS,
@@ -278,13 +277,6 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
     isOpen: false,
     message: "",
   });
-
-  const handleDefaultLocaleChange = useCallback(
-    (value) => {
-      patchRoles({ default: value });
-    },
-    [activeAuthorizationSettings, activeSlotIndex, authorizations]
-  );
 
   const TOURNAMENT_IDS = ["startgg", "challonge"];
   const MESSENGER_IDS = ["discord", "telegram"];
@@ -711,28 +703,17 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
                           themeClasses={themeClasses}
                         />
 
-                        <div className="grid grid-cols-2 gap-2">
-                          <Field
-                            label={locale.Platform.TokenBot + "*"}
-                            icon={Key}
-                            variant="password"
-                            value={getCurrentSlot()?.token || ""}
-                            onChange={(v) => {
-                              invalidateAuth();
-                              patchSlot({ token: v });
-                            }}
-                            themeClasses={themeClasses}
-                          />
-                          <Field
-                            label={locale.Platform.DefaultLocale}
-                            variant="select"
-                            value={getCurrentSlot()?.roles?.default || "en"}
-                            icon={Languages}
-                            onChange={handleDefaultLocaleChange}
-                            items={locales}
-                            themeClasses={themeClasses}
-                          />
-                        </div>
+                        <Field
+                          label={locale.Platform.TokenBot + "*"}
+                          icon={Key}
+                          variant="password"
+                          value={getCurrentSlot()?.token || ""}
+                          onChange={(v) => {
+                            invalidateAuth();
+                            patchSlot({ token: v });
+                          }}
+                          themeClasses={themeClasses}
+                        />
 
                         <div className="grid grid-cols-2 gap-2">
                           <Field
@@ -812,28 +793,17 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
                     {/* --- TELEGRAM --- */}
                     {activeAuthorizationSettings === "telegram" && (
                       <>
-                        <div className="grid grid-cols-2 gap-2">
-                          <Field
-                            label={locale.Platform.TokenBot + "*"}
-                            icon={Key}
-                            variant="password"
-                            value={getCurrentSlot()?.token || ""}
-                            onChange={(v) => {
-                              invalidateAuth();
-                              patchSlot({ token: v });
-                            }}
-                            themeClasses={themeClasses}
-                          />
-                          <Field
-                            label={locale.Platform.DefaultLocale}
-                            variant="select"
-                            value={getCurrentSlot()?.roles?.default || "en"}
-                            icon={Languages}
-                            onChange={handleDefaultLocaleChange}
-                            items={locales}
-                            themeClasses={themeClasses}
-                          />
-                        </div>
+                        <Field
+                          label={locale.Platform.TokenBot + "*"}
+                          icon={Key}
+                          variant="password"
+                          value={getCurrentSlot()?.token || ""}
+                          onChange={(v) => {
+                            invalidateAuth();
+                            patchSlot({ token: v });
+                          }}
+                          themeClasses={themeClasses}
+                        />
 
                         <div className="grid grid-cols-2 gap-2">
                           <Field

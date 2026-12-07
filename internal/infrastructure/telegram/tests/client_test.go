@@ -93,6 +93,62 @@ func TestClient_SendMessage_WithButton(t *testing.T) {
 	}
 }
 
+func TestClient_SendMessageMarkdown_UsesMarkdownV2(t *testing.T) {
+	var got map[string]any
+
+	client, closeServer := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/botTEST_TOKEN/sendMessage" {
+			t.Fatalf("unexpected path: %s", r.URL.Path)
+		}
+		if err := json.NewDecoder(r.Body).Decode(&got); err != nil {
+			t.Fatalf("decode body: %v", err)
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"ok": true,
+			"result": map[string]any{
+				"message_id": 1,
+				"chat":       map[string]any{"id": 100, "type": "private"},
+			},
+		})
+	})
+	defer closeServer()
+
+	if _, err := client.SendMessageMarkdown(context.Background(), "100", "*hello*", nil); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got["parse_mode"] != "MarkdownV2" {
+		t.Fatalf("expected MarkdownV2 parse mode, got %#v", got["parse_mode"])
+	}
+}
+
+func TestClient_SendPhotoMarkdown_UsesMarkdownV2(t *testing.T) {
+	var got map[string]any
+
+	client, closeServer := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/botTEST_TOKEN/sendPhoto" {
+			t.Fatalf("unexpected path: %s", r.URL.Path)
+		}
+		if err := json.NewDecoder(r.Body).Decode(&got); err != nil {
+			t.Fatalf("decode body: %v", err)
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"ok": true,
+			"result": map[string]any{
+				"message_id": 1,
+				"chat":       map[string]any{"id": 100, "type": "private"},
+			},
+		})
+	})
+	defer closeServer()
+
+	if _, err := client.SendPhotoMarkdown(context.Background(), "100", "https://example.com/logo.png", "*caption*", nil); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got["parse_mode"] != "MarkdownV2" {
+		t.Fatalf("expected MarkdownV2 parse mode, got %#v", got["parse_mode"])
+	}
+}
+
 func TestClient_APIError_WithRetryAfter(t *testing.T) {
 	client, closeServer := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(map[string]any{

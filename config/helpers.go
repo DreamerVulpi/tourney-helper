@@ -112,6 +112,7 @@ func NewDefaultSettings() SettingsApplicationCfg {
 			"openHelp":                  "F1",
 			"widgetNextTheme":           "Ctrl+Shift+T",
 			"widgetNextSlot":            "Ctrl+Shift+S",
+			"notificationNextSlot":      "Ctrl+Shift+N",
 			"pageNotifications":         "Ctrl+1",
 			"pageDatabase":              "Ctrl+2",
 			"pageWidgetBracket":         "Ctrl+3",
@@ -175,7 +176,10 @@ func (c *WidgetsCfg) EnsureScoreboardDefaults() bool {
 	return true
 }
 
-const WidgetSlotCount = 5
+const (
+	WidgetSlotCount             = 5
+	NotificationSystemSlotCount = 5
+)
 
 func NewDefaultWidgets() WidgetsCfg {
 	bracket := WidgetBracket{
@@ -348,29 +352,197 @@ func (c *WidgetsCfg) SyncActiveSlots() {
 	c.ScoreboardSlots[c.ActiveScoreboardSlot] = c.Scoreboard
 }
 
-func NewDefaultTools() ToolsCfg {
-	return ToolsCfg{
-		NotificationSystem: NotificationSystem{
-			UrlToTournament: "",
-			Rules: RulesMatches{
-				StandardFormat: "FT2",
-				FinalsFormat:   "FT3",
-				Stage:          "Any",
-				Rounds:         3,
-				Duration:       60,
+func invitationFields(ids ...string) []InvitationField {
+	fields := make([]InvitationField, 0, len(ids))
+	for _, id := range ids {
+		fields = append(fields, InvitationField{ID: id, Visible: true})
+	}
+	return fields
+}
+
+func DefaultInvitationStructure() InvitationStructure {
+	return InvitationStructure{
+		Sections: []InvitationSection{
+			{
+				ID:      "contact",
+				Visible: true,
+				Normal:  invitationFields("nickname", "game_id", "messenger", "checkin"),
+				Stream:  invitationFields("nickname", "stream_link", "checkin"),
 			},
-			Stream: StreamLobby{
-				Area:          "Any",
-				Language:      "EN",
-				Conn:          "Wired",
-				Crossplatform: false,
-				Passcode:      "0000",
-				LinkToLobby:   "",
+			{
+				ID:      "settings",
+				Visible: true,
+				Normal:  invitationFields("format", "stage", "rounds", "duration", "crossplay"),
+				Stream:  invitationFields("region", "connection", "crossplatform", "passcode", "lobby_link"),
 			},
-			Logo: Logo{Img: ""},
-			Game: GameConfig{Name: "tekken"},
 		},
 	}
+}
+
+func ensureInvitationFields(fields []InvitationField, defaults []InvitationField) []InvitationField {
+	present := make(map[string]struct{}, len(fields))
+	for _, field := range fields {
+		present[field.ID] = struct{}{}
+	}
+	for _, field := range defaults {
+		if _, ok := present[field.ID]; !ok {
+			fields = append(fields, field)
+		}
+	}
+	return fields
+}
+
+func (s *InvitationStructure) EnsureInvitationStructure() {
+	if len(s.Sections) == 0 {
+		s.Sections = DefaultInvitationStructure().Sections
+		return
+	}
+
+	for i := range s.Sections {
+		switch s.Sections[i].ID {
+		case "contact":
+			s.Sections[i].Normal = ensureInvitationFields(s.Sections[i].Normal, invitationFields("nickname", "game_id", "messenger", "checkin"))
+			s.Sections[i].Stream = ensureInvitationFields(s.Sections[i].Stream, invitationFields("nickname", "stream_link", "checkin"))
+		case "settings":
+			s.Sections[i].Normal = ensureInvitationFields(s.Sections[i].Normal, invitationFields("format", "stage", "rounds", "duration", "crossplay"))
+			s.Sections[i].Stream = ensureInvitationFields(s.Sections[i].Stream, invitationFields("region", "connection", "crossplatform", "passcode", "lobby_link"))
+		}
+	}
+
+	ensure := func(id string, normal, stream []string) {
+		for _, section := range s.Sections {
+			if section.ID == id {
+				return
+			}
+		}
+		s.Sections = append(s.Sections, InvitationSection{
+			ID:      id,
+			Visible: true,
+			Normal:  invitationFields(normal...),
+			Stream:  invitationFields(stream...),
+		})
+	}
+	ensure("contact",
+		[]string{"nickname", "game_id", "messenger", "checkin"},
+		[]string{"nickname", "stream_link", "checkin"},
+	)
+	ensure("settings",
+		[]string{"format", "stage", "rounds", "duration", "crossplay"},
+		[]string{"region", "connection", "crossplatform", "passcode", "lobby_link"},
+	)
+}
+
+func defaultNotificationSystem() NotificationSystem {
+	structure := DefaultInvitationStructure()
+	return NotificationSystem{
+		UrlToTournament: "",
+		DefaultLocale:   "en",
+		Rules: RulesMatches{
+			StandardFormat: "FT2",
+			FinalsFormat:   "FT3",
+			Stage:          "Any",
+			Rounds:         3,
+			Duration:       60,
+		},
+		Stream: StreamLobby{
+			Area:          "Any",
+			Language:      "EN",
+			Conn:          "Wired",
+			Crossplatform: false,
+			Passcode:      "0000",
+			LinkToLobby:   "",
+		},
+		Logo:                Logo{Img: ""},
+		Game:                GameConfig{Name: "tekken"},
+		InvitationStructure: structure,
+	}
+}
+
+func ensureNotificationSlotNames(names *[]string) {
+	for len(*names) < NotificationSystemSlotCount {
+		*names = append(*names, "")
+	}
+	if len(*names) > NotificationSystemSlotCount {
+		*names = (*names)[:NotificationSystemSlotCount]
+	}
+	for i := range *names {
+		if strings.TrimSpace((*names)[i]) == "" {
+			(*names)[i] = fmt.Sprintf("Slot %d", i+1)
+		}
+	}
+}
+
+func (c *ToolsCfg) EnsureNotificationDefaultLocale(fallback string) bool {
+	fallback = strings.ToLower(strings.TrimSpace(fallback))
+	if fallback == "" {
+		fallback = "en"
+	}
+
+	changed := false
+	set := func(ns *NotificationSystem) {
+		if strings.TrimSpace(ns.DefaultLocale) == "" {
+			ns.DefaultLocale = fallback
+			changed = true
+		}
+	}
+
+	set(&c.NotificationSystem)
+	for i := range c.NotificationSystemSlots {
+		set(&c.NotificationSystemSlots[i])
+	}
+	return changed
+}
+
+func ensureNotificationSlotCount(slots *[]NotificationSystem, fallback NotificationSystem) {
+	for len(*slots) < NotificationSystemSlotCount {
+		*slots = append(*slots, fallback)
+	}
+	if len(*slots) > NotificationSystemSlotCount {
+		*slots = (*slots)[:NotificationSystemSlotCount]
+	}
+	for i := range *slots {
+		(*slots)[i].InvitationStructure.EnsureInvitationStructure()
+	}
+}
+
+func (c *ToolsCfg) EnsureSlots() {
+	if c.ActiveNotificationSystemSlot < 0 || c.ActiveNotificationSystemSlot >= NotificationSystemSlotCount {
+		c.ActiveNotificationSystemSlot = 0
+	}
+
+	c.NotificationSystem.InvitationStructure.EnsureInvitationStructure()
+	defaults := defaultNotificationSystem()
+
+	if len(c.NotificationSystemSlots) == 0 {
+		c.NotificationSystemSlots = make([]NotificationSystem, NotificationSystemSlotCount)
+		for i := range c.NotificationSystemSlots {
+			c.NotificationSystemSlots[i] = defaultNotificationSystem()
+		}
+		c.NotificationSystemSlots[c.ActiveNotificationSystemSlot] = c.NotificationSystem
+	} else {
+		ensureNotificationSlotCount(&c.NotificationSystemSlots, defaults)
+	}
+
+	ensureNotificationSlotNames(&c.NotificationSystemSlotNames)
+}
+
+func (c *ToolsCfg) SyncActiveSlots() {
+	c.EnsureSlots()
+	c.NotificationSystemSlots[c.ActiveNotificationSystemSlot] = c.NotificationSystem
+}
+
+func NewDefaultTools() ToolsCfg {
+	cfg := ToolsCfg{
+		NotificationSystem:           defaultNotificationSystem(),
+		NotificationSystemSlots:      make([]NotificationSystem, NotificationSystemSlotCount),
+		NotificationSystemSlotNames:  make([]string, NotificationSystemSlotCount),
+		ActiveNotificationSystemSlot: 0,
+	}
+	for i := 0; i < NotificationSystemSlotCount; i++ {
+		cfg.NotificationSystemSlots[i] = defaultNotificationSystem()
+		cfg.NotificationSystemSlotNames[i] = fmt.Sprintf("Slot %d", i+1)
+	}
+	return cfg
 }
 
 func IsSlotOccupied(c ClientCredentials) bool {

@@ -296,6 +296,11 @@ func (a *App) StartSendNotifications(
 		return err
 	}
 
+	defaultLocale := strings.ToLower(strings.TrimSpace(cfgTournament.DefaultLocale))
+	if defaultLocale == "" {
+		defaultLocale = "en"
+	}
+
 	if err := a.authorizeTournamentPlatform(tournamentPlatform, tourneyCred, tournamentPlatformSlot); err != nil {
 		logger.Log(entityLogger.Error, err.Error())
 		return err
@@ -366,6 +371,7 @@ func (a *App) StartSendNotifications(
 			logger.Log(entityLogger.Error, err.Error())
 			return err
 		}
+		cred.Roles.Default = defaultLocale
 
 		switch strings.ToLower(ref.Platform) {
 		case "discord":

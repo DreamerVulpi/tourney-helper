@@ -1015,6 +1015,10 @@ const SettingsPanel = ({
         { id: "scaleDown", label: locale.HotkeyScaleDown },
         { id: "widgetNextTheme", label: locale.HotkeyWidgetNextTheme },
         { id: "widgetNextSlot", label: locale.HotkeyWidgetNextSlot },
+        {
+          id: "notificationNextSlot",
+          label: locale.HotkeyNotificationNextSlot,
+        },
       ],
     },
     {

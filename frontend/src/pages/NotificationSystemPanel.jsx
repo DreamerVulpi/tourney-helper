@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Bug,
   Search,
@@ -13,7 +13,11 @@ import {
   Zap,
   Cpu,
   Globe,
+  Languages,
   Map,
+  Boxes,
+  Pencil,
+  RotateCcw,
 } from "lucide-react";
 import PanelTemplate from "../components/layout/PanelTemplate.jsx";
 import { getLaunchButtonStyle } from "../utils/themeClasses.jsx";
@@ -26,7 +30,7 @@ import  NotificationMonitorModal from "../components/modals/NotificationMonitorM
 import { durationItems, listFormats } from "../utils/NotificationSystemPanel.jsx/lists.js";
 import { filterFormatOptions } from "../utils/formatMatches.js";
 import { listGames } from "../utils/listGames.js";
-import { ButtonFooter } from "../components/ui/ButtonFooter.jsx";
+import { locales } from "../utils/listLocales.js";
 import { NotificationButton } from "../hooks/NotificationSystemPanel/useButtonFooter.jsx";
 import { useThemeClasses } from "../hooks/App/useThemeClasses"
 import { getThemeClasses } from "../utils/themeClasses";
@@ -37,6 +41,10 @@ import { useClientsFromRefs } from "../hooks/App/useClientsFromRefs.jsx"
 import { useHotkeyAction } from "../hooks/App/useHotkeys.jsx";
 import { UpdateMailingConfig } from "../../wailsjs/go/application/App.js";
 import { HotkeyHint } from "../components/ui/HotkeyHint.jsx";
+import InvitationStructureEditor from "../components/NotificationSystemPanel/InvitationStructureEditor.jsx";
+import { normalizeInvitationStructure } from "../utils/NotificationSystemPanel.jsx/invitationStructure.js";
+import PromptModal from "../components/modals/PromptModal.jsx";
+import ConfirmModal from "../components/modals/ConfirmModal.jsx";
 
 const NotificationSystemPlate = ({
   locale,
@@ -48,6 +56,9 @@ const NotificationSystemPlate = ({
   setIsProcessing,
   report,
   setReport,
+  selectNotificationSlot,
+  renameNotificationSlot,
+  resetNotificationSlot,
 }) => {
   const settings = useAppStore((s) => s.settings);
   const selections = settings?.integrationsSelections || {};
@@ -58,6 +69,13 @@ const NotificationSystemPlate = ({
 
   const tourneyClient = useClientFromRef(tourneyRef);
   const deliveryClients = useClientsFromRefs(deliveryRefs);
+  const isStartgg = tourneyClient?.platform === "startgg";
+  const deliveryLabel =
+    deliveryClients.length > 0
+      ? deliveryClients
+          .map((client) => `${client.platform} #${client.slotIndex + 1}`)
+          .join(", ")
+      : "";
  
   const notificationSystem = useAppStore((s) => s.tools?.notificationSystem);
   const theme        = useAppStore((s) => s.theme);
@@ -71,6 +89,7 @@ const NotificationSystemPlate = ({
   const debugMode = settings?.DebugMode ?? false;
 
   const urlToTournament = notificationSystem?.urlToTournament ?? "";
+  const defaultLocale   = notificationSystem?.defaultLocale ?? "en";
   const gameName        = notificationSystem?.game?.name ?? "tekken";
   const stage           = notificationSystem?.rules?.stage ?? "Random";
   const rules = notificationSystem?.rules ?? {
@@ -113,7 +132,7 @@ const NotificationSystemPlate = ({
     tourneyClient?.status === "authorized" &&
     deliveryReady &&
     !!urlToTournament &&
-    !!gameName;
+    (!isStartgg || !!gameName);
   // State for selected tab: Tournament Rules || Live Broadcast Lobby
   const [activeTab, setActiveTab] = useState("rules"); // "rules" or "lobby"
   // State for revial validation alert
@@ -121,6 +140,41 @@ const NotificationSystemPlate = ({
     isOpen: false,
     message: "",
   });
+
+  const tools = useAppStore((s) => s.tools);
+  const activeNotificationSlot = tools?.activeNotificationSystemSlot ?? 0;
+  const notificationSlotNames = tools?.notificationSystemSlotNames ?? [];
+  const [slotRename, setSlotRename] = useState({ open: false, index: null });
+  const [slotReset, setSlotReset] = useState({ open: false, index: null });
+
+  const slotDisplayName = (index) => {
+    const stored = String(notificationSlotNames[index] ?? "").trim();
+    return stored || `${locale.SlotLabel} ${index + 1}`;
+  };
+
+  const notificationSlotItems = useMemo(
+    () =>
+      Array.from({ length: 5 }, (_, index) => ({
+        value: String(index),
+        label: slotDisplayName(index),
+      })),
+    [notificationSlotNames, locale.SlotLabel],
+  );
+
+  const invitationStructure = normalizeInvitationStructure(
+    notificationSystem?.invitationStructure,
+  );
+
+  const handleStructureChange = useCallback(
+    (next) => {
+      updateConfig("tools", {
+        notificationSystem: {
+          invitationStructure: next,
+        },
+      });
+    },
+    [updateConfig],
+  );
 
   // Handler for start proccess - Sending notifications
   const handleStartedSendingToggle = useStartSendingToggle(
@@ -172,6 +226,13 @@ const NotificationSystemPlate = ({
       },
     });
   }, [updateConfig]);
+  const handleDefaultLocaleChange = useCallback((value) => {
+    updateConfig("tools", {
+      notificationSystem: {
+        defaultLocale: value,
+      },
+    });
+  }, [updateConfig]);
   const handleDebugModeChange = useCallback((value) => {
     updateConfig("settings", {
       DebugMode: value,
@@ -217,11 +278,34 @@ const NotificationSystemPlate = ({
     handleToggleSending();
   });
 
+  useHotkeyAction("notificationNextSlot", () => {
+    const next = (Number(activeNotificationSlot) + 1) % 5;
+    selectNotificationSlot?.(next);
+  });
+
   const TOOL_TABS = [
     { id: "rules", icon: FileSignature, label: locale.RulesOfTournament.Label },
     { id: "lobby", icon: Monitor,        label: locale.LobbyLiveBroadcast.Label },
     { id: "logo", icon: ImageIcon, label: locale.ConfigurationLogo.Label}
   ]
+  const handleRenameSlot = useCallback(
+    (newName) => {
+      if (slotRename.index === null) return;
+      renameNotificationSlot?.(slotRename.index, newName);
+      setSlotRename({ open: false, index: null });
+    },
+    [slotRename.index, renameNotificationSlot],
+  );
+
+  const handleResetSlot = useCallback(() => {
+    if (slotReset.index === null) return;
+    resetNotificationSlot?.(
+      slotReset.index,
+      `${locale.SlotLabel} ${slotReset.index + 1}`,
+    );
+    setSlotReset({ open: false, index: null });
+  }, [slotReset.index, resetNotificationSlot, locale.SlotLabel]);
+
   console.log("[NSP] notificationSystem before toggle:", notificationSystem);
 
   return (
@@ -231,43 +315,6 @@ const NotificationSystemPlate = ({
       exceptionElement={
         activeModal ? null : 
         <>
-          <ButtonFooter
-            zIndex={isStartedSending ? "z-[100]" : "z-40"}
-          >
-            {isStartedSending && report.isOpen && report.hidden && (
-              <button
-                type="button"
-                onClick={() =>
-                  setReport((prev) => ({ ...prev, hidden: false }))
-                }
-                title={locale.MonitoringSystem.ShowMonitor}
-                aria-label={locale.MonitoringSystem.ShowMonitor}
-                className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-xl transition-colors hover:bg-blue-500 active:scale-95"
-              >
-                <Monitor size={20} />
-              </button>
-            )}
-            <NotificationButton
-              isStartedSending={isStartedSending}
-              debugMode={debugMode}
-              theme={theme}
-              locale={locale}
-              deliveryLabel={
-                deliveryClients.length > 0
-                  ? deliveryClients
-                      .map(
-                        (client) =>
-                          `${client.platform} #${client.slotIndex + 1}`,
-                      )
-                      .join(", ")
-                  : ""
-              }
-              isReadyToStart={isReadyToStart}
-              isProcessing={isProcessing}
-              handleStartedSendingToggle={handleToggleSending}
-              getButtonStyle={getButtonStyle}
-            />
-          </ButtonFooter>
           {report.isOpen && !report.hidden && (
             <NotificationMonitorModal
               isOpen={true}
@@ -287,70 +334,36 @@ const NotificationSystemPlate = ({
         </>
       }
     >
-      <div className="grid grid-cols-9 gap-8 items-start flex-1">
-        {/* Left part */}
-        <div className="lg:col-span-3 space-y-4">
-            <ToggleSwitch
-                label={
-                  <>
-                    {locale.DebugModeSwitchLabel}
-                    <HotkeyHint
-                      actionId="notificationsDebugMode"
-                      hint={locale.DebugModeHint}
-                      themeClasses={themeClasses}
-                    />
-                  </>
-                }
-                icon={Bug}
-                checked={debugMode}
-                color="amber"
-                disabled={isStartedSending}
-                themeClasses={themeClasses}
-                onChange={handleDebugModeChange}
-            />
-            <div className="flex-1 space-y-1">
-                <Field
-                  label={locale.UrlToTournamentLabel+"*"}
-                  witdh="320"
-                  icon={Globe}
-                  value={urlToTournament}
-                  onChange={handleTournamentUrlChange}
-                  disabled={isStartedSending}
-                  themeClasses={themeClasses}
-                />
-              </div>
-              <div className="space-y-1">
-                <Field
-                  variant="select"
-                  label={locale.GenreOrGameLabel+"*"}
-                  icon={Search}
-                  value={gameName}
-                  onChange={(value) =>
-                    updateConfig("tools", {
-                      notificationSystem: {
-                        game: { name: value },
-                      },
-                    })
-                  }
-                  items={listGames}
-                  themeClasses={themeClasses}
-                />
-              </div>
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch flex-1 min-h-0">
+        {/* Column 1: invitation structure */}
+        <div className="xl:col-span-5 flex flex-col min-h-0 h-full">
+          <div className="mb-2 text-[10px] font-black uppercase italic tracking-tight text-amber-500">
+            {locale.InvitationStructureLabel}
+          </div>
+          <InvitationStructureEditor
+            structure={invitationStructure}
+            onChange={handleStructureChange}
+            locale={locale.InvitationStructure}
+            themeClasses={themeClasses}
+          />
         </div>
 
-        {/* Central and right panels */}
-        <div className="lg:col-span-5 space-y-4 ">
+        {/* Column 2: invitation content */}
+        <div className="xl:col-span-4 flex flex-col min-h-0 h-full">
+          <div className="mb-2 text-[10px] font-black uppercase italic tracking-tight text-amber-500">
+            {locale.InvitationContentLabel}
+          </div>
           <TabbedSection
             tabs={TOOL_TABS}
             activeTab={activeTab}
             onChange={setActiveTab}
             themeClasses={themeClasses}
-            className="flex-1 min-h-0"
+            fitContent={activeTab === "logo"}
           >
             {(tab) =>
               tab === "rules" ? (
                 <div className="flex flex-col h-full min-h-0 space-y-4">
-                  <div className="grid grid-cols-2 gap-x-2 gap-y-2">
+                  <div className="grid grid-cols-1 gap-y-2">
                     <Field
                       label={locale.RulesOfTournament.StandardFormat}
                       variant="select"
@@ -415,7 +428,7 @@ const NotificationSystemPlate = ({
                   </div>
                 </div>
               ) : tab === "logo" ? (
-                <div className="flex flex-col h-full min-h-0 space-y-4">
+                <div className="flex flex-col space-y-4">
                   <div className="flex gap-4 items-start">
                     <div className={`w-24 h-24 rounded-2xl border-2 border-dashed flex items-center justify-center overflow-hidden shrink-0  ${themeClasses.divider}`}>
                       {previewLogo ? (
@@ -446,7 +459,7 @@ const NotificationSystemPlate = ({
                 </div>
               ) : (
                 <div className="flex flex-col h-full min-h-0 space-y-4">
-                  <div className="grid grid-cols-2 gap-x-2 gap-y-2">
+                  <div className="grid grid-cols-1 gap-y-2">
                       <Field
                         variant="select"
                         label={locale.LobbyLiveBroadcast.RegionLabel}
@@ -571,7 +584,206 @@ const NotificationSystemPlate = ({
             }
           </TabbedSection>
         </div>
+
+        {/* Column 3: debug / slot / URL / game */}
+        <div className="xl:col-span-3 flex flex-col h-full min-h-0 gap-4">
+          <div className="space-y-2">
+          <ToggleSwitch
+            label={
+              <>
+                {locale.DebugModeSwitchLabel}
+                <HotkeyHint
+                  actionId="notificationsDebugMode"
+                  hint={locale.DebugModeHint}
+                  themeClasses={themeClasses}
+                />
+              </>
+            }
+            icon={Bug}
+            checked={debugMode}
+            color="amber"
+            disabled={isStartedSending}
+            themeClasses={themeClasses}
+            onChange={handleDebugModeChange}
+          />
+
+          <div className="space-y-2">
+            <Field
+              variant="multiselect"
+              single
+              label={
+                <>
+                  {locale.SlotLabel}
+                  <HotkeyHint
+                    actionId="notificationNextSlot"
+                    hint={locale.SlotHint}
+                    themeClasses={themeClasses}
+                  />
+                </>
+              }
+              icon={Boxes}
+              disabled={isStartedSending}
+              value={[String(activeNotificationSlot)]}
+              onChange={(values) =>
+                selectNotificationSlot?.(Number(values?.[0] ?? 0))
+              }
+              items={notificationSlotItems}
+              locale={locale}
+              themeClasses={themeClasses}
+              height="1.9rem"
+              maxVisible={5}
+              renderItem={(item) => (
+                <span className="flex items-center gap-2 min-w-0 flex-1">
+                  <span className="truncate flex-1 min-w-0">{item.label}</span>
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    title={locale.RenameSlotTitle}
+                    onMouseDown={(event) => event.stopPropagation()}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setSlotRename({ open: true, index: Number(item.value) });
+                    }}
+                    className="shrink-0 p-1 rounded hover:bg-white/10 cursor-pointer"
+                  >
+                    <Pencil size={12} />
+                  </span>
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    title={locale.ResetSlotTitle}
+                    onMouseDown={(event) => event.stopPropagation()}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setSlotReset({ open: true, index: Number(item.value) });
+                    }}
+                    className="shrink-0 p-1 rounded text-red-400 hover:bg-red-500/10 cursor-pointer"
+                  >
+                    <RotateCcw size={12} />
+                  </span>
+                </span>
+              )}
+            />
+  
+            <Field
+              label={locale.UrlToTournamentLabel + "*"}
+              witdh="320"
+              icon={Globe}
+              value={urlToTournament}
+              onChange={handleTournamentUrlChange}
+              disabled={isStartedSending}
+              themeClasses={themeClasses}
+            />
+  
+            <Field
+              variant="select"
+              label={locale.DefaultLocaleLabel}
+              icon={Languages}
+              value={defaultLocale}
+              onChange={handleDefaultLocaleChange}
+              items={locales}
+              disabled={isStartedSending}
+              themeClasses={themeClasses}
+            />
+  
+            {isStartgg && (
+              <Field
+                variant="select"
+                label={locale.GenreOrGameLabel + "*"}
+                icon={Search}
+                value={gameName}
+                onChange={(value) =>
+                  updateConfig("tools", {
+                    notificationSystem: {
+                      game: { name: value },
+                    },
+                  })
+                }
+                items={listGames}
+                themeClasses={themeClasses}
+              />
+            )}
+          </div>
+          </div>
+
+          <div className="mt-auto flex flex-col items-end gap-3">
+            {isStartedSending && report.isOpen && report.hidden && (
+              <button
+                type="button"
+                onClick={() =>
+                  setReport((prev) => ({ ...prev, hidden: false }))
+                }
+                title={locale.MonitoringSystem.ShowMonitor}
+                aria-label={locale.MonitoringSystem.ShowMonitor}
+                className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-xl transition-colors hover:bg-blue-500 active:scale-95"
+              >
+                <Monitor size={20} />
+              </button>
+            )}
+            <NotificationButton
+              isStartedSending={isStartedSending}
+              debugMode={debugMode}
+              theme={theme}
+              locale={locale}
+              deliveryLabel={deliveryLabel}
+              isReadyToStart={isReadyToStart}
+              isProcessing={isProcessing}
+              handleStartedSendingToggle={handleToggleSending}
+              getButtonStyle={getButtonStyle}
+            />
+          </div>
+        </div>
       </div>
+
+      <PromptModal
+        isOpen={slotRename.open}
+        onClose={() => setSlotRename({ open: false, index: null })}
+        onConfirm={handleRenameSlot}
+        title={locale.RenameSlotModalTitle}
+        label={locale.SlotNameLabel}
+        defaultValue={
+          slotRename.index === null ? "" : slotDisplayName(slotRename.index)
+        }
+        confirmLabel={locale.SaveButton}
+        validate={(value) => (value.trim() ? null : locale.NameCannotBeEmpty)}
+        resetValue={
+          slotRename.index === null
+            ? undefined
+            : `${locale.SlotLabel} ${slotRename.index + 1}`
+        }
+        resetLabel={locale.ResetSlotNameButton}
+        icon={Pencil}
+        iconColor="amber"
+        theme={theme}
+        themeClasses={themeClasses}
+      />
+
+      <ConfirmModal
+        isOpen={slotReset.open}
+        onClose={() => setSlotReset({ open: false, index: null })}
+        onConfirm={handleResetSlot}
+        title={locale.ResetSlotModalTitle}
+        message={(() => {
+          const parts = locale.ResetSlotModalMessage.split("%v");
+          const index = slotReset.index ?? 0;
+          const name = slotDisplayName(index);
+          return (
+            <>
+              {parts[0]}
+              <span className="text-red-500 font-black italic">{name}</span>
+              {parts[1]}
+            </>
+          );
+        })()}
+        confirmLabel={locale.ResetSlotConfirmButton}
+        icon={RotateCcw}
+        iconColor="red"
+        iconColorClass="text-red-500"
+        danger
+        theme={theme}
+        themeClasses={themeClasses}
+      />
+
       <ValidationModal
         isOpen={validationAlert.isOpen}
         onClose={() => setValidationAlert({ isOpen: false, message: "" })}

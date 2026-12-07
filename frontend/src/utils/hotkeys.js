@@ -18,6 +18,7 @@ export const HOTKEY_DEFAULTS = {
   openHelp: "F1",
   widgetNextTheme: "Ctrl+Shift+T",
   widgetNextSlot: "Ctrl+Shift+S",
+  notificationNextSlot: "Ctrl+Shift+N",
   pageNotifications: "Ctrl+1",
   pageDatabase: "Ctrl+2",
   pageWidgetBracket: "Ctrl+3",

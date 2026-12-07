@@ -7,6 +7,7 @@ import (
 	"log"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	config "github.com/dreamervulpi/tourney-helper/config"
 	entityLocale "github.com/dreamervulpi/tourney-helper/internal/entity/locale/bot"
@@ -93,38 +94,68 @@ func (s *TelegramSender) pickParticipants(set entitySender.SetData, targetID str
 	}
 }
 
-func escapeHTML(value string) string {
+func escapeMarkdownV2(value string) string {
 	replacer := strings.NewReplacer(
-		"&", "&amp;",
-		"<", "&lt;",
-		">", "&gt;",
-		`"`, "&quot;",
-		"'", "&#39;",
+		"\\", "\\\\",
+		"_", "\\_",
+		"*", "\\*",
+		"[", "\\[",
+		"]", "\\]",
+		"(", "\\(",
+		")", "\\)",
+		"~", "\\~",
+		"`", "\\`",
+		">", "\\>",
+		"#", "\\#",
+		"+", "\\+",
+		"-", "\\-",
+		"=", "\\=",
+		"|", "\\|",
+		"{", "\\{",
+		"}", "\\}",
+		".", "\\.",
+		"!", "\\!",
 	)
 	return replacer.Replace(value)
 }
 
-func stripMarkdown(value string) string {
+func escapeMarkdownV2Code(value string) string {
+	return strings.NewReplacer("\\", "\\\\", "`", "\\`").Replace(value)
+}
+
+func escapeMarkdownV2URL(value string) string {
+	return strings.NewReplacer("\\", "\\\\", ")", "\\)").Replace(value)
+}
+
+func stripDiscordMarkdown(value string) string {
 	return strings.NewReplacer("**", "", "*", "", "`", "").Replace(value)
 }
 
-func cleanText(value string) string {
-	return escapeHTML(stripMarkdown(value))
+func localizedText(value string) string {
+	return escapeMarkdownV2(stripDiscordMarkdown(value))
 }
 
 func label(value string) string {
-	return "<b>" + cleanText(value) + "</b>"
+	return "*" + localizedText(value) + "*"
+}
+
+func italic(value string) string {
+	return "_" + localizedText(value) + "_"
 }
 
 func codeValue(value string) string {
-	return "<code>" + escapeHTML(value) + "</code>"
+	return "`" + escapeMarkdownV2Code(value) + "`"
+}
+
+func linkText(text string, url string) string {
+	return "[" + escapeMarkdownV2(text) + "](" + escapeMarkdownV2URL(url) + ")"
 }
 
 func linkValue(url string, fallback string) string {
 	if strings.TrimSpace(url) == "" {
-		return escapeHTML(fallback)
+		return escapeMarkdownV2(fallback)
 	}
-	return `<a href="` + escapeHTML(url) + `">` + escapeHTML(url) + `</a>`
+	return linkText(url, url)
 }
 
 func telegramContactValue(opponent entitySender.Participant, noData string) string {
@@ -133,15 +164,102 @@ func telegramContactValue(opponent entitySender.Participant, noData string) stri
 		if !strings.HasPrefix(login, "@") {
 			login = "@" + login
 		}
-		return escapeHTML(login)
+		return escapeMarkdownV2(login)
 	}
 
 	id := strings.TrimSpace(opponent.MessengerID)
 	if id != "" && id != "N/D" {
-		return escapeHTML(id)
+		return escapeMarkdownV2(id)
 	}
 
-	return escapeHTML(noData)
+	return escapeMarkdownV2(noData)
+}
+
+const defaultTelegramLogo = "https://raw.githubusercontent.com/DreamerVulpi/tourney-helper/main/branding/icons/256.png"
+
+func effectiveTelegramInvitationStructure(cfg config.NotificationSystem) config.InvitationStructure {
+	structure := cfg.InvitationStructure
+	structure.EnsureInvitationStructure()
+	return structure
+}
+
+func telegramSectionHeader(sectionID string, stream bool, local entityLocale.Lang) string {
+	switch sectionID {
+	case "contact":
+		return local.InviteMessage.MessageHeader
+	case "settings":
+		if stream {
+			return local.StreamLobbyMessage.ParamsHeader
+		}
+		return local.InviteMessage.SettingsHeader
+	default:
+		return ""
+	}
+}
+
+func buildTelegramField(
+	id string,
+	stream bool,
+	opponent entitySender.Participant,
+	set entitySender.SetData,
+	cfg config.NotificationSystem,
+	local entityLocale.Lang,
+	format config.MatchFormat,
+) (string, bool) {
+	noData := local.ErrorMessage.NoData
+
+	switch id {
+	case "nickname":
+		return label(local.InviteMessage.Nickname) + ": " + codeValue(noDataIfEmpty(opponent.GameNickname, noData)), true
+	case "game_id":
+		return label(local.InviteMessage.GameID) + ": " + codeValue(noDataIfEmpty(opponent.GameID, noData)), true
+	case "messenger":
+		return label(local.InviteMessage.Telegram) + ": " + telegramContactValue(opponent, noData), true
+	case "checkin":
+		name := local.InviteMessage.CheckIn
+		if stream {
+			name = local.StreamLobbyMessage.MessageHeader
+		}
+		return label(name) + ": " + linkValue(set.FullInviteLink, noData), true
+	case "format":
+		return label(local.InviteMessage.StandardFormat) + ": " + localizedText(common.FormatDisplay(local, string(format))), true
+	case "stage":
+		return label(local.InviteMessage.Stage) + ": " + localizedText(common.FieldStage(local, cfg.Rules.Stage)), true
+	case "rounds":
+		return label(local.InviteMessage.Rounds) + ": " + escapeMarkdownV2(fmt.Sprintf("%v", cfg.Rules.Rounds)), true
+	case "duration":
+		return label(local.InviteMessage.Duration) + ": " + localizedText(fmt.Sprintf(local.InviteMessage.DurationCount, cfg.Rules.Duration)), true
+	case "crossplay":
+		name := local.InviteMessage.Crossplatform
+		if stream {
+			name = local.StreamLobbyMessage.Crossplatform
+		}
+		return label(name) + ": " + localizedText(common.FieldCrossplay(local, cfg.Stream.Crossplatform)), true
+	case "stream_link":
+		var streamURL string
+		if set.StreamSourse == "TWITCH" {
+			streamURL = "https://www.twitch.tv/" + set.StreamName
+		}
+		if set.StreamSourse == "YOUTUBE" {
+			streamURL = "https://www.youtube.com/@" + set.StreamName
+		}
+		return label(local.StreamLobbyMessage.StreamLink) + ": " + linkValue(streamURL, noData), true
+	case "region":
+		return label(local.StreamLobbyMessage.Area) + ": " + localizedText(common.FieldArea(local, cfg.Stream.Area)), true
+	case "connection":
+		return label(local.StreamLobbyMessage.TypeConnection) + ": " + localizedText(common.FieldConnection(local, cfg.Stream.Conn)), true
+	case "crossplatform":
+		return label(local.StreamLobbyMessage.Crossplatform) + ": " + localizedText(common.FieldCrossplay(local, cfg.Stream.Crossplatform)), true
+	case "passcode":
+		return label(local.StreamLobbyMessage.Passcode) + ": " + codeValue(cfg.Stream.Passcode), true
+	case "lobby_link":
+		if strings.TrimSpace(cfg.Stream.LinkToLobby) == "" {
+			return "", false
+		}
+		return label(local.StreamLobbyMessage.LinkToLobby) + ": " + linkValue(cfg.Stream.LinkToLobby, noData), true
+	default:
+		return "", false
+	}
 }
 
 func (s *TelegramSender) buildInvite(
@@ -149,86 +267,83 @@ func (s *TelegramSender) buildInvite(
 	set entitySender.SetData,
 	local entityLocale.Lang,
 	sidePrefix string,
-) (string, *entityTelegram.InlineKeyboardMarkup) {
+) (string, *entityTelegram.InlineKeyboardMarkup, string) {
 	_ = recipient
 	cfg := s.cfg()
-	noData := local.ErrorMessage.NoData
-
+	structure := effectiveTelegramInvitationStructure(cfg)
+	stream := len(set.StreamSourse) > 0
 	format := cfg.Rules.StandardFormat
 	if set.IsFinals {
 		format = cfg.Rules.FinalsFormat
 	}
 
-	title := fmt.Sprintf(local.InviteMessage.Title, set.TournamentName)
-	description := local.InviteMessage.Description
-
 	lines := []string{}
 	if sidePrefix != "" {
-		lines = append(lines, escapeHTML(strings.TrimSpace(sidePrefix)))
+		lines = append(lines, escapeMarkdownV2(strings.TrimSpace(sidePrefix)))
 	}
-	lines = append(lines, "<b>"+cleanText(title)+"</b>")
+
+	title := local.InviteMessage.Title
+	description := local.InviteMessage.Description
+	if stream {
+		title = local.StreamLobbyMessage.Title
+		description = local.StreamLobbyMessage.Description
+	}
+	titleText := fmt.Sprintf(stripDiscordMarkdown(title), set.TournamentName)
+	lines = append(lines, "*"+escapeMarkdownV2(titleText)+"*")
 	if description != "" {
-		lines = append(lines, "<i>"+cleanText(description)+"</i>")
+		lines = append(lines, italic(description))
 	}
 	lines = append(lines, "")
 
-	if len(set.StreamSourse) == 0 {
-		lines = append(lines,
-			label(local.InviteMessage.MessageHeader),
-			label(local.InviteMessage.Nickname)+": "+codeValue(noDataIfEmpty(opponent.GameNickname, noData)),
-			label(local.InviteMessage.GameID)+": "+codeValue(noDataIfEmpty(opponent.GameID, noData)),
-			label(local.InviteMessage.Telegram)+": "+telegramContactValue(opponent, noData),
-			label(local.InviteMessage.CheckIn)+": "+linkValue(set.FullInviteLink, noData),
-			"",
-			label(local.InviteMessage.SettingsHeader),
-			label(local.InviteMessage.StandardFormat)+": "+cleanText(common.FormatDisplay(local, string(format))),
-			label(local.InviteMessage.Stage)+": "+cleanText(common.FieldStage(local, cfg.Rules.Stage)),
-			label(local.InviteMessage.Rounds)+": "+escapeHTML(fmt.Sprintf("%v", cfg.Rules.Rounds)),
-			label(local.InviteMessage.Duration)+": "+cleanText(fmt.Sprintf(local.InviteMessage.DurationCount, cfg.Rules.Duration)),
-			label(local.InviteMessage.Crossplatform)+": "+cleanText(common.FieldCrossplay(local, cfg.Stream.Crossplatform)),
-		)
-	} else {
-		var stream string
-		if set.StreamSourse == "TWITCH" {
-			stream = "https://www.twitch.tv/" + set.StreamName
+	for _, section := range structure.Sections {
+		if !section.Visible {
+			continue
 		}
-		if set.StreamSourse == "YOUTUBE" {
-			stream = "https://www.youtube.com/@" + set.StreamName
+		variant := section.Normal
+		if stream {
+			variant = section.Stream
 		}
 
-		lines = append(lines,
-			label(local.StreamLobbyMessage.YourOpponent)+": "+escapeHTML(noDataIfEmpty(opponent.GameNickname, noData)),
-			label(local.StreamLobbyMessage.StreamLink)+": "+linkValue(stream, noData),
-			label(local.StreamLobbyMessage.MessageHeader)+": "+linkValue(set.FullInviteLink, noData),
-			"",
-			label(local.StreamLobbyMessage.ParamsHeader),
-			label(local.InviteMessage.StandardFormat)+": "+cleanText(common.FormatDisplay(local, string(format))),
-			label(local.StreamLobbyMessage.Area)+": "+cleanText(common.FieldArea(local, cfg.Stream.Area)),
-			label(local.StreamLobbyMessage.Language)+": "+cleanText(common.FieldLanguage(local, cfg.Stream.Language)),
-			label(local.StreamLobbyMessage.TypeConnection)+": "+cleanText(common.FieldConnection(local, cfg.Stream.Conn)),
-			label(local.StreamLobbyMessage.Crossplatform)+": "+cleanText(common.FieldCrossplay(local, cfg.Stream.Crossplatform)),
-			label(local.StreamLobbyMessage.Passcode)+": "+cleanText(fmt.Sprintf(local.StreamLobbyMessage.PasscodeTemplate, cfg.Stream.Passcode)),
-		)
-
-		if strings.TrimSpace(cfg.Stream.LinkToLobby) != "" {
-			lines = append(lines, label(local.StreamLobbyMessage.LinkToLobby)+": "+linkValue(cfg.Stream.LinkToLobby, noData))
+		sectionLines := make([]string, 0, len(variant))
+		for _, field := range variant {
+			if !field.Visible {
+				continue
+			}
+			if line, ok := buildTelegramField(field.ID, stream, opponent, set, cfg, local, format); ok {
+				sectionLines = append(sectionLines, line)
+			}
 		}
+		if len(sectionLines) == 0 {
+			continue
+		}
+		if header := telegramSectionHeader(section.ID, stream, local); header != "" {
+			lines = append(lines, label(header))
+		}
+		lines = append(lines, sectionLines...)
+		lines = append(lines, "")
 	}
 
-	lines = append(lines, "", `<i>by DreamerVulpi | <a href="https://www.twitch.tv/dreamervulpi">Twitch</a> | <a href="https://github.com/DreamerVulpi/tourney-helper">TourneyHelper</a></i>`)
+	footer := "_" + escapeMarkdownV2("by DreamerVulpi | ") +
+		linkText("Twitch", "https://www.twitch.tv/dreamervulpi") +
+		escapeMarkdownV2(" | ") +
+		linkText("TourneyHelper", "https://github.com/DreamerVulpi/tourney-helper") + "_"
+	lines = append(lines, footer)
 
 	buttons := []entityTelegram.InlineKeyboardButton{
-		{Text: "📦 GitHub", URL: "https://github.com/DreamerVulpi/tourney-helper"},
-		{Text: "💸 " + stripMarkdown(local.DonateField.Name), URL: local.DonateField.URL},
+		{Text: "💸 " + stripDiscordMarkdown(local.DonateField.Name), URL: local.DonateField.URL},
 	}
 
 	keyboard := &entityTelegram.InlineKeyboardMarkup{
 		InlineKeyboard: [][]entityTelegram.InlineKeyboardButton{buttons},
 	}
 
-	return strings.Join(lines, "\n"), keyboard
-}
+	photoURL := strings.TrimSpace(cfg.Logo.Img)
+	if photoURL == "" {
+		photoURL = defaultTelegramLogo
+	}
 
+	return strings.TrimSpace(strings.Join(lines, "\n")), keyboard, photoURL
+}
 func noDataIfEmpty(value string, fallback string) string {
 	if strings.TrimSpace(value) == "" || value == "N/D" {
 		return fallback
@@ -296,10 +411,29 @@ func (s *TelegramSender) SendMessage(
 		}
 	}
 
-	text, keyboard := s.buildInvite(recipient, opponent, set, local, sidePrefix)
+	text, keyboard, photoURL := s.buildInvite(recipient, opponent, set, local, sidePrefix)
+
+	usePhoto := photoURL != "" && utf8.RuneCountInString(text) <= 1024
 
 	start := time.Now()
-	_, err := s.client.SendMessageHTML(ctx, targetID, text, keyboard)
+	var err error
+	if usePhoto {
+		_, err = s.client.SendPhotoMarkdown(ctx, targetID, photoURL, text, keyboard)
+		if err != nil {
+			var apiErr *infraTelegram.APIError
+			if !errors.As(err, &apiErr) || apiErr.Code != 429 {
+				log.Printf("telegram | sendPhoto failed for chat %s, falling back to text: %v", targetID, err)
+				if s.Metrics != nil {
+					s.Metrics.RecordAPIRequest(err, time.Since(start))
+				}
+				start = time.Now()
+				_, err = s.client.SendMessageMarkdown(ctx, targetID, text, keyboard)
+			}
+		}
+	} else {
+		_, err = s.client.SendMessageMarkdown(ctx, targetID, text, keyboard)
+	}
+
 	if s.Metrics != nil {
 		s.Metrics.RecordAPIRequest(err, time.Since(start))
 		s.Metrics.RecordMessageSend(err, time.Since(start))

@@ -42,6 +42,7 @@ func (r *RuntimeConfig) ApplyLive(cfg config.NotificationSystem) config.Notifica
 	r.cfg.Stream = cfg.Stream
 	r.cfg.Logo = cfg.Logo
 	r.cfg.Game = cfg.Game
+	r.cfg.InvitationStructure = cfg.InvitationStructure
 
 	return r.cfg
 }

@@ -59,7 +59,15 @@ const App = () => {
     debouncedSaveTools,
   } = useAutoSave();
 
-  const { updateConfig, selectWidgetSlot, renameWidgetSlot, resetWidgetSlot } = useConfigUpdater({
+  const {
+    updateConfig,
+    selectWidgetSlot,
+    renameWidgetSlot,
+    resetWidgetSlot,
+    selectNotificationSlot,
+    renameNotificationSlot,
+    resetNotificationSlot,
+  } = useConfigUpdater({
     isLoaded,
     debouncedSaveSettings,
     debouncedSaveWidgets,
@@ -336,6 +344,9 @@ const App = () => {
                     setIsProcessing={setIsProcessing}
                     report={report}
                     setReport={setReport}
+                    selectNotificationSlot={selectNotificationSlot}
+                    renameNotificationSlot={renameNotificationSlot}
+                    resetNotificationSlot={resetNotificationSlot}
                   />
                 )}
 

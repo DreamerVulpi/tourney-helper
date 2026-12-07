@@ -88,19 +88,62 @@ type SidePanel struct {
 	SettingsLabel                string
 }
 
+type InvitationStructureLocale struct {
+	HeaderSection      string
+	SectionContactData string
+	SectionSettings    string
+	NormalMatch        string
+	StreamLobby        string
+	ResetStructure     string
+	FieldTitle         string
+	FieldDescription   string
+	FieldLogo          string
+	FieldNickname      string
+	FieldGameId        string
+	FieldMessenger     string
+	FieldCheckIn       string
+	FieldFormat        string
+	FieldStage         string
+	FieldRounds        string
+	FieldDuration      string
+	FieldCrossplay     string
+	FieldStreamLink    string
+	FieldRegion        string
+	FieldConnection    string
+	FieldCrossplatform string
+	FieldPasscode      string
+	FieldLobbyLink     string
+}
+
 type NotificationSystemPanel struct {
-	MonitoringSystem     MonitoringSystem
-	DebugModeSwitchLabel string
-	DebugModeHint        HelpQA
-	Platform             Platform
-	UrlToTournamentLabel string
-	GenreOrGameLabel     string
-	ListOfGamesLabel     string
-	RulesOfTournament    RulesOfTournament
-	LobbyLiveBroadcast   LobbyLiveBroadcast
-	ConfigurationLogo    ConfigurationLogo
-	Mailing              Mailing
-	Logs                 NspLogs
+	MonitoringSystem         MonitoringSystem
+	DebugModeSwitchLabel     string
+	DebugModeHint            HelpQA
+	Platform                 Platform
+	UrlToTournamentLabel     string
+	DefaultLocaleLabel       string
+	GenreOrGameLabel         string
+	ListOfGamesLabel         string
+	RulesOfTournament        RulesOfTournament
+	LobbyLiveBroadcast       LobbyLiveBroadcast
+	ConfigurationLogo        ConfigurationLogo
+	Mailing                  Mailing
+	Logs                     NspLogs
+	InvitationStructureLabel string
+	InvitationContentLabel   string
+	SlotLabel                string
+	SlotHint                 HelpQA
+	RenameSlotTitle          string
+	ResetSlotTitle           string
+	RenameSlotModalTitle     string
+	SlotNameLabel            string
+	SaveButton               string
+	NameCannotBeEmpty        string
+	ResetSlotNameButton      string
+	ResetSlotModalTitle      string
+	ResetSlotModalMessage    string
+	ResetSlotConfirmButton   string
+	InvitationStructure      InvitationStructureLocale
 }
 
 type LogPanel struct {
@@ -733,6 +776,7 @@ type SettingsPanel struct {
 	HotkeyOpenHelp                  string
 	HotkeyWidgetNextTheme           string
 	HotkeyWidgetNextSlot            string
+	HotkeyNotificationNextSlot      string
 	HotkeyBracketClearBackground    string
 	HotkeyBracketHideStages         string
 	HotkeyBracketAutoRefresh        string
