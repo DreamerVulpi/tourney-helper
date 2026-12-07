@@ -1408,6 +1408,8 @@ const columns = prepareColumns(
           teamId: data.teamId ? Number(data.teamId) : null,
           messengerName: data.messenger.platform,
           messengerLogin: data.messenger.login,
+          email: data.email || "",
+          phone: data.phone || "",
           tournamentPlatformName: data.tournament.platform,
           tournamentPlatformLogin: data.tournament.login,
           banInfo: data.banInfo
@@ -1434,6 +1436,8 @@ const columns = prepareColumns(
           data.rating,
           data.messenger.platform,
           data.messenger.login,
+          data.email || "",
+          data.phone || "",
           data.tournament.platform,
           data.tournament.login,
           data.teamId ? Number(data.teamId) : 0,

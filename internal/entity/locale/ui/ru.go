@@ -1609,6 +1609,8 @@ var Ru = Ui{
 			AddModalWindow: AddModalWindow{
 				Nickname:                    "Никнейм",
 				GameID:                      "Игровой идентификатор",
+				Email:                       "Email",
+				Phone:                       "Телефон",
 				Region:                      "Регион",
 				ListRegions:                 listRegions,
 				Language:                    "Язык",

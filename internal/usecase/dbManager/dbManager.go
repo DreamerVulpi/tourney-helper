@@ -321,6 +321,34 @@ func (db *Database) EditParticipant(ctx context.Context, p entitySender.Particip
 		}
 	}
 
+	if email := strings.TrimSpace(p.Email); email != "" {
+		_, err = accountsTxUc.AddParticipantAccount(ctx, entityDB.ParticipantAccountAddRequest{
+			ParticipantId: p.Id,
+			PlatformName:  "Email",
+			PlatformId:    "",
+			ContactData:   &email,
+			PlatformLogin: "",
+			IsFound:       true,
+		})
+		if err != nil {
+			return err
+		}
+	}
+
+	if phone := strings.TrimSpace(p.Phone); phone != "" {
+		_, err = accountsTxUc.AddParticipantAccount(ctx, entityDB.ParticipantAccountAddRequest{
+			ParticipantId: p.Id,
+			PlatformName:  "phone",
+			PlatformId:    "",
+			ContactData:   &phone,
+			PlatformLogin: "",
+			IsFound:       true,
+		})
+		if err != nil {
+			return err
+		}
+	}
+
 	sEditStatRequest := entityDB.ParticipantStatEditRequest{
 		ParticipantId: p.Id,
 		GameName:      p.GameName,
@@ -459,6 +487,34 @@ func (db *Database) addParticipantWithTx(ctx context.Context, tx *sql.Tx, p enti
 		_, err = accountsTxUc.AddParticipantAccount(ctx, pAddTournamentAccountRequest)
 		if err != nil {
 			return entityDB.ParticipantAddResponse{}, fmt.Errorf("db | failed to add participant account ID: %v - %v - %v | %v", pAddTournamentAccountRequest.ParticipantId, pAddTournamentAccountRequest.PlatformName, pAddTournamentAccountRequest.PlatformLogin, err)
+		}
+	}
+
+	if email := strings.TrimSpace(p.Email); email != "" {
+		_, err = accountsTxUc.AddParticipantAccount(ctx, entityDB.ParticipantAccountAddRequest{
+			ParticipantId: pAddResponse.Id,
+			PlatformName:  "Email",
+			PlatformId:    "",
+			ContactData:   &email,
+			PlatformLogin: "",
+			IsFound:       true,
+		})
+		if err != nil {
+			return entityDB.ParticipantAddResponse{}, fmt.Errorf("db | failed to add email account: %w", err)
+		}
+	}
+
+	if phone := strings.TrimSpace(p.Phone); phone != "" {
+		_, err = accountsTxUc.AddParticipantAccount(ctx, entityDB.ParticipantAccountAddRequest{
+			ParticipantId: pAddResponse.Id,
+			PlatformName:  "phone",
+			PlatformId:    "",
+			ContactData:   &phone,
+			PlatformLogin: "",
+			IsFound:       true,
+		})
+		if err != nil {
+			return entityDB.ParticipantAddResponse{}, fmt.Errorf("db | failed to add phone account: %w", err)
 		}
 	}
 

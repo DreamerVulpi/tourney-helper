@@ -193,6 +193,8 @@ func (p *Participants) GetList(ctx context.Context, nameMessengerPlatform, nameT
 			p.locale,
 			s.rating,
 			a_mess.is_found,
+			a_email.contact_data as email,
+			a_phone.contact_data as phone,
 			s.updated_at as stats_updates_at,
 			CASE 
 				WHEN b.participant_id IS NOT NULL AND (b.expires_at IS NULL OR b.expires_at > DATETIME('now')) THEN 'banned'
@@ -208,6 +210,8 @@ func (p *Participants) GetList(ctx context.Context, nameMessengerPlatform, nameT
 		LEFT JOIN participant_bans b ON p.id = b.participant_id
 		LEFT JOIN participant_accounts a_mess ON p.id = a_mess.participant_id AND a_mess.platform_name = $1
 		LEFT JOIN participant_accounts a_tour ON p.id = a_tour.participant_id AND a_tour.platform_name = $2
+		LEFT JOIN participant_accounts a_email ON p.id = a_email.participant_id AND a_email.platform_name = 'Email'
+		LEFT JOIN participant_accounts a_phone ON p.id = a_phone.participant_id AND a_phone.platform_name = 'phone'
 		LEFT JOIN participant_stats s ON s.id = (
 			SELECT ps.id
 			FROM participant_stats ps
@@ -228,6 +232,8 @@ func (p *Participants) GetList(ctx context.Context, nameMessengerPlatform, nameT
 				LOWER(a_tour.platform_login) LIKE '%' || LOWER($6) || '%' OR 
 				LOWER(a_mess.platform_login) LIKE '%' || LOWER($6) || '%' OR 
 				LOWER(a_mess.platform_id) LIKE '%' || LOWER($6) || '%' OR 
+				LOWER(a_email.contact_data) LIKE '%' || LOWER($6) || '%' OR 
+				LOWER(a_phone.contact_data) LIKE '%' || LOWER($6) || '%' OR 
 				LOWER(s.game_id) LIKE '%' || LOWER($6) || '%' OR
 				LOWER(p.region) LIKE '%' || LOWER($6) || '%'
 			)
@@ -254,6 +260,8 @@ func (p *Participants) GetList(ctx context.Context, nameMessengerPlatform, nameT
 			tempGameName           sql.NullString
 			tempGameNickname       sql.NullString
 			tempRating             sql.NullInt32
+			tempEmail              sql.NullString
+			tempPhone              sql.NullString
 			tempIsFound            sql.NullBool
 			tempUpdatedAt          sql.NullTime
 			tempStatus             sql.NullString
@@ -277,6 +285,8 @@ func (p *Participants) GetList(ctx context.Context, nameMessengerPlatform, nameT
 			&row.Locale,
 			&tempRating,
 			&tempIsFound,
+			&tempEmail,
+			&tempPhone,
 			&tempUpdatedAt,
 			&tempStatus,
 			&tempTypeBan,
@@ -293,6 +303,8 @@ func (p *Participants) GetList(ctx context.Context, nameMessengerPlatform, nameT
 		row.Id = tempID
 		row.MessengerID = tempMessID.String
 		row.MessengerLogin = tempNicknameMessenger.String
+		row.Email = tempEmail.String
+		row.Phone = tempPhone.String
 		row.TournamentPlatformLogin = tempNicknameTournament.String
 		row.TournamentPlatformID = tempTourID.String
 		row.GameName = tempGameName.String
@@ -307,7 +319,7 @@ func (p *Participants) GetList(ctx context.Context, nameMessengerPlatform, nameT
 			row.TeamID = nil
 		}
 		row.TeamTag = tempTeamTag.String
-		row.IsFound = tempMessID.Valid || tempNicknameTournament.Valid
+		row.IsFound = tempMessID.Valid || tempNicknameTournament.Valid || tempEmail.Valid || tempPhone.Valid
 		row.UpdatedAt = tempUpdatedAt.Time
 		row.MessengerName = nameMessengerPlatform
 		row.TournamentPlatformName = nameTournamentPlatform
@@ -350,6 +362,8 @@ func (p *Participants) GetListSortByRating(ctx context.Context, nameMessengerPla
 			p.locale,
 			s.rating,
 			a_mess.is_found,
+			a_email.contact_data as email,
+			a_phone.contact_data as phone,
 			s.updated_at as stats_updates_at,
 			CASE 
 				WHEN b.participant_id IS NOT NULL AND (b.expires_at IS NULL OR b.expires_at > DATETIME('now')) THEN 'banned'
@@ -365,6 +379,8 @@ func (p *Participants) GetListSortByRating(ctx context.Context, nameMessengerPla
 		LEFT JOIN participant_bans b ON p.id = b.participant_id
 		LEFT JOIN participant_accounts a_mess ON p.id = a_mess.participant_id AND a_mess.platform_name = $1
 		LEFT JOIN participant_accounts a_tour ON p.id = a_tour.participant_id AND a_tour.platform_name = $2
+		LEFT JOIN participant_accounts a_email ON p.id = a_email.participant_id AND a_email.platform_name = 'Email'
+		LEFT JOIN participant_accounts a_phone ON p.id = a_phone.participant_id AND a_phone.platform_name = 'phone'
 		LEFT JOIN participant_stats s ON s.id = (
 			SELECT ps.id
 			FROM participant_stats ps
@@ -390,6 +406,8 @@ func (p *Participants) GetListSortByRating(ctx context.Context, nameMessengerPla
 				LOWER(a_tour.platform_login) LIKE '%' || LOWER($6) || '%' OR 
 				LOWER(a_mess.platform_login) LIKE '%' || LOWER($6) || '%' OR 
 				LOWER(a_mess.platform_id) LIKE '%' || LOWER($6) || '%' OR 
+				LOWER(a_email.contact_data) LIKE '%' || LOWER($6) || '%' OR 
+				LOWER(a_phone.contact_data) LIKE '%' || LOWER($6) || '%' OR 
 				LOWER(s.game_id) LIKE '%' || LOWER($6) || '%' OR
 				LOWER(p.region) LIKE '%' || LOWER($6) || '%'
 			)
@@ -416,6 +434,8 @@ func (p *Participants) GetListSortByRating(ctx context.Context, nameMessengerPla
 			tempGameName           sql.NullString
 			tempGameNickname       sql.NullString
 			tempRating             sql.NullInt32
+			tempEmail              sql.NullString
+			tempPhone              sql.NullString
 			tempIsFound            sql.NullBool
 			tempUpdatedAt          sql.NullTime
 			tempStatus             sql.NullString
@@ -439,6 +459,8 @@ func (p *Participants) GetListSortByRating(ctx context.Context, nameMessengerPla
 			&row.Locale,
 			&tempRating,
 			&tempIsFound,
+			&tempEmail,
+			&tempPhone,
 			&tempUpdatedAt,
 			&tempStatus,
 			&tempTypeBan,
@@ -455,6 +477,8 @@ func (p *Participants) GetListSortByRating(ctx context.Context, nameMessengerPla
 		row.Id = tempID
 		row.MessengerID = tempMessID.String
 		row.MessengerLogin = tempNicknameMessenger.String
+		row.Email = tempEmail.String
+		row.Phone = tempPhone.String
 		row.TournamentPlatformLogin = tempNicknameTournament.String
 		row.TournamentPlatformID = tempTourID.String
 		row.GameName = tempGameName.String
@@ -469,7 +493,7 @@ func (p *Participants) GetListSortByRating(ctx context.Context, nameMessengerPla
 			row.TeamID = nil
 		}
 		row.TeamTag = tempTeamTag.String
-		row.IsFound = tempMessID.Valid || tempNicknameTournament.Valid
+		row.IsFound = tempMessID.Valid || tempNicknameTournament.Valid || tempEmail.Valid || tempPhone.Valid
 		row.UpdatedAt = tempUpdatedAt.Time
 		row.MessengerName = nameMessengerPlatform
 		row.TournamentPlatformName = nameTournamentPlatform

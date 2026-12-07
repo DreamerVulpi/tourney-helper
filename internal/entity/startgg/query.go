@@ -122,6 +122,7 @@ const (
 		user(slug: $userSlug) {
 			id
 			slug
+			email
 			authorizations(types: [DISCORD]) {
 				id
 				type
@@ -200,6 +201,7 @@ const (
 								user {
 									id
 									slug
+									email
 									authorizations(types: DISCORD) {
 										externalUsername
 									}

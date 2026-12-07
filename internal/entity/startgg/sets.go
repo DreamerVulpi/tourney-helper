@@ -162,6 +162,7 @@ type SF6 struct {
 type User struct {
 	ID             int64            `json:"id"`
 	Slug           string           `json:"slug"`
+	Email          string           `json:"email"`
 	Authorizations []Authorizations `json:"authorizations"`
 }
 

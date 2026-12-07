@@ -36,6 +36,8 @@ const ImportFileModal = ({
   const defaultTemplate = `{
     "messengerLogin": "",
     "messengerName": "",
+    "email": "",
+    "phone": "",
     "gameName": "",
     "gameNickname": "",
     "gameId": "",
@@ -48,6 +50,8 @@ const ImportFileModal = ({
   const banListTemplate = `{
   "messengerLogin": "",
   "messengerName": "",
+  "email": "",
+  "phone": "",
   "gameName": "",
   "gameNickname": "",
   "gameId": "",

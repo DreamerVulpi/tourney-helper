@@ -294,6 +294,8 @@ func (c *Client) LoadDataFromJSON(path string, gameName string) ([]startgg.Impor
 			Rating:                  rating,
 			MessengerName:           messengerName,
 			MessengerLogin:          messengerLogin,
+			Email:                   row.Email,
+			Phone:                   row.Phone,
 			TournamentPlatformName:  "Startgg",
 			TournamentPlatformLogin: "N/D",
 			TournamentPlatformId:    "N/D",
@@ -332,6 +334,8 @@ func (c *Client) LoadDataFromCSV(path string, gameName string) ([]startgg.Import
 
 	// Search index for get data
 	var idxDiscordColumn, idxGamerTagColumn, idxConnectColumn, idxDiscriminatorColumn, idxDiscordIDColumn int
+	idxEmailColumn := -1
+	idxPhoneColumn := -1
 	for index, column := range records[0] {
 		if column == "Discord ID" {
 			idxDiscordIDColumn = index
@@ -347,6 +351,15 @@ func (c *Client) LoadDataFromCSV(path string, gameName string) ([]startgg.Import
 		}
 		if column == "Connect" {
 			idxConnectColumn = index
+		}
+		if strings.EqualFold(strings.TrimSpace(column), "email") ||
+			strings.EqualFold(strings.TrimSpace(column), "e-mail") ||
+			strings.EqualFold(strings.TrimSpace(column), "email address") {
+			idxEmailColumn = index
+		}
+		switch strings.ToLower(strings.TrimSpace(column)) {
+		case "phone", "phone number", "telephone", "tel", "mobile":
+			idxPhoneColumn = index
 		}
 	}
 
@@ -429,6 +442,19 @@ func (c *Client) LoadDataFromCSV(path string, gameName string) ([]startgg.Import
 			tournamentPlatformLogin = "N/D"
 		}
 
+		var email string
+		if idxEmailColumn >= 0 && idxEmailColumn < len(attendee) {
+			email = strings.TrimSpace(attendee[idxEmailColumn])
+		}
+		if email == "" {
+			email = strings.TrimSpace(UserStartgg.User.Email)
+		}
+
+		var phone string
+		if idxPhoneColumn >= 0 && idxPhoneColumn < len(attendee) {
+			phone = strings.TrimSpace(attendee[idxPhoneColumn])
+		}
+
 		var tournamentPlatformId string
 		if UserStartgg.User.ID != 0 {
 			tournamentPlatformId = strconv.FormatInt(UserStartgg.User.ID, 10)
@@ -448,6 +474,8 @@ func (c *Client) LoadDataFromCSV(path string, gameName string) ([]startgg.Import
 				MessengerName:           "Discord",
 				MessengerLogin:          discordLogin,
 				MessengerID:             discordId,
+				Email:                   email,
+				Phone:                   phone,
 				TournamentPlatformName:  "Startgg",
 				TournamentPlatformLogin: tournamentPlatformLogin,
 				TournamentPlatformId:    tournamentPlatformId,

@@ -255,6 +255,7 @@ func (s *StartggSetAdapter) ConvertContacts(data entityStartgg.Participant) send
 	p := sender.Participant{
 		GameNickname:            data.GamerTag,
 		MessengerName:           s.MessengerName,
+		Email:                   data.User.Email,
 		TournamentPlatformName:  s.GetPlatformTournamentName(),
 		TournamentPlatformID:    strconv.FormatInt(data.User.ID, 10),
 		TournamentPlatformLogin: data.GamerTag,

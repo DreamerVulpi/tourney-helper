@@ -256,6 +256,8 @@ type LoadingImportFileModalWindows struct {
 type AddModalWindow struct {
 	Nickname                    string
 	GameID                      string
+	Email                       string
+	Phone                       string
 	Region                      string
 	ListRegions                 ListRegions
 	Language                    string

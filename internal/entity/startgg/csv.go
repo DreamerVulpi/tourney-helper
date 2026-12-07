@@ -10,6 +10,8 @@ type ImportedParticipantContact struct {
 	MessengerName           string `json:"messengerName"`
 	MessengerID             string `json:"messengerId"`
 	MessengerLogin          string `json:"messengerLogin"`
+	Email                   string `json:"email"`
+	Phone                   string `json:"phone"`
 	TournamentPlatformName  string `json:"tournamentPlatformName"`
 	TournamentPlatformLogin string `json:"tournamentPlatformLogin"`
 	TournamentPlatformId    string `json:"tournamentPlatformId"`

@@ -12,6 +12,8 @@ func (_ *Database) ConvertData(data entityStartgg.ImportedParticipantContact) en
 	return entitySender.Participant{
 		MessengerLogin:          data.MessengerLogin,
 		MessengerName:           data.MessengerName,
+		Email:                   data.Email,
+		Phone:                   data.Phone,
 		MessengerID:             data.MessengerID,
 		TournamentPlatformName:  data.TournamentPlatformName,
 		TournamentPlatformLogin: data.TournamentPlatformLogin,

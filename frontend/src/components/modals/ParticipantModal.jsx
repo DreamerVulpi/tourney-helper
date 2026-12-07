@@ -21,6 +21,8 @@ import {
   Trophy,
   Users,
   Ban,
+  Mail,
+  Phone,
 } from "lucide-react";
 
 const ParticipantModal = ({
@@ -81,6 +83,8 @@ const ParticipantModal = ({
   const [formData, setFormData] = useState({
     nickname: "",
     gameId: "",
+    email: "",
+    phone: "",
     region: "Europe",
     locale: "EN",
     rating: 0,
@@ -143,6 +147,12 @@ const ParticipantModal = ({
           nickname:
             participantData.gameNickname || participantData.nickname || "",
           gameId: participantData.gameId || participantData.game_id || "",
+          email:
+            participantData.email ||
+            participantData.contactData ||
+            participantData.contact_data ||
+            "",
+          phone: participantData.phone || "",
           region: participantData.region || "Europe",
           locale: participantData.locale || "EN",
           rating: participantData.rating || 0,
@@ -190,6 +200,8 @@ const ParticipantModal = ({
         setFormData({
           nickname: "",
           gameId: "",
+          email: "",
+          phone: "",
           region: "Europe",
           locale: "EN",
           rating: 0,
@@ -249,6 +261,8 @@ const ParticipantModal = ({
       id: participantData?.id || null,
       nickname: trimmedNickname,
       gameId: trimmedGameId,
+      email: formData.email.trim(),
+      phone: formData.phone.trim(),
       messenger: {
         ...formData.messenger,
         login: formData.messenger.login.trim(),
@@ -384,6 +398,32 @@ const ParticipantModal = ({
                 value={formData.gameId}
                 onChange={(value) =>
                   setFormData({ ...formData, gameId: value })
+                }
+                themeClasses={themeClasses}
+              />
+            </div>
+
+            <div className="col-span-2 sm:col-span-1">
+              <Field
+                label={locale.AddModalWindow.Email}
+                icon={Mail}
+                placeholder="player@example.com"
+                value={formData.email}
+                onChange={(value) =>
+                  setFormData({ ...formData, email: value })
+                }
+                themeClasses={themeClasses}
+              />
+            </div>
+
+            <div className="col-span-2 sm:col-span-1">
+              <Field
+                label={locale.AddModalWindow.Phone}
+                icon={Phone}
+                placeholder="+7 999 123-45-67"
+                value={formData.phone}
+                onChange={(value) =>
+                  setFormData({ ...formData, phone: value })
                 }
                 themeClasses={themeClasses}
               />

@@ -10,6 +10,8 @@ type Participant struct {
 	MessengerID             string     `json:"messengerId"`
 	MessengerLogin          string     `json:"messengerLogin"`
 	MessengerName           string     `json:"messengerName"`
+	Email                   string     `json:"email"`
+	Phone                   string     `json:"phone"`
 	TournamentPlatformName  string     `json:"tournamentPlatformName"`
 	TournamentPlatformLogin string     `json:"tournamentPlatformLogin"`
 	TournamentPlatformID    string     `json:"tournamentPlatformId"`

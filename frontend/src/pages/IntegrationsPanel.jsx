@@ -583,7 +583,6 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
                     authorizedCount={getAuthorizedCount("telegram")}
                     reauthCount={getReauthCount("telegram")}
                   />
-                  <PlatformBtn label="E-mail (WIP)"   themeClasses={themeClasses} locked />
                 </>
               )}
             </div>

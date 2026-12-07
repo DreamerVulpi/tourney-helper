@@ -1609,6 +1609,8 @@ Switch between slots to change the appearance and data without reconfiguring eve
 			AddModalWindow: AddModalWindow{
 				Nickname:                    "Nickname",
 				GameID:                      "In-Game ID",
+				Email:                       "Email",
+				Phone:                       "Phone",
 				Region:                      "Region",
 				ListRegions:                 listRegionsEn,
 				Language:                    "Language",

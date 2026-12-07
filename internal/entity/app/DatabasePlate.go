@@ -16,6 +16,8 @@ type EditParticipantRequest struct {
 	Rating                  int         `json:"rating"`
 	MessengerName           string      `json:"messengerName"`
 	MessengerLogin          string      `json:"messengerLogin"`
+	Email                   string      `json:"email"`
+	Phone                   string      `json:"phone"`
 	TournamentPlatformName  string      `json:"tournamentPlatformName"`
 	TournamentPlatformLogin string      `json:"tournamentPlatformLogin"`
 	BanInfo                 *BanRequest `json:"banInfo"`
