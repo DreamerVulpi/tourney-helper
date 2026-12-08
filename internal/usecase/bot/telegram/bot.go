@@ -504,6 +504,25 @@ func (h *Handler) sendConfirm(ctx context.Context, chatID string, local entityLo
 }
 
 func (h *Handler) handleCallback(ctx context.Context, query *entityTelegram.CallbackQuery) {
+	local := h.local(query.From.LanguageCode)
+
+	if strings.HasPrefix(query.Data, "decline:") {
+		token := strings.TrimPrefix(query.Data, "decline:")
+		text := local.InviteMessage.DeclineAccepted
+		if h.Ns == nil || h.Ns.Declines == nil {
+			text = local.InviteMessage.DeclineFailed
+		} else if _, isDebug, err := h.Ns.Declines.RecordToken(ctx, token); err != nil {
+			logger.Log(entityLogger.Error, fmt.Sprintf("telegram | decline: %v", err))
+			text = local.InviteMessage.DeclineFailed
+		} else if isDebug {
+			text = local.InviteMessage.DeclineDebugAccepted
+		}
+		if h.Client != nil {
+			_ = h.Client.AnswerCallbackQuery(ctx, query.ID, text)
+		}
+		return
+	}
+
 	if h.Client != nil {
 		_ = h.Client.AnswerCallbackQuery(ctx, query.ID, "")
 	}
@@ -522,7 +541,6 @@ func (h *Handler) handleCallback(ctx context.Context, query *entityTelegram.Call
 	if query.Message != nil {
 		chatID = strconv.FormatInt(query.Message.Chat.ID, 10)
 	}
-	local := h.local(query.From.LanguageCode)
 
 	switch parts[2] {
 	case "y":

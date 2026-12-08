@@ -446,10 +446,6 @@ func (c *Client) LoadDataFromCSV(path string, gameName string) ([]startgg.Import
 		if idxEmailColumn >= 0 && idxEmailColumn < len(attendee) {
 			email = strings.TrimSpace(attendee[idxEmailColumn])
 		}
-		if email == "" {
-			email = strings.TrimSpace(UserStartgg.User.Email)
-		}
-
 		var phone string
 		if idxPhoneColumn >= 0 && idxPhoneColumn < len(attendee) {
 			phone = strings.TrimSpace(attendee[idxPhoneColumn])

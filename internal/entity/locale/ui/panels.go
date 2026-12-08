@@ -212,6 +212,7 @@ type DatabasePanel struct {
 	SentSetStateCompleted          string
 	TableSentAtP1                  string
 	TableSentAtP2                  string
+	DeclinedInvitation             string
 	SentSetDeleteTitle             string
 	SentSetDeleteMessage           string
 	SentSetDeleteConfirm           string

@@ -332,6 +332,28 @@ func (f *fakeSentSetRepo) Exists(
 	return false, nil
 }
 
+func (f *fakeSentSetRepo) SetDeclined(
+	ctx context.Context,
+	setId int64,
+	tournamentPlatform string,
+	deliveryRef string,
+	side int,
+	at time.Time,
+) error {
+	if f.err != nil {
+		return f.err
+	}
+	if sent, ok := f.sent[setId]; ok {
+		if side == 2 {
+			sent.DeclinedAtP2 = &at
+		} else {
+			sent.DeclinedAtP1 = &at
+		}
+		f.sent[setId] = sent
+	}
+	return nil
+}
+
 func (f *fakeSentSetRepo) WithTx(
 	tx entityDB.SQLHandler,
 ) entityDB.SentSetRepo {

@@ -54,6 +54,10 @@ type InviteMessage struct {
 	Crossplatform            string
 	CrossplatformStatusTrue  string
 	CrossplatformStatusFalse string
+	DeclineButton            string
+	DeclineAccepted          string
+	DeclineDebugAccepted     string
+	DeclineFailed            string
 }
 
 type StreamLobbyMessage struct {

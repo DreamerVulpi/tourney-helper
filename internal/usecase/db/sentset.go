@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+	"time"
 
 	entity "github.com/dreamervulpi/tourney-helper/internal/entity/db"
 )
@@ -85,6 +86,8 @@ func (s *SentSet) GetSentSetsByKey(ctx context.Context, tournamentPlatform strin
 			State:              sentSet.State,
 			SentAtP1:           sentSet.SentAtP1,
 			SentAtP2:           sentSet.SentAtP2,
+			DeclinedAtP1:       sentSet.DeclinedAtP1,
+			DeclinedAtP2:       sentSet.DeclinedAtP2,
 		}
 	}
 	return result, nil
@@ -106,6 +109,12 @@ func (s *SentSet) GetSentSet(ctx context.Context, setId int64, tournamentPlatfor
 		State:              sentSet.State,
 		SentAtP1:           sentSet.SentAtP1,
 		SentAtP2:           sentSet.SentAtP2,
+		DeclinedAtP1:       sentSet.DeclinedAtP1,
+		DeclinedAtP2:       sentSet.DeclinedAtP2,
 	}
 	return &result, err
+}
+
+func (s *SentSet) SetSentSetDeclined(ctx context.Context, setId int64, tournamentPlatform string, deliveryRef string, side int, at time.Time) error {
+	return s.Repo.SetDeclined(ctx, setId, tournamentPlatform, deliveryRef, side, at)
 }

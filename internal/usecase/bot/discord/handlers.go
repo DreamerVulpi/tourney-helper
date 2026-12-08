@@ -1,6 +1,7 @@
 package discord
 
 import (
+	"context"
 	"log"
 
 	"github.com/bwmarrin/discordgo"
@@ -25,4 +26,25 @@ func (h *Handler) viewContact(i *discordgo.InteractionCreate) {
 			}
 		}
 	}()
+}
+
+func (h *Handler) handleDeclineComponent(i *discordgo.InteractionCreate, token string) {
+	local := h.configResponseMsg(i.Locale.String())
+	text := local.invMsg.DeclineAccepted
+	if h.Ns == nil || h.Ns.Declines == nil {
+		text = local.invMsg.DeclineFailed
+	} else if _, isDebug, err := h.Ns.Declines.RecordToken(context.Background(), token); err != nil {
+		log.Println("discord decline:", err)
+		text = local.invMsg.DeclineFailed
+	} else if isDebug {
+		text = local.invMsg.DeclineDebugAccepted
+	}
+
+	_ = h.session.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+		Type: discordgo.InteractionResponseChannelMessageWithSource,
+		Data: &discordgo.InteractionResponseData{
+			Content: text,
+			Flags:   1 << 6,
+		},
+	})
 }

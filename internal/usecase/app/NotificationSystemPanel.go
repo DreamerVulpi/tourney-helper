@@ -20,6 +20,7 @@ import (
 	"github.com/dreamervulpi/tourney-helper/internal/usecase/metrics"
 	"github.com/dreamervulpi/tourney-helper/internal/usecase/rateLimiter"
 	"github.com/dreamervulpi/tourney-helper/internal/usecase/sender"
+	wailsRuntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 const (
@@ -448,6 +449,22 @@ func (a *App) StartSendNotifications(
 		notificationReminderInterval,
 	)
 
+	declines := sender.NewDeclineService(a.Db)
+	declines.SetOnChange(func(count int) {
+		wailsRuntime.EventsEmit(a.ctx, "mailing:declines", count)
+	})
+	if err := declines.StartSession(a.ctx, adapter.GetPlatformTournamentName(), slug, settings.DebugMode); err != nil {
+		logger.Log(entityLogger.Error, err.Error())
+		return err
+	}
+	session.Declines = declines
+	for _, channel := range channels {
+		if channel != nil {
+			channel.Declines = declines
+		}
+	}
+	a.Declines = declines
+
 	ctx, cancel := context.WithCancel(context.Background())
 
 	a.mu.Lock()
@@ -521,6 +538,10 @@ func (a *App) resetNotificationSystem() {
 	a.runtime = nil
 	a.nsCancel = nil
 	a.activeBots = nil
+	if a.Declines != nil {
+		a.Declines.StopSession()
+		a.Declines = nil
+	}
 }
 
 func safeStopBot(b entityBot.BotHandler) (err error) {
@@ -586,6 +607,14 @@ func (a *App) StopSendNotifications() (err error) {
 		if err := safeStopBot(b); err != nil {
 			logger.Log(entityLogger.Error, fmt.Sprintf("Couldn't stop the bot from running: %v\n", err))
 		}
+	}
+
+	if a.Declines != nil {
+		if err := a.Declines.Materialize(a.ctx); err != nil {
+			logger.Log(entityLogger.Error, "failed to materialize decline records: "+err.Error())
+		}
+		a.Declines.StopSession()
+		a.Declines = nil
 	}
 
 	a.saveMonitoringSnapshot(session, time.Now())

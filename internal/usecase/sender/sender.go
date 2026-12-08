@@ -27,6 +27,7 @@ type NotificationSystem struct {
 
 	DebugMode   bool
 	TestContact entitySender.Participant
+	Declines    *DeclineService
 
 	LimiterDeliveryMethod *rateLimiter.RateLimiter
 	MetricsDeliveryMethod *metrics.Collector
@@ -187,8 +188,30 @@ func (ns *NotificationSystem) processSet(ctx context.Context, slug string, set e
 		timeP2 = sentInfo.SentAtP2
 	}
 
+	if ns.Declines != nil {
+		if ns.Declines.IsDeclined(contactP1.Id) {
+			p1NeedsSending = false
+		}
+		if ns.Declines.IsDeclined(contactP2.Id) {
+			p2NeedsSending = false
+		}
+	}
+
 	if p1NeedsSending && errP1 == nil && ValidationParticipant(contactP1) == nil {
-		timeP1, err = ns.sendNotification(ctx, contactP1, set, timeP1)
+		setForP1 := set
+		if ns.Declines != nil && contactP1.Id > 0 {
+			state := set.State
+			setForP1.DeclineToken = ns.Declines.IssueToken(DeclineTokenMeta{
+				ParticipantID:       contactP1.Id,
+				ParticipantNickname: contactP1.GameNickname,
+				SetID:               set.SetID,
+				Side:                1,
+				DeliveryMethod:      ns.deliveryMethodName(),
+				DeliveryRef:         ns.deliveryRef(),
+				SetState:            &state,
+			})
+		}
+		timeP1, err = ns.sendNotification(ctx, contactP1, setForP1, timeP1)
 		if err != nil {
 			logger.Log(entityLogger.Error, fmt.Sprintf("Set %d P1 notification failed to %v. Error: %v", set.SetID, contactP1.GameNickname, err.Error()))
 		} else {
@@ -202,6 +225,18 @@ func (ns *NotificationSystem) processSet(ctx context.Context, slug string, set e
 		setForP2 := set
 		setForP2.ContactPlayer1 = contactP2
 		setForP2.ContactPlayer2 = contactP1
+		if ns.Declines != nil && contactP2.Id > 0 {
+			state := set.State
+			setForP2.DeclineToken = ns.Declines.IssueToken(DeclineTokenMeta{
+				ParticipantID:       contactP2.Id,
+				ParticipantNickname: contactP2.GameNickname,
+				SetID:               set.SetID,
+				Side:                2,
+				DeliveryMethod:      ns.deliveryMethodName(),
+				DeliveryRef:         ns.deliveryRef(),
+				SetState:            &state,
+			})
+		}
 		timeP2, err = ns.sendNotification(ctx, contactP2, setForP2, timeP2)
 		if err != nil {
 			logger.Log(entityLogger.Error, fmt.Sprintf("Set %d P2 notification failed to %v. Error: %v", set.SetID, contactP2.GameNickname, err.Error()))

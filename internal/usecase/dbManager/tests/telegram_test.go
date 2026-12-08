@@ -25,6 +25,7 @@ func newTestDatabase(t *testing.T) (*dbManager.Database, context.Context) {
 		Bans:        usecaseDB.ParticipantBans{Repo: &dbRepo.ParticipantBans{Conn: conn}},
 		SentSets:    usecaseDB.SentSet{Repo: &dbRepo.SentSet{Conn: conn}},
 		Teams:       usecaseDB.Teams{Repo: &dbRepo.Teams{Conn: conn}},
+		Declines:    usecaseDB.ParticipationDeclines{Repo: &dbRepo.ParticipationDeclines{Conn: conn}},
 	}, context.Background()
 }
 

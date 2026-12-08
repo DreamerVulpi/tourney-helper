@@ -46,6 +46,10 @@ var Ru = Lang{
 		Crossplatform:            "**Кроссплатформенная игра**",
 		CrossplatformStatusTrue:  "Включена",
 		CrossplatformStatusFalse: "Выключена",
+		DeclineButton:            "❌ Отказаться от участия",
+		DeclineAccepted:          "Отказ принят. Приглашения по этому турниру больше не будут приходить.",
+		DeclineDebugAccepted:     "Тестовый отказ принят. Реальные участники не заблокированы.",
+		DeclineFailed:            "Не удалось сохранить отказ. Попробуйте позже.",
 	},
 	StreamLobbyMessage: StreamLobbyMessage{
 		Title:          "Турнир **%v**",

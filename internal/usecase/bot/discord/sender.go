@@ -170,6 +170,8 @@ func (s *DiscordSender) SendMessage(ctx context.Context, targetID string, dmChan
 			local.DonateField.Name,
 			local.DonateField.URL,
 			local.DonateField.Emoji,
+			set.DeclineToken,
+			local.InviteMessage.DeclineButton,
 		),
 	})
 	if err != nil {

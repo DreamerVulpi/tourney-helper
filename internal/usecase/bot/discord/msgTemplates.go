@@ -273,24 +273,30 @@ func (s *DiscordSender) prepareMsgSetData(opponent entitySender.Participant, set
 	message.Description = description
 	return message, nil
 }
-func (s *DiscordSender) btnSupport(donName, donURL, donEmoji string) []discordgo.MessageComponent {
-	return []discordgo.MessageComponent{
-		discordgo.ActionsRow{
-			Components: []discordgo.MessageComponent{
-				discordgo.Button{
-					Label: "GitHub",
-					Style: discordgo.LinkButton,
-					URL:   "https://github.com/DreamerVulpi/tourney-helper",
-					Emoji: &discordgo.ComponentEmoji{Name: "📦"},
-				},
-				discordgo.Button{
-					Label: donName,
-					Style: discordgo.LinkButton,
-					URL:   donURL,
-					Emoji: &discordgo.ComponentEmoji{Name: donEmoji},
-				},
-			},
+func (s *DiscordSender) btnSupport(donName, donURL, donEmoji string, declineToken string, declineLabel string) []discordgo.MessageComponent {
+	buttons := []discordgo.MessageComponent{
+		discordgo.Button{
+			Label: "GitHub",
+			Style: discordgo.LinkButton,
+			URL:   "https://github.com/DreamerVulpi/tourney-helper",
+			Emoji: &discordgo.ComponentEmoji{Name: "📦"},
 		},
+		discordgo.Button{
+			Label: donName,
+			Style: discordgo.LinkButton,
+			URL:   donURL,
+			Emoji: &discordgo.ComponentEmoji{Name: donEmoji},
+		},
+	}
+	if declineToken != "" {
+		buttons = append(buttons, discordgo.Button{
+			Label:    declineLabel,
+			Style:    discordgo.DangerButton,
+			CustomID: "decline:" + declineToken,
+		})
+	}
+	return []discordgo.MessageComponent{
+		discordgo.ActionsRow{Components: buttons},
 	}
 }
 
@@ -421,6 +427,8 @@ func (s *DiscordSender) logMsgToDiscord(success bool, errStr string, set entityS
 			local.DonateField.Name,
 			local.DonateField.URL,
 			local.DonateField.Emoji,
+			"",
+			"",
 		),
 	})
 	if err != nil {

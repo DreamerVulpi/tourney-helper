@@ -68,7 +68,7 @@ import { TableHeader } from "../components/ui/TableHeader.jsx";
 import { TableBody } from "../components/ui/TableBody.jsx";
 import { EmptyState } from "../components/ui/EmptyState.jsx";
 import PlatformChip from "../components/ui/PlatformChip.jsx";
-import { SentSetStateChip, SentSetTimeChip } from "../components/ui/SentSetChips.jsx";
+import { SentSetDeclineChip, SentSetStateChip, SentSetTimeChip } from "../components/ui/SentSetChips.jsx";
 import { useAppStore } from "../store/useAppStore";
 import { EventsOn } from "../../wailsjs/runtime/runtime.js";
 import { useThemeClasses } from "../hooks/App/useThemeClasses"
@@ -1047,13 +1047,31 @@ const sentSetColumns = [
     key: "sentAtP1",
     size: 1,
     header: twoLineHeader(locale.TableSentAtP1),
-    render: (item) => <SentSetTimeChip value={item.sentAtP1} lang={lang} />,
+    render: (item) =>
+      item.declinedAtP1 ? (
+        <SentSetDeclineChip
+          value={item.declinedAtP1}
+          label={locale.DeclinedInvitation}
+          lang={lang}
+        />
+      ) : (
+        <SentSetTimeChip value={item.sentAtP1} lang={lang} />
+      ),
   },
   {
     key: "sentAtP2",
     size: 1,
     header: twoLineHeader(locale.TableSentAtP2),
-    render: (item) => <SentSetTimeChip value={item.sentAtP2} lang={lang} />,
+    render: (item) =>
+      item.declinedAtP2 ? (
+        <SentSetDeclineChip
+          value={item.declinedAtP2}
+          label={locale.DeclinedInvitation}
+          lang={lang}
+        />
+      ) : (
+        <SentSetTimeChip value={item.sentAtP2} lang={lang} />
+      ),
   },
   {
     key: "control",

@@ -37,6 +37,28 @@ func (ns *NotificationSystem) sendDebugNotifications(ctx context.Context, set en
 	setForP2.ContactPlayer2 = contactP1
 	setForP2.IsTest = true
 
+	if ns.Declines != nil {
+		state := set.State
+		setForP1.DeclineToken = ns.Declines.IssueToken(DeclineTokenMeta{
+			ParticipantNickname: contactP1.GameNickname,
+			SetID:               set.SetID,
+			Side:                1,
+			DeliveryMethod:      ns.deliveryMethodName(),
+			DeliveryRef:         ns.deliveryRef(),
+			SetState:            &state,
+			Debug:               true,
+		})
+		setForP2.DeclineToken = ns.Declines.IssueToken(DeclineTokenMeta{
+			ParticipantNickname: contactP2.GameNickname,
+			SetID:               set.SetID,
+			Side:                2,
+			DeliveryMethod:      ns.deliveryMethodName(),
+			DeliveryRef:         ns.deliveryRef(),
+			SetState:            &state,
+			Debug:               true,
+		})
+	}
+
 	debugChannelID, err := ns.getDebugDMChannel(ctx)
 	if err != nil && !errors.Is(err, context.Canceled) {
 		logger.Log(entityLogger.Error, fmt.Sprintf("Can't get debug DM channel for test contact: %v", ns.TestContact.MessengerLogin))

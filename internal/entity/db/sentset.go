@@ -38,6 +38,7 @@ type SentSetRepo interface {
 	Del(ctx context.Context, setId int64) error
 	DeleteByKey(ctx context.Context, setId int64, tournamentPlatform string, deliveryRef string) error
 	Edit(ctx context.Context, setId int64, tournamentPlatform string, deliveryMethod string, deliveryRef string, tournamentSlug string, state *SetState, sent_at_p1 *time.Time, sent_at_p2 *time.Time) error
+	SetDeclined(ctx context.Context, setId int64, tournamentPlatform string, deliveryRef string, side int, at time.Time) error
 	Exists(ctx context.Context, setId int64) (bool, error)
 	WithTx(tx SQLHandler) SentSetRepo
 }
@@ -51,6 +52,8 @@ type SentSet struct {
 	State              *SetState  `json:"state"`
 	SentAtP1           *time.Time `json:"sentAtP1"`
 	SentAtP2           *time.Time `json:"sentAtP2"`
+	DeclinedAtP1       *time.Time `json:"declinedAtP1"`
+	DeclinedAtP2       *time.Time `json:"declinedAtP2"`
 }
 
 type SentSetCheckRequest struct {
@@ -66,6 +69,8 @@ type SentSetAddRequest struct {
 	State              *SetState  `json:"state"`
 	SentAtP1           *time.Time `json:"sentAtP1"`
 	SentAtP2           *time.Time `json:"sentAtP2"`
+	DeclinedAtP1       *time.Time `json:"declinedAtP1"`
+	DeclinedAtP2       *time.Time `json:"declinedAtP2"`
 }
 
 type SentSetEditRequest struct {
@@ -77,6 +82,8 @@ type SentSetEditRequest struct {
 	State              *SetState  `json:"state"`
 	SentAtP1           *time.Time `json:"sentAtP1"`
 	SentAtP2           *time.Time `json:"sentAtP2"`
+	DeclinedAtP1       *time.Time `json:"declinedAtP1"`
+	DeclinedAtP2       *time.Time `json:"declinedAtP2"`
 }
 
 type SentSetDeleteRequest struct {
@@ -119,4 +126,6 @@ type SentSetGetResponse struct {
 	State              *SetState  `json:"state"`
 	SentAtP1           *time.Time `json:"sentAtP1"`
 	SentAtP2           *time.Time `json:"sentAtP2"`
+	DeclinedAtP1       *time.Time `json:"declinedAtP1"`
+	DeclinedAtP2       *time.Time `json:"declinedAtP2"`
 }

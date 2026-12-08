@@ -14,6 +14,7 @@ export function ModalContainer({
   offset = 8,
   placement = "top",
   portal = false,
+  fill = false,
 }) {
   if (!isOpen) return null;
 
@@ -46,10 +47,16 @@ export function ModalContainer({
     };
   })();
 
+  const contentFill = position === "content" && fill;
+
   const content = (
     <div
       className={`${basePositionClass} ${
-        position === "anchored" ? "" : "flex items-center justify-center p-4"
+        position === "anchored"
+          ? ""
+          : contentFill
+            ? "flex items-stretch justify-stretch p-0"
+            : "flex items-center justify-center p-4"
       }`}
       style={{ zIndex: layer }}
       data-modal-layer={Number(layer) || 0}
@@ -66,11 +73,15 @@ export function ModalContainer({
 
       {/* Окно */}
       <div
-        className={`${
-          position === "anchored"
-            ? `${width} max-w-[calc(100vw-1rem)]`
-            : `relative w-full ${width}`
-        }`}
+        className={
+          contentFill
+            ? "relative h-full w-full max-w-none"
+            : `${
+                position === "anchored"
+                  ? `${width} max-w-[calc(100vw-1rem)]`
+                  : `relative w-full ${width}`
+              }`
+        }
         style={anchorStyle}
       >
         {children}

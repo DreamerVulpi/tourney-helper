@@ -29,8 +29,9 @@ type MailingSession struct {
 	DataStats *metrics.Collector
 	Channels  []*NotificationSystem
 
-	Runtime *RuntimeConfig
-	Db      *dbManager.Database
+	Runtime  *RuntimeConfig
+	Db       *dbManager.Database
+	Declines *DeclineService
 
 	DebugMode        bool
 	ReminderInterval time.Duration
@@ -329,6 +330,10 @@ func (s *MailingSession) GetSnapshot() entityMetrics.MailingSnapshot {
 	totals.MessageSuccessRate = rate(totals.MessagesSuccess, totals.MessagesAttempts)
 	totals.RequestSuccessRate = rate(totals.RequestSuccess, totals.RequestsAttempts)
 	snapshot.Totals = totals
+
+	if s.Declines != nil {
+		snapshot.Declines, snapshot.DeclineCount = s.Declines.Snapshot()
+	}
 
 	return snapshot
 }

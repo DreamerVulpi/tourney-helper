@@ -55,7 +55,7 @@ func (s *SentSet) Add(ctx context.Context, setId int64, tournamentPlatform strin
 
 func (s *SentSet) Get(ctx context.Context, setId int64, tournamentPlatform string, deliveryRef string) (entity.SentSet, error) {
 	const sql = `
-		SELECT s.set_id, s.tournament_platform, s.delivery_method, s.delivery_ref, s.tournament_slug, s.state, s.sent_at_p1, s.sent_at_p2
+		SELECT s.set_id, s.tournament_platform, s.delivery_method, s.delivery_ref, s.tournament_slug, s.state, s.sent_at_p1, s.sent_at_p2, s.declined_at_p1, s.declined_at_p2
 		FROM sent_sets s
 		WHERE set_id = $1 AND tournament_platform = $2 AND delivery_ref = $3`
 	var sentSet entity.SentSet
@@ -68,6 +68,8 @@ func (s *SentSet) Get(ctx context.Context, setId int64, tournamentPlatform strin
 		&sentSet.State,
 		&sentSet.SentAtP1,
 		&sentSet.SentAtP2,
+		&sentSet.DeclinedAtP1,
+		&sentSet.DeclinedAtP2,
 	)
 	if err != nil {
 		return entity.SentSet{}, fmt.Errorf("unable to get sentSet in database, %w", err)
@@ -98,7 +100,7 @@ func (s *SentSet) GetListByKey(ctx context.Context, tournamentPlatform string, d
 		}
 
 		sql := `
-			SELECT s.set_id, s.tournament_platform, s.delivery_method, s.delivery_ref, s.tournament_slug, s.state, s.sent_at_p1, s.sent_at_p2
+			SELECT s.set_id, s.tournament_platform, s.delivery_method, s.delivery_ref, s.tournament_slug, s.state, s.sent_at_p1, s.sent_at_p2, s.declined_at_p1, s.declined_at_p2
 			FROM sent_sets s
 			WHERE s.tournament_platform = $1
 				AND s.delivery_ref = $2
@@ -120,6 +122,8 @@ func (s *SentSet) GetListByKey(ctx context.Context, tournamentPlatform string, d
 				&sentSet.State,
 				&sentSet.SentAtP1,
 				&sentSet.SentAtP2,
+				&sentSet.DeclinedAtP1,
+				&sentSet.DeclinedAtP2,
 			); err != nil {
 				rows.Close()
 				return nil, fmt.Errorf("scan error: %w", err)
@@ -138,7 +142,7 @@ func (s *SentSet) GetListByKey(ctx context.Context, tournamentPlatform string, d
 
 func (s *SentSet) GetList(ctx context.Context) ([]entity.SentSet, error) {
 	const sql = `
-		SELECT s.set_id, s.tournament_platform, s.delivery_method, s.delivery_ref, s.tournament_slug, s.state, s.sent_at_p1, s.sent_at_p2
+		SELECT s.set_id, s.tournament_platform, s.delivery_method, s.delivery_ref, s.tournament_slug, s.state, s.sent_at_p1, s.sent_at_p2, s.declined_at_p1, s.declined_at_p2
 		FROM sent_sets s
 		ORDER BY s.set_id DESC, s.tournament_platform, s.delivery_method, s.delivery_ref`
 	rows, err := s.Conn.QueryContext(ctx, sql)
@@ -159,6 +163,8 @@ func (s *SentSet) GetList(ctx context.Context) ([]entity.SentSet, error) {
 			&sentSet.State,
 			&sentSet.SentAtP1,
 			&sentSet.SentAtP2,
+			&sentSet.DeclinedAtP1,
+			&sentSet.DeclinedAtP2,
 		)
 		if err != nil {
 			return nil, fmt.Errorf("scan error: %w", err)
@@ -232,5 +238,29 @@ func (s *SentSet) Edit(ctx context.Context, setId int64, tournamentPlatform stri
 		return fmt.Errorf("sentset doesn't exist")
 	}
 
+	return nil
+}
+
+func (s *SentSet) SetDeclined(ctx context.Context, setId int64, tournamentPlatform string, deliveryRef string, side int, at time.Time) error {
+	column := "declined_at_p1"
+	if side == 2 {
+		column = "declined_at_p2"
+	}
+
+	sql := fmt.Sprintf(`
+		UPDATE sent_sets
+		SET %s = $1
+		WHERE set_id = $2 AND tournament_platform = $3 AND delivery_ref = $4`, column)
+	tag, err := s.Conn.ExecContext(ctx, sql, at, setId, tournamentPlatform, deliveryRef)
+	if err != nil {
+		return fmt.Errorf("don't set declined for sentset: %w", err)
+	}
+	rows, err := tag.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("failed to get rows affected: %w", err)
+	}
+	if rows == 0 {
+		return fmt.Errorf("sentset doesn't exist")
+	}
 	return nil
 }

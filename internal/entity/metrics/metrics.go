@@ -121,12 +121,25 @@ type DataSourceSnapshot struct {
 }
 
 // MailingSnapshot is the aggregated monitoring view for the whole session.
+type DeclineSnapshot struct {
+	SetID              int64     `json:"setId"`
+	TournamentPlatform string    `json:"tournamentPlatform"`
+	TournamentSlug     string    `json:"tournamentSlug"`
+	DeliveryMethod     string    `json:"deliveryMethod"`
+	DeliveryRef        string    `json:"deliveryRef"`
+	Side               int       `json:"side"`
+	ReceivedAt         time.Time `json:"receivedAt"`
+	IsDebug            bool      `json:"isDebug"`
+}
+
 type MailingSnapshot struct {
 	StartedAt           time.Time          `json:"startedAt"`
 	CycleIntervalMs     int64              `json:"cycleIntervalMs"`
 	EstimateRemainingMs int64              `json:"estimateRemainingMs"`
 	DataSource          DataSourceSnapshot `json:"dataSource"`
 	Channels            []ChannelSnapshot  `json:"channels"`
+	Declines            []DeclineSnapshot  `json:"declines"`
+	DeclineCount        int                `json:"declineCount"`
 	Totals              TotalsView         `json:"totals"`
 	Ready               bool               `json:"ready"`
 }

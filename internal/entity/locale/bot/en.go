@@ -48,6 +48,10 @@ var En = Lang{
 		Crossplatform:            "**Crossplatform game**",
 		CrossplatformStatusTrue:  "Enable",
 		CrossplatformStatusFalse: "Disable",
+		DeclineButton:            "❌ Decline participation",
+		DeclineAccepted:          "Decline accepted. You will not receive invitations for this tournament.",
+		DeclineDebugAccepted:     "Test decline accepted. Real participants are not blocked.",
+		DeclineFailed:            "Could not save the decline. Please try again later.",
 	},
 	StreamLobbyMessage: StreamLobbyMessage{
 		Title:          "Tournament **%v**",

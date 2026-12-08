@@ -332,6 +332,12 @@ func (s *TelegramSender) buildInvite(
 	buttons := []entityTelegram.InlineKeyboardButton{
 		{Text: "💸 " + stripDiscordMarkdown(local.DonateField.Name), URL: local.DonateField.URL},
 	}
+	if set.DeclineToken != "" {
+		buttons = append(buttons, entityTelegram.InlineKeyboardButton{
+			Text:         stripDiscordMarkdown(local.InviteMessage.DeclineButton),
+			CallbackData: "decline:" + set.DeclineToken,
+		})
+	}
 
 	keyboard := &entityTelegram.InlineKeyboardMarkup{
 		InlineKeyboard: [][]entityTelegram.InlineKeyboardButton{buttons},

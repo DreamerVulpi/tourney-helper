@@ -218,3 +218,25 @@ func TestEscapeMarkdownV2CodeAndURL(t *testing.T) {
 		t.Fatalf("link: got %q, want %q", got, want)
 	}
 }
+
+func TestBuildInvite_IncludesDeclineButton(t *testing.T) {
+	sender := testSender()
+	set := entitySender.SetData{
+		TournamentName: "Test Cup",
+		FullInviteLink: "https://example.com/checkin",
+		DeclineToken:   "decline-token",
+	}
+
+	_, keyboard, _ := sender.buildInvite(entitySender.Participant{}, entitySender.Participant{}, set, entityLocale.En, "")
+
+	if keyboard == nil || len(keyboard.InlineKeyboard) == 0 {
+		t.Fatal("expected inline keyboard")
+	}
+	buttons := keyboard.InlineKeyboard[0]
+	if len(buttons) != 2 {
+		t.Fatalf("expected donate and decline buttons, got %d", len(buttons))
+	}
+	if buttons[1].CallbackData != "decline:decline-token" {
+		t.Fatalf("unexpected decline callback: %+v", buttons[1])
+	}
+}

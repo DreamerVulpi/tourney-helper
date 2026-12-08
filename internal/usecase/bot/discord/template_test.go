@@ -3,6 +3,8 @@ package discord
 import (
 	"testing"
 
+	"github.com/bwmarrin/discordgo"
+
 	"github.com/dreamervulpi/tourney-helper/config"
 	entityLocale "github.com/dreamervulpi/tourney-helper/internal/entity/locale/bot"
 	entitySender "github.com/dreamervulpi/tourney-helper/internal/entity/sender"
@@ -46,5 +48,21 @@ func TestPrepareMsgSetData_RespectsInvitationStructure(t *testing.T) {
 	}
 	if message.Fields[1].Name != entityLocale.En.InviteMessage.CheckIn {
 		t.Fatalf("expected check-in first, got %q", message.Fields[1].Name)
+	}
+}
+
+func TestBtnSupport_IncludesDeclineButton(t *testing.T) {
+	sender := &DiscordSender{}
+	components := sender.btnSupport("Donate", "https://example.com/donate", "💸", "decline-token", "Decline")
+
+	if len(components) != 1 {
+		t.Fatalf("expected one action row, got %d", len(components))
+	}
+	row, ok := components[0].(discordgo.ActionsRow)
+	if !ok {
+		t.Fatalf("unexpected component type: %T", components[0])
+	}
+	if len(row.Components) != 3 {
+		t.Fatalf("expected three buttons, got %d", len(row.Components))
 	}
 }

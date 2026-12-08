@@ -25,6 +25,7 @@ type Database struct {
 	SentSets    db.SentSet
 	Teams       db.Teams
 	Monitoring  db.Monitoring
+	Declines    db.ParticipationDeclines
 
 	OnParticipantsChanged func()
 }

@@ -41,6 +41,7 @@ import { useClientFromRef } from "../hooks/App/useClientFromRef.jsx"
 import { useClientsFromRefs } from "../hooks/App/useClientsFromRefs.jsx"
 import { useHotkeyAction } from "../hooks/App/useHotkeys.jsx";
 import { UpdateMailingConfig } from "../../wailsjs/go/application/App.js";
+import { EventsOn } from "../../wailsjs/runtime/runtime.js";
 import { HotkeyHint } from "../components/ui/HotkeyHint.jsx";
 import { HelpHint } from "../components/ui/HelpHint.jsx";
 import InvitationStructureEditor from "../components/NotificationSystemPanel/InvitationStructureEditor.jsx";
@@ -90,6 +91,14 @@ const NotificationSystemPlate = ({
 
   // Get data from configs
   const debugMode = settings?.DebugMode ?? false;
+  const [declineCount, setDeclineCount] = useState(0);
+
+  useEffect(() => {
+    const cancel = EventsOn("mailing:declines", (count) => {
+      setDeclineCount(Number(count) || 0);
+    });
+    return cancel;
+  }, []);
 
   const urlToTournament = notificationSystem?.urlToTournament ?? "";
   const defaultLocale   = notificationSystem?.defaultLocale ?? "en";
@@ -734,17 +743,27 @@ const NotificationSystemPlate = ({
 
           <div className="mt-auto flex flex-col items-end gap-3">
             {isStartedSending && report.isOpen && report.hidden && (
-              <button
-                type="button"
-                onClick={() =>
-                  setReport((prev) => ({ ...prev, hidden: false }))
-                }
-                title={locale.MonitoringSystem.ShowMonitor}
-                aria-label={locale.MonitoringSystem.ShowMonitor}
-                className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-xl transition-colors hover:bg-blue-500 active:scale-95"
-              >
-                <Monitor size={20} />
-              </button>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setReport((prev) => ({ ...prev, hidden: false }))
+                  }
+                  title={locale.MonitoringSystem.ShowMonitor}
+                  aria-label={locale.MonitoringSystem.ShowMonitor}
+                  className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-xl transition-colors hover:bg-blue-500 active:scale-95"
+                >
+                  <Monitor size={20} />
+                </button>
+                {declineCount > 0 && (
+                  <span
+                    title={locale.MonitoringSystem.DeclineBadgeHint}
+                    className="absolute -right-1.5 -top-1.5 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-black text-white shadow-lg"
+                  >
+                    {declineCount > 10 ? "10+" : declineCount}
+                  </span>
+                )}
+              </div>
             )}
             <NotificationButton
               isStartedSending={isStartedSending}

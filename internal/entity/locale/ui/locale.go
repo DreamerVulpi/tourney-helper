@@ -95,6 +95,14 @@ type MonitoringSystem struct {
 	TableSuccess          string
 	TableAverageTime      string
 	TableEta              string
+	TableSetID            string
+	TableDeliveryMethod   string
+	TableTournamentSlug   string
+	TableReceivedAt       string
+	DeclinesLabel         string
+	NoDeclinesLabel       string
+	DeclineBadgeHint      string
+	DebugDeclineLabel     string
 	HideMonitor           string
 	ShowMonitor           string
 	DebugModeNotice       string

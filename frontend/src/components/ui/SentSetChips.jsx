@@ -1,5 +1,5 @@
 import React from "react";
-import { CheckCircle2, Clock, Clock3, Loader2 } from "lucide-react";
+import { CheckCircle2, Clock, Clock3, Loader2, XCircle } from "lucide-react";
 
 const STATE_META = {
   1: {
@@ -63,6 +63,25 @@ export const SentSetTimeChip = ({ value, lang }) => {
       className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-slate-500/30 bg-slate-500/10 px-2 py-1 text-[9px] font-black uppercase italic text-slate-400"
     >
       <Clock size={12} className="shrink-0" />
+      <span className="min-w-0 truncate">{label}</span>
+    </span>
+  );
+};
+
+export const SentSetDeclineChip = ({ value, label, lang }) => {
+  let title = label;
+  if (value) {
+    const date = new Date(value);
+    if (!Number.isNaN(date.getTime())) {
+      title = `${label}: ${date.toLocaleString(lang === "EN" ? "en-US" : "ru-RU")}`;
+    }
+  }
+  return (
+    <span
+      title={title}
+      className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-500/10 px-2 py-1 text-[9px] font-black uppercase italic text-red-500"
+    >
+      <XCircle size={12} className="shrink-0" />
       <span className="min-w-0 truncate">{label}</span>
     </span>
   );

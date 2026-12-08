@@ -43,6 +43,7 @@ type SetData struct {
 	ContactPlayer1 Participant
 	ContactPlayer2 Participant
 	FullInviteLink string
+	DeclineToken   string
 	IsFinals       bool
 	IsTest         bool
 	State          int

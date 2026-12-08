@@ -28,6 +28,7 @@ type App struct {
 	DeliveryMethodClient *auth.AuthClient
 	TournamentClient     *auth.AuthClient
 	Db                   *dbManager.Database
+	Declines             *sender.DeclineService
 	Locale               *config.SettingsApplicationCfg
 	logUpdateTimer       *time.Timer
 	OAuthServer          *auth.OAuthCallbackServer
