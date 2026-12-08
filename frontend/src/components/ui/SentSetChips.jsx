@@ -19,7 +19,7 @@ const STATE_META = {
   },
 };
 
-export const SentSetStateChip = ({ value, locale }) => {
+export const SentSetStateChip = ({ value, locale, colorful = true }) => {
   const state = Number(value);
   const meta = STATE_META[state];
   if (!meta) return <span className="text-slate-500">—</span>;
@@ -30,7 +30,11 @@ export const SentSetStateChip = ({ value, locale }) => {
   return (
     <span
       title={label}
-      className={`inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2 py-1 text-[9px] font-black uppercase italic ${meta.colorClass}`}
+      className={`inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2 py-1 text-[9px] font-black uppercase italic ${
+        colorful
+          ? meta.colorClass
+          : "border-transparent bg-transparent text-slate-400"
+      }`}
     >
       <Icon size={12} className="shrink-0" />
       <span className="min-w-0 truncate">{label}</span>

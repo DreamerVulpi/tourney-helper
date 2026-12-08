@@ -37,6 +37,7 @@ var multiSelectClientEN = MultiSelectClient{
 	PageProfiles:              "Profile",
 	PageSettings:              "Settings",
 	WidgetHubHint:             "Widget hub is available after launch",
+	WidgetHubHintActive:       "Widget hub is available",
 	WidgetHubHintInfo: HelpQA{
 		Question: "Widget hub",
 		Answer:   "The main widget page is designed for convenient use on a TV or large screens. Open the address on a device in the local network and choose a running widget.",
@@ -1160,7 +1161,7 @@ Switch between slots to change the appearance and data without reconfiguring eve
 					Question: "How do I use this going forward?",
 					Answer: `1. Select an available authorized OAuth client.
 					2. Enter a link to the tournament bracket.
-                    3. Select a genre/game from the drop-down list.
+                    3. Select a game ID from the drop-down list.
                     4. Enter a link to the tournament logo.
 					5. Optionally, select the necessary settings in "Tournament Rules" and "Live Stream Lobby."
                     If you need to check system, enable debug mode."`,
@@ -1425,7 +1426,7 @@ Switch between slots to change the appearance and data without reconfiguring eve
 			Question: "Default locale",
 			Answer:   "Default mailing language used when no locale role/ID is specified for a player.",
 		},
-		GenreOrGameLabel: "Genre/Game",
+		GenreOrGameLabel: "Game ID",
 		ListOfGamesLabel: "Games List",
 		RulesOfTournament: RulesOfTournament{
 			Label:          "Tournament Rules",
@@ -1730,6 +1731,7 @@ Switch between slots to change the appearance and data without reconfiguring eve
 			Language:               "Language",
 			Rating:                 "Rating",
 			Contacts:               "Contacts",
+			Connection:             "Connection",
 			UpdatedAt:              "Updated",
 			ReasonBan:              "Reason for the ban",
 			DescriptionBan:         "Description of the violation",

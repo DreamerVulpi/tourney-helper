@@ -301,6 +301,7 @@ func (c *Client) LoadDataFromJSON(path string, gameName string) ([]startgg.Impor
 			TournamentPlatformId:    "N/D",
 			Discriminator:           "N/D",
 			TeamID:                  row.TeamID,
+			Contacts:                row.Contacts,
 		})
 
 	}
@@ -336,6 +337,8 @@ func (c *Client) LoadDataFromCSV(path string, gameName string) ([]startgg.Import
 	var idxDiscordColumn, idxGamerTagColumn, idxConnectColumn, idxDiscriminatorColumn, idxDiscordIDColumn int
 	idxEmailColumn := -1
 	idxPhoneColumn := -1
+	idxTelegramColumn := -1
+	idxTelegramIDColumn := -1
 	for index, column := range records[0] {
 		if column == "Discord ID" {
 			idxDiscordIDColumn = index
@@ -360,6 +363,10 @@ func (c *Client) LoadDataFromCSV(path string, gameName string) ([]startgg.Import
 		switch strings.ToLower(strings.TrimSpace(column)) {
 		case "phone", "phone number", "telephone", "tel", "mobile":
 			idxPhoneColumn = index
+		case "telegram", "telegram login", "telegram username":
+			idxTelegramColumn = index
+		case "telegram id":
+			idxTelegramIDColumn = index
 		}
 	}
 
@@ -451,6 +458,22 @@ func (c *Client) LoadDataFromCSV(path string, gameName string) ([]startgg.Import
 			phone = strings.TrimSpace(attendee[idxPhoneColumn])
 		}
 
+		var contacts []startgg.ParticipantContact
+		if idxTelegramColumn >= 0 && idxTelegramColumn < len(attendee) {
+			telegramLogin := strings.TrimSpace(attendee[idxTelegramColumn])
+			if telegramLogin != "" {
+				telegramID := ""
+				if idxTelegramIDColumn >= 0 && idxTelegramIDColumn < len(attendee) {
+					telegramID = strings.TrimSpace(attendee[idxTelegramIDColumn])
+				}
+				contacts = append(contacts, startgg.ParticipantContact{
+					Platform:   "Telegram",
+					Login:      telegramLogin,
+					PlatformID: telegramID,
+				})
+			}
+		}
+
 		var tournamentPlatformId string
 		if UserStartgg.User.ID != 0 {
 			tournamentPlatformId = strconv.FormatInt(UserStartgg.User.ID, 10)
@@ -476,6 +499,7 @@ func (c *Client) LoadDataFromCSV(path string, gameName string) ([]startgg.Import
 				TournamentPlatformLogin: tournamentPlatformLogin,
 				TournamentPlatformId:    tournamentPlatformId,
 				Discriminator:           discriminator,
+				Contacts:                contacts,
 			})
 		}
 	}

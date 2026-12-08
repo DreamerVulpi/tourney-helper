@@ -21,6 +21,7 @@ export function MultiSelectList({
   disabled = false,
   locale = "No items",
   renderItem,
+  renderSelected,
 
   // --- rename ---
   onRename,
@@ -155,8 +156,8 @@ export function MultiSelectList({
     onChange(Array.from(set));
   };
 
-  const selectedLabels = items
-    .filter((i) => selectedValues.includes(i.value))
+  const selectedItems = items.filter((i) => selectedValues.includes(i.value));
+  const selectedLabels = selectedItems
     .map((i) => {
       const label = i.shortLabel ?? i.label;
       return i.needsReauth ? `⚠ ${label}` : label;
@@ -293,8 +294,10 @@ export function MultiSelectList({
           `}
         >
           {Icon && <Icon size={iconSize} className="text-blue-600 shrink-0" />}
-          <span className="truncate flex-1">
-            {selectedLabels || placeholder}
+          <span className="min-w-0 flex-1 overflow-hidden">
+            {selectedItems.length > 0 && renderSelected
+              ? renderSelected(selectedItems)
+              : <span className="block truncate">{selectedLabels || placeholder}</span>}
           </span>
 
           {canRename && currentValue && !disabled && (

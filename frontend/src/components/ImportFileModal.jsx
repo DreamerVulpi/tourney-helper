@@ -44,7 +44,12 @@ const ImportFileModal = ({
     "region": "",
     "locale": "",
     "rating": 0,
-    "teamId": null
+    "teamId": null,
+    "contacts": [
+      { "platform": "Discord", "login": "", "platformId": "" },
+      { "platform": "Telegram", "login": "", "platformId": "" },
+      { "platform": "Startgg", "login": "", "platformId": "" }
+    ]
   }`;
 
   const banListTemplate = `{
@@ -59,6 +64,11 @@ const ImportFileModal = ({
   "locale": "",
   "rating": 0,
   "teamId": null,
+  "contacts": [
+    { "platform": "Discord", "login": "", "platformId": "" },
+    { "platform": "Telegram", "login": "", "platformId": "" },
+    { "platform": "Startgg", "login": "", "platformId": "" }
+  ],
   "typeBan": "other",
   "reason": "",
   "duration": 30,

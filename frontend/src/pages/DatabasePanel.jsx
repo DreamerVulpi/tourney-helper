@@ -9,6 +9,7 @@ import {
   LayoutGrid,
   Trophy,
   MessageCircle,
+  Signal,
   ImageIcon,
   ClockFading,
   Handshake,
@@ -16,6 +17,7 @@ import {
   Users,
   Filter,
   FilterX,
+  FunnelPlus,
   ShieldAlert,
   ShieldCheck,
   CheckCircle2,
@@ -29,6 +31,9 @@ import {
 } from "lucide-react";
 import {
   AddParticipant,
+  AddParticipantWithContacts,
+  GetParticipantAccounts,
+  GetParticipantsByTeam,
   GetParticipants,
   GetParticipantsSortedByRatingList,
   GetBanned,
@@ -68,6 +73,7 @@ import { TableHeader } from "../components/ui/TableHeader.jsx";
 import { TableBody } from "../components/ui/TableBody.jsx";
 import { EmptyState } from "../components/ui/EmptyState.jsx";
 import PlatformChip from "../components/ui/PlatformChip.jsx";
+import ParticipantContactsPopover from "../components/ui/ParticipantContactsPopover.jsx";
 import { SentSetDeclineChip, SentSetStateChip, SentSetTimeChip } from "../components/ui/SentSetChips.jsx";
 import { useAppStore } from "../store/useAppStore";
 import { EventsOn } from "../../wailsjs/runtime/runtime.js";
@@ -83,7 +89,6 @@ const GAME_OPTIONS = [
 const INTEGRATION_OPTIONS = [
   { value: "startgg", label: "Start.GG" },
   { value: "challonge", label: "Challonge" },
-  { value: "toornament", label: "Toornament" },
   { value: "discord", label: "Discord" },
   { value: "telegram", label: "Telegram" },
 ];
@@ -121,6 +126,40 @@ const IconAction = ({
 
 const hasContact = (value) =>
   Boolean(String(value ?? "").trim()) && value !== "N/D";
+
+const MESSENGER_CONTACT_PLATFORMS = new Set(["discord", "telegram"]);
+const CONNECTION_CONTACT_PLATFORMS = new Set(["email", "phone"]);
+const TOURNAMENT_CONTACT_PLATFORMS = new Set(["startgg", "challonge"]);
+
+const normalizeContactPlatform = (value) =>
+  String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[.\s_-]/g, "");
+
+const CONTACT_PLATFORM_LABELS = {
+  startgg: "Start.gg",
+  challonge: "Challonge",
+  discord: "Discord",
+  telegram: "Telegram",
+  email: "Email",
+  phone: "Phone",
+};
+
+const formatContactGroupTooltip = (accounts, group, fallback = "N/D") => {
+  return accounts
+    .map((account) => {
+      const platform = normalizeContactPlatform(account.platform_name);
+      const label =
+        CONTACT_PLATFORM_LABELS[platform] ?? account.platform_name ?? "—";
+      const value =
+        group === "connection"
+          ? account.contact_data || account.platform_login
+          : account.platform_login || account.contact_data;
+      return `${label}: ${String(value ?? "").trim() || fallback}`;
+    })
+    .join(String.fromCharCode(10));
+};
 
 const MAX_COLUMN_TEXT_LENGTH = 15;
 
@@ -168,18 +207,28 @@ const normalizeIntegrationKey = (value) =>
     .toLowerCase()
     .replace(/[.\s_-]/g, "");
 
-const ContactIcon = ({ icon: Icon, active, label, activeClass }) => (
-  <span
+const ContactIcon = ({
+  icon: Icon,
+  active,
+  label,
+  activeClass,
+  onClick,
+  expanded = false,
+}) => (
+  <button
+    type="button"
     title={label}
     aria-label={label}
+    aria-expanded={expanded}
+    onClick={onClick}
     className={`flex h-7 w-7 items-center justify-center rounded-md border transition-colors ${
       active
         ? activeClass
         : "border-slate-500/20 bg-slate-500/5 text-slate-500 opacity-40 grayscale"
-    }`}
+    } ${expanded ? "ring-2 ring-blue-500/40" : ""}`}
   >
     <Icon size={15} />
-  </span>
+  </button>
 );
 
 const TemporaryTeamIcon = ({ size = 16, className = "" }) => (
@@ -214,6 +263,11 @@ const DatabasePlate = ({ locale, scoreboardLocale, updateConfig }) => {
     notifications: "",
     monitoring: "",
   });
+  const [contactsPopover, setContactsPopover] = useState(null);
+  const [participantContacts, setParticipantContacts] = useState({});
+  const [expandedTeamId, setExpandedTeamId] = useState(null);
+  const [teamMembers, setTeamMembers] = useState({});
+  const [teamMembersLoading, setTeamMembersLoading] = useState({});
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
   const [gameSearch, setGameSearch] = useState("");
   const [gamePage, setGamePage] = useState(0);
@@ -253,7 +307,9 @@ const DatabasePlate = ({ locale, scoreboardLocale, updateConfig }) => {
   const teamTypeFilter = currentModeFilters.teamType || "all";
   const statusFilter = Number(currentModeFilters.status || 0);
   const integrationFilter = Array.isArray(currentModeFilters.integrations)
-    ? currentModeFilters.integrations
+    ? currentModeFilters.integrations.filter((value) =>
+        INTEGRATION_OPTIONS.some((option) => option.value === value),
+      )
     : INTEGRATION_OPTIONS.map((option) => option.value);
 
   const databaseModeOptions = [
@@ -607,34 +663,110 @@ const normalColumns = [
     size: sidePanelCollapsed ? 0.7 : 0.45,
     header: locale.Table.Contacts,
     render: (p) => {
-      const tournamentActive = hasContact(p.tournamentPlatformLogin);
-      const messengerActive = hasContact(p.messengerLogin);
+      const cachedAccounts = participantContacts[p.id];
+      const hasCachedAccounts = Array.isArray(cachedAccounts);
+      const tournamentAccounts = hasCachedAccounts
+        ? cachedAccounts.filter((account) =>
+            TOURNAMENT_CONTACT_PLATFORMS.has(
+              normalizeContactPlatform(account.platform_name),
+            ),
+          )
+        : [];
+      const messengerAccounts = hasCachedAccounts
+        ? cachedAccounts.filter((account) =>
+            MESSENGER_CONTACT_PLATFORMS.has(
+              normalizeContactPlatform(account.platform_name),
+            ),
+          )
+        : [];
+      const connectionAccounts = hasCachedAccounts
+        ? cachedAccounts.filter((account) =>
+            CONNECTION_CONTACT_PLATFORMS.has(
+              normalizeContactPlatform(account.platform_name),
+            ),
+          )
+        : [];
+      const tournamentActive = hasCachedAccounts
+        ? tournamentAccounts.length > 0
+        : hasContact(p.tournamentPlatformLogin);
+      const messengerActive = hasCachedAccounts
+        ? messengerAccounts.length > 0
+        : hasContact(p.messengerLogin);
+      const connectionActive = hasCachedAccounts
+        ? connectionAccounts.length > 0
+        : hasContact(p.email) || hasContact(p.phone);
       const nd = locale.AddButton.AddModalWindow.ListRegions.ND;
-      const tournamentLogin = tournamentActive
-        ? p.tournamentPlatformLogin
-        : nd;
-      const messengerLogin = messengerActive ? p.messengerLogin : nd;
+      const tournamentLabel = hasCachedAccounts
+        ? tournamentAccounts.length > 0
+          ? formatContactGroupTooltip(tournamentAccounts, "tournament", nd)
+          : `${nameTournamentPlatform}: ${nd}`
+        : `${p.tournamentPlatformName || nameTournamentPlatform}: ${p.tournamentPlatformLogin || nd}`;
+      const messengerLabel = hasCachedAccounts
+        ? messengerAccounts.length > 0
+          ? formatContactGroupTooltip(messengerAccounts, "messenger", nd)
+          : `${nameMessengerPlatform}: ${nd}`
+        : `${p.messengerName || nameMessengerPlatform}: ${p.messengerLogin || nd}`;
+      const connectionLines = [];
+      if (hasContact(p.email)) connectionLines.push(`Email: ${p.email}`);
+      if (hasContact(p.phone)) connectionLines.push(`Phone: ${p.phone}`);
+      const emptyConnectionLabel = [`Email: ${nd}`, `Phone: ${nd}`].join(
+        String.fromCharCode(10),
+      );
+      const connectionLabel = hasCachedAccounts
+        ? connectionAccounts.length > 0
+          ? formatContactGroupTooltip(connectionAccounts, "connection", nd)
+          : emptyConnectionLabel
+        : connectionLines.length > 0
+          ? connectionLines.join(String.fromCharCode(10))
+          : emptyConnectionLabel;
+      const isTournamentOpen =
+        contactsPopover?.participantId === p.id &&
+        contactsPopover?.group === "tournament";
+      const isMessengerOpen =
+        contactsPopover?.participantId === p.id &&
+        contactsPopover?.group === "messenger";
+      const isConnectionOpen =
+        contactsPopover?.participantId === p.id &&
+        contactsPopover?.group === "connection";
 
       return (
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1">
           <div className="flex items-center gap-1">
             <ContactIcon
               icon={Trophy}
               active={tournamentActive}
-              label={`${nameTournamentPlatform}: ${tournamentLogin}`}
+              label={tournamentLabel}
               activeClass="border-blue-500/30 bg-blue-500/10 text-blue-500"
+              expanded={isTournamentOpen}
+              onClick={(event) =>
+                handleOpenParticipantContacts(event, p, "tournament")
+              }
             />
             <ContactIcon
               icon={MessageCircle}
               active={messengerActive}
-              label={`${nameMessengerPlatform}: ${messengerLogin}`}
+              label={messengerLabel}
               activeClass="border-purple-500/30 bg-purple-500/10 text-purple-500"
+              expanded={isMessengerOpen}
+              onClick={(event) =>
+                handleOpenParticipantContacts(event, p, "messenger")
+              }
+            />
+            <ContactIcon
+              icon={Signal}
+              active={connectionActive}
+              label={connectionLabel}
+              activeClass="border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
+              expanded={isConnectionOpen}
+              onClick={(event) =>
+                handleOpenParticipantContacts(event, p, "connection")
+              }
             />
           </div>
 
           <span title={locale.Table.Management.Copy}>
             <CopyButton
-              text={getParticipantCopyText(p)}
+              resolveText={() => getParticipantCopyText(p)}
               themeClasses={themeClasses}
               paddingClass="p-0"
               iconSize={13}
@@ -882,9 +1014,19 @@ const teamColumns = [
     size: 0.6,
     header: locale.TableTeamTag,
     render: (team) => (
-      <span className="block font-mono font-bold text-slate-500">
+      <button
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation();
+          handleToggleTeamMembers(team);
+        }}
+        title={team.tag || "—"}
+        className={`block max-w-full truncate text-left font-mono font-bold transition-colors hover:text-blue-500 ${
+          expandedTeamId === team.id ? "text-blue-500" : "text-slate-500"
+        }`}
+      >
         {team.tag || "—"}
-      </span>
+      </button>
     ),
   },
   {
@@ -892,9 +1034,19 @@ const teamColumns = [
     size: 1.2,
     header: locale.TableTeamName,
     render: (team) => (
-      <span className="block break-all font-black text-[13px] italic tracking-tight">
+      <button
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation();
+          handleToggleTeamMembers(team);
+        }}
+        title={team.name || "N/D"}
+        className={`block max-w-full break-all text-left font-black text-[13px] italic tracking-tight transition-colors hover:text-blue-500 ${
+          expandedTeamId === team.id ? "text-blue-500" : ""
+        }`}
+      >
         {team.name || "N/D"}
-      </span>
+      </button>
     ),
   },
   {
@@ -1040,7 +1192,11 @@ const sentSetColumns = [
     size: 0.9,
     header: twoLineHeader(locale.TableSentSetState),
     render: (item) => (
-      <SentSetStateChip value={item.state} locale={locale} />
+      <SentSetStateChip
+        value={item.state}
+        locale={locale}
+        colorful={false}
+      />
     ),
   },
   {
@@ -1185,6 +1341,55 @@ const columns = prepareColumns(
   // Statements for UI
   const [players, setPlayers] = useState([]);
   const [totalCount, setTotalCount] = useState(0);
+
+  useEffect(() => {
+    if (databaseMode !== "players" || players.length === 0) return;
+
+    const missing = players
+      .map((player) => player.id)
+      .filter(
+        (id, index, ids) =>
+          Boolean(id) &&
+          ids.indexOf(id) === index &&
+          !Array.isArray(participantContacts[id]),
+      );
+
+    if (missing.length === 0) return;
+
+    let cancelled = false;
+
+    Promise.all(
+      missing.map(async (id) => {
+        try {
+          const accounts = await GetParticipantAccounts(id);
+          return { id, accounts: Array.isArray(accounts) ? accounts : null };
+        } catch (err) {
+          console.error(
+            "[DatabasePanel] failed to preload participant contacts:",
+            err,
+          );
+          return { id, accounts: null };
+        }
+      }),
+    ).then((results) => {
+      if (cancelled) return;
+
+      const loaded = results.filter((result) => Array.isArray(result.accounts));
+      if (loaded.length === 0) return;
+
+      setParticipantContacts((prev) => {
+        const next = { ...prev };
+        loaded.forEach((result) => {
+          next[result.id] = result.accounts;
+        });
+        return next;
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [databaseMode, players, participantContacts]);
 
   const [totalCountAll, setTotalCountAll] = useState(0);
   const [totalCountRating, setTotalCountRating] = useState(0);
@@ -1407,6 +1612,61 @@ const columns = prepareColumns(
   };
 
   // Handler for actions with participants
+  const handleToggleTeamMembers = async (team) => {
+    if (expandedTeamId === team.id) {
+      setExpandedTeamId(null);
+      return;
+    }
+
+    setExpandedTeamId(team.id);
+    if (teamMembers[team.id]) return;
+
+    setTeamMembersLoading((prev) => ({ ...prev, [team.id]: true }));
+    try {
+      const list = await GetParticipantsByTeam(team.id);
+      setTeamMembers((prev) => ({
+        ...prev,
+        [team.id]: Array.isArray(list) ? list : [],
+      }));
+    } catch (err) {
+      console.error("[DatabasePanel] failed to load team participants:", err);
+      setTeamMembers((prev) => ({ ...prev, [team.id]: [] }));
+    } finally {
+      setTeamMembersLoading((prev) => ({ ...prev, [team.id]: false }));
+    }
+  };
+
+  const handleOpenParticipantContacts = async (event, participant, group) => {
+    event.stopPropagation();
+    const anchorRect = event.currentTarget.getBoundingClientRect();
+    const isSamePopover =
+      contactsPopover?.participantId === participant.id &&
+      contactsPopover?.group === group;
+
+    if (isSamePopover) {
+      setContactsPopover(null);
+      return;
+    }
+
+    setContactsPopover({
+      participantId: participant.id,
+      group,
+      anchorRect,
+    });
+
+    if (participantContacts[participant.id]) return;
+
+    try {
+      const accounts = await GetParticipantAccounts(participant.id);
+      setParticipantContacts((prev) => ({
+        ...prev,
+        [participant.id]: Array.isArray(accounts) ? accounts : [],
+      }));
+    } catch (err) {
+      console.error("[DatabasePanel] failed to load participant contacts:", err);
+    }
+  };
+
   const handleSaveParticipant = async (data) => {
     setModalLoading(true);
     const logActionAddParts = locale.Table.LogsActions.Add.split("%v");
@@ -1424,12 +1684,9 @@ const columns = prepareColumns(
           locale: data.locale,
           rating: Number(data.rating),
           teamId: data.teamId ? Number(data.teamId) : null,
-          messengerName: data.messenger.platform,
-          messengerLogin: data.messenger.login,
           email: data.email || "",
           phone: data.phone || "",
-          tournamentPlatformName: data.tournament.platform,
-          tournamentPlatformLogin: data.tournament.login,
+          contacts: data.contacts || [],
           banInfo: data.banInfo
             ? {
                 id: editingParticipant.id,
@@ -1442,24 +1699,27 @@ const columns = prepareColumns(
             : null,
         };
         await EditParticipant(updateRequest);
+        setParticipantContacts((prev) => {
+          const next = { ...prev };
+          delete next[editingParticipant.id];
+          return next;
+        });
+        setTeamMembers({});
         setIsModalOpen(false);
         await fetchData(false, searchQuery);
       } else {
-        const response = await AddParticipant(
-          data.nickname,
-          data.gameId,
-          activeGameName,
-          data.region,
-          data.locale,
-          data.rating,
-          data.messenger.platform,
-          data.messenger.login,
-          data.email || "",
-          data.phone || "",
-          data.tournament.platform,
-          data.tournament.login,
-          data.teamId ? Number(data.teamId) : 0,
-        );
+        const response = await AddParticipantWithContacts({
+          nickname: data.nickname,
+          gameId: data.gameId,
+          gameName: activeGameName,
+          region: data.region,
+          locale: data.locale,
+          rating: Number(data.rating),
+          teamId: data.teamId ? Number(data.teamId) : null,
+          email: data.email || "",
+          phone: data.phone || "",
+          contacts: data.contacts || [],
+        });
 
         // Open modal window with ban?
         if (data.isDirectBan && data.banInfo) {
@@ -1479,11 +1739,15 @@ const columns = prepareColumns(
           };
 
           await AddBanToParticipant(banRequest);
+          setParticipantContacts({});
+          setTeamMembers({});
           setIsModalOpen(false);
           setTimeout(async () => {
             await fetchData(false);
           }, 300);
         } else {
+          setParticipantContacts({});
+          setTeamMembers({});
           setIsModalOpen(false);
           await fetchData(false);
         }
@@ -2201,23 +2465,89 @@ const columns = prepareColumns(
   }, [monitoring, searchQuery, searchFields]);
 
   // Function for prepare text of contact participant
-  const getParticipantCopyText = (participant) => {
-    const isTournamentValid =
-      participant.tournamentPlatformLogin &&
-      participant.tournamentPlatformLogin !== "N/D";
+  const getParticipantCopyText = async (participant) => {
+    const nd = locale.AddButton.AddModalWindow.ListRegions.ND;
+    let accounts = participantContacts[participant.id];
 
-    const tournamentLine = isTournamentValid
-      ? `${nameTournamentPlatform} | Login: ${participant.tournamentPlatformLogin}`
-      : `${nameTournamentPlatform} | Login: ${locale.AddButton.AddModalWindow.ListRegions.ND}`;
+    if (!Array.isArray(accounts) && participant.id) {
+      try {
+        const loaded = await GetParticipantAccounts(participant.id);
+        accounts = Array.isArray(loaded) ? loaded : [];
+        setParticipantContacts((prev) => ({
+          ...prev,
+          [participant.id]: accounts,
+        }));
+      } catch (err) {
+        console.error(
+          "[DatabasePanel] failed to load contacts for copy:",
+          err,
+        );
+      }
+    }
 
-    const isMessengerValid =
-      participant.messengerLogin && participant.messengerLogin !== "N/D";
+    const platformLabel = {
+      startgg: "Start.gg",
+      challonge: "Challonge",
+      discord: "Discord",
+      telegram: "Telegram",
+      email: "Email",
+      phone: "Phone",
+    };
 
-    const messengerLine = isMessengerValid
-      ? `${nameMessengerPlatform} | Login: ${participant.messengerLogin}`
-      : `${nameMessengerPlatform} | Login: ${locale.AddButton.AddModalWindow.ListRegions.ND}`;
+    const formatValue = (value) => {
+      const text = String(value ?? "").trim();
+      return text && text !== "N/D" ? text : nd;
+    };
 
-    return `${tournamentLine}\n${messengerLine}`;
+    if (Array.isArray(accounts)) {
+      const groups = {
+        tournament: [],
+        messenger: [],
+        connection: [],
+      };
+
+      accounts.forEach((account) => {
+        const platform = normalizeContactPlatform(account.platform_name);
+        if (TOURNAMENT_CONTACT_PLATFORMS.has(platform)) {
+          groups.tournament.push(account);
+        } else if (MESSENGER_CONTACT_PLATFORMS.has(platform)) {
+          groups.messenger.push(account);
+        } else if (CONNECTION_CONTACT_PLATFORMS.has(platform)) {
+          groups.connection.push(account);
+        }
+      });
+
+      const lines = [];
+      groups.tournament.forEach((account) => {
+        const platform = normalizeContactPlatform(account.platform_name);
+        lines.push(
+          `${platformLabel[platform] ?? account.platform_name} | Login: ${formatValue(account.platform_login)}`,
+        );
+      });
+      groups.messenger.forEach((account) => {
+        const platform = normalizeContactPlatform(account.platform_name);
+        lines.push(
+          `${platformLabel[platform] ?? account.platform_name} | Login: ${formatValue(account.platform_login)}`,
+        );
+      });
+      groups.connection.forEach((account) => {
+        const platform = normalizeContactPlatform(account.platform_name);
+        lines.push(
+          `${platformLabel[platform] ?? account.platform_name} | ${formatValue(account.contact_data || account.platform_login)}`,
+        );
+      });
+
+      if (lines.length > 0) {
+        return lines.join(String.fromCharCode(10));
+      }
+    }
+
+    return [
+      `${nameTournamentPlatform} | Login: ${formatValue(participant.tournamentPlatformLogin)}`,
+      `${nameMessengerPlatform} | Login: ${formatValue(participant.messengerLogin)}`,
+      `Email | ${formatValue(participant.email)}`,
+      `Phone | ${formatValue(participant.phone)}`,
+    ].join(String.fromCharCode(10));
   };
 
   // Function for get time
@@ -2390,7 +2720,11 @@ const columns = prepareColumns(
                       : `${themeClasses.field} text-slate-500`
                   }`}
                 >
-                  <Filter size={18} />
+                  {hasAnyFilter ? (
+                    <FunnelPlus size={18} />
+                  ) : (
+                    <Filter size={18} />
+                  )}
                 </button>
                 {selectedFilterGame && (
                   <span
@@ -2905,6 +3239,56 @@ const columns = prepareColumns(
                     columns={teamPreparedColumns}
                     locale={locale}
                     loading={teamsLoading}
+                    onRowClick={handleToggleTeamMembers}
+                    isRowExpanded={(team) => expandedTeamId === team.id}
+                    expandedRowClassName={
+                      theme === "dark" ? "bg-slate-900/40" : "bg-slate-50"
+                    }
+                    renderRowExpansion={(team) => {
+                      const members = teamMembers[team.id] || [];
+                      const isLoading = teamMembersLoading[team.id];
+
+                      if (isLoading) {
+                        return (
+                          <div className="px-2 py-2 text-[10px] font-bold uppercase italic text-slate-500">
+                            {locale.Table.NoData}
+                          </div>
+                        );
+                      }
+
+                      if (members.length === 0) {
+                        return (
+                          <div className="px-2 py-2 text-[10px] font-bold uppercase italic text-slate-500">
+                            {locale.Table.NoData}
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <div className="flex flex-wrap gap-2 px-2 py-2">
+                          {members.map((member, memberIndex) => (
+                            <div
+                              key={`${team.id}-${member.id}-${memberIndex}`}
+                              className={`flex items-center gap-2 rounded-lg border px-2 py-1 ${
+                                theme === "dark"
+                                  ? "border-slate-700 bg-slate-800/70"
+                                  : "border-slate-200 bg-white"
+                              }`}
+                            >
+                              <span className="max-w-[14rem] truncate text-[11px] font-black italic">
+                                {member.gameNickname || "N/D"}
+                              </span>
+                              <span className="text-[9px] font-bold uppercase text-slate-500">
+                                {member.gameName || "—"}
+                              </span>
+                              <span className="text-[10px] font-black italic text-blue-500">
+                                {member.rating ?? 0}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    }}
                     rowClassName={(team) => {
                       if (Number(team.temp) === 1) {
                         return theme === "dark"
@@ -2952,6 +3336,19 @@ const columns = prepareColumns(
                     columns={sentSetPreparedColumns}
                     locale={locale}
                     loading={sentSetsLoading}
+                    rowClassName={(item) => {
+                      const state = Number(item.state);
+                      if (state === 1) {
+                        return theme === "dark" ? "bg-amber-500/10" : "bg-amber-50";
+                      }
+                      if (state === 2) {
+                        return theme === "dark" ? "bg-sky-400/10" : "bg-sky-50";
+                      }
+                      if (state === 3) {
+                        return theme === "dark" ? "bg-green-500/10" : "bg-green-50";
+                      }
+                      return "";
+                    }}
                   />
                 </table>
               </div>
@@ -3068,6 +3465,20 @@ const columns = prepareColumns(
         importDisabledHint={locale.ImportRequiresStartgg}
         themeClasses={themeClasses}
       />
+      <ParticipantContactsPopover
+        anchorRect={contactsPopover?.anchorRect}
+        accounts={
+          contactsPopover
+            ? participantContacts[contactsPopover.participantId] ?? []
+            : []
+        }
+        group={contactsPopover?.group ?? "messenger"}
+        onClose={() => setContactsPopover(null)}
+        theme={theme}
+        themeClasses={themeClasses}
+        locale={locale}
+      />
+
       <ParticipantModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}

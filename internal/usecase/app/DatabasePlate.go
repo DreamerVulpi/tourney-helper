@@ -226,6 +226,8 @@ func (a *App) EditParticipant(request app.EditParticipantRequest) error {
 		Region:                  request.Region,
 		Locale:                  request.Locale,
 		Rating:                  request.Rating,
+		Contacts:                mapParticipantContacts(request.Contacts),
+		SyncContacts:            request.Contacts != nil,
 	}
 
 	var ban *app.BanRequest

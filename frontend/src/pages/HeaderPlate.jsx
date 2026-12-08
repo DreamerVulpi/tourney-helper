@@ -31,6 +31,7 @@ import { useScoreboardQueueSync } from "../hooks/App/useScoreboardQueueSync.jsx"
 import { useScoreboardWidgetSync } from "../hooks/App/useScoreboardWidgetSync.jsx";
 import { filterValidSelection, getAllBusyIds, getBusyUsage } from "../utils/integrations";
 import IntegrationItem from "../components/ui/IntegrationItem"
+import PlatformChip from "../components/ui/PlatformChip.jsx"
 
 const HeaderPlate = ({
   locale,
@@ -162,13 +163,32 @@ const HeaderPlate = ({
   });
   useScoreboardWidgetSync();
 
+  const renderSelectedClientItems = (selectedItems) => (
+    <span className="flex min-w-0 items-center gap-1 overflow-hidden">
+      {selectedItems.map((item, index) => (
+        <span
+          key={item.value}
+          className="inline-flex min-w-0 items-center gap-1"
+          title={item.label}
+        >
+          {index > 0 && <span className="opacity-30">,</span>}
+          <span className="truncate">{item.clientName || item.label}</span>
+          <PlatformChip
+            platform={item.platformId}
+            kind={item.category === "delivery" ? "delivery" : "tournament"}
+          />
+        </span>
+      ))}
+    </span>
+  );
+
   const TAB_CLIENT_CONFIG = useMemo(() => ({
     notifications: [
       {
         fieldKey: "tourney",
         label: locale.MultiSelectClient.TourneyLabel,
         labelWidth: "6rem",
-        width: "22.2rem",
+        width: "23.5rem",
         items: itemsByField.tourney,
         icon: Trophy,
         maxVisible: 2,
@@ -180,7 +200,7 @@ const HeaderPlate = ({
         fieldKey: "delivery",
         label: locale.MultiSelectClient.DeliveryMethodLabel,
         labelWidth: "5rem",
-        width: "21.2rem",
+        width: "31.35rem",
         items: itemsByField.delivery,
         icon: Mail,
         maxVisible: 3,
@@ -195,7 +215,7 @@ const HeaderPlate = ({
         fieldKey: "tourney",
         label: locale.MultiSelectClient.TourneyLabel,
         labelWidth: "6rem",
-        width: "22.2rem",
+        width: "23rem",
         items: itemsByField.dbTourney,
         icon: Trophy,
         maxVisible: 2,
@@ -210,7 +230,7 @@ const HeaderPlate = ({
         fieldKey: "tourney",
         label: locale.MultiSelectClient.TourneyLabel,
         labelWidth: "6rem",
-        width: "21rem",
+        width: "23.5rem",
         items: itemsByField.tourney,
         icon: Trophy,
         maxVisible: 2,
@@ -333,6 +353,7 @@ const HeaderPlate = ({
                 themeClasses={themeClasses}
                 locale={locale.MultiSelectClient}
                 renderItem={(item) => <IntegrationItem item={item} />}
+                renderSelected={renderSelectedClientItems}
               />
             );
           })}
@@ -342,7 +363,9 @@ const HeaderPlate = ({
               variant="info"
               text={
                 <>
-                  {locale.MultiSelectClient.WidgetHubHint}
+                  {hasRunningWidget && widgetBaseUrl
+                    ? locale.MultiSelectClient.WidgetHubHintActive
+                    : locale.MultiSelectClient.WidgetHubHint}
                   {hasRunningWidget && widgetBaseUrl && (
                     <>
                       {": "}

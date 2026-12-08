@@ -1,5 +1,5 @@
 import React from "react";
-import { Link2, Trophy } from "lucide-react";
+import { Link2, Mail, Phone, Trophy } from "lucide-react";
 import { siDiscord, siStartdotgg, siTelegram } from "simple-icons";
 
 const normalizePlatform = (value) =>
@@ -32,6 +32,16 @@ const PLATFORM_META = {
     icon: siTelegram,
     colorClass: "border-[#229ED9]/40 bg-[#229ED9]/10 text-[#229ED9]",
   },
+  email: {
+    label: "Email",
+    fallbackIcon: Mail,
+    colorClass: "border-emerald-500/40 bg-emerald-500/10 text-emerald-500",
+  },
+  phone: {
+    label: "Phone",
+    fallbackIcon: Phone,
+    colorClass: "border-teal-500/40 bg-teal-500/10 text-teal-500",
+  },
 };
 
 const BrandIcon = ({ icon }) => (
@@ -48,7 +58,7 @@ const BrandIcon = ({ icon }) => (
   </svg>
 );
 
-const PlatformChip = ({ platform, kind = "tournament" }) => {
+const PlatformChip = ({ platform, kind = "tournament", iconOnly = false }) => {
   const raw = normalizeLabel(platform);
   if (raw === "—") {
     return <span className="text-slate-500">—</span>;
@@ -64,6 +74,17 @@ const PlatformChip = ({ platform, kind = "tournament" }) => {
     (kind === "delivery"
       ? "border-purple-500/30 bg-purple-600/10 text-purple-500"
       : "border-blue-500/30 bg-blue-600/10 text-blue-500");
+
+  if (iconOnly) {
+    return (
+      <span
+        title={label}
+        className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${colorClass}`}
+      >
+        {meta?.icon ? <BrandIcon icon={meta.icon} /> : <FallbackIcon size={12} className="shrink-0" />}
+      </span>
+    );
+  }
 
   return (
     <span

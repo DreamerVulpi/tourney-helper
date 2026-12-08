@@ -56,6 +56,7 @@ function FieldBase({
   maxVisible = 3,
   locale,
   renderItem,
+  renderSelected,
   onRename,
   validateRename,
 
@@ -130,6 +131,7 @@ function FieldBase({
           single={single}
           locale={locale}
           renderItem={renderItem}
+          renderSelected={renderSelected}
           onRename={onRename}
           validateRename={validateRename}
         />

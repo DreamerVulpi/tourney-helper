@@ -5,7 +5,6 @@ import { isSlotOccupied } from "./authorizations";
 export const PLATFORM_META = {
   startgg:    { label: "Start.gg",   icon: Trophy, category: "tournament" },
   challonge:  { label: "Challonge",  icon: Trophy, category: "tournament" },
-  toornament: { label: "Toornament", icon: Trophy, category: "tournament" },
   discord:    { label: "Discord",    icon: Mail,   category: "delivery"  },
   telegram:   { label: "Telegram",   icon: Send,   category: "delivery"  },
 };

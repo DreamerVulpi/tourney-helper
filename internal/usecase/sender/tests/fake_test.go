@@ -465,6 +465,13 @@ func (f *fakeParticipantRepo) GetListSortByRating(
 	return nil, nil
 }
 
+func (f *fakeParticipantRepo) GetByTeamID(
+	ctx context.Context,
+	teamID int,
+) ([]entitySender.Participant, error) {
+	return nil, nil
+}
+
 func (f *fakeParticipantRepo) TotalCount(
 	ctx context.Context,
 	nameGame string,

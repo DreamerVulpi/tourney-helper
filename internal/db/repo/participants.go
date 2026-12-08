@@ -562,3 +562,58 @@ func (p *Participants) EditLocale(ctx context.Context, id int, locale string) er
 
 	return nil
 }
+
+func (p *Participants) GetByTeamID(ctx context.Context, teamID int) ([]entitySender.Participant, error) {
+	const query = `
+		SELECT
+			p.id,
+			p.nickname,
+			p.region,
+			p.locale,
+			s.game_id,
+			s.game_name,
+			s.rating,
+			s.team_id
+		FROM participants p
+		JOIN participant_stats s ON s.participant_id = p.id
+		WHERE s.team_id = $1
+		ORDER BY p.nickname COLLATE NOCASE ASC, s.updated_at DESC`
+
+	rows, err := p.Conn.QueryContext(ctx, query, teamID)
+	if err != nil {
+		return nil, fmt.Errorf("unable to get participants by team id: %w", err)
+	}
+	defer rows.Close()
+
+	result := make([]entitySender.Participant, 0)
+	for rows.Next() {
+		var (
+			id       int
+			nickname string
+			region   string
+			locale   string
+			gameID   string
+			gameName string
+			rating   int
+			teamIDDB int
+		)
+		if err := rows.Scan(&id, &nickname, &region, &locale, &gameID, &gameName, &rating, &teamIDDB); err != nil {
+			return nil, fmt.Errorf("scan participants by team id: %w", err)
+		}
+		teamIDValue := teamIDDB
+		result = append(result, entitySender.Participant{
+			Id:           id,
+			GameNickname: nickname,
+			Region:       region,
+			Locale:       locale,
+			GameID:       gameID,
+			GameName:     gameName,
+			Rating:       rating,
+			TeamID:       &teamIDValue,
+		})
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate participants by team id: %w", err)
+	}
+	return result, nil
+}

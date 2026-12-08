@@ -45,6 +45,7 @@ type ParticipantRepo interface {
 		nickname string) (Participant, error)
 	GetList(ctx context.Context, nameMessengerPlatform, nameTournamentPlatform, nameGame string, offset, limit int, search string) ([]entitySender.Participant, error)
 	GetListSortByRating(ctx context.Context, nameMessengerPlatform, nameTournamentPlatform, nameGame string, offset, limit int, search string) ([]entitySender.Participant, error)
+	GetByTeamID(ctx context.Context, teamID int) ([]entitySender.Participant, error)
 	TotalCount(ctx context.Context, nameGame string) (int, error)
 	TotalCountInRatingLeague(ctx context.Context, gameName string) (int, error)
 	WithTx(tx SQLHandler) ParticipantRepo
@@ -86,6 +87,14 @@ type ParticipantGetRequestById struct {
 
 type ParticipantGetRequestByNickname struct {
 	Nickname string `json:"nickname"`
+}
+
+type ParticipantGetByTeamRequest struct {
+	TeamID int `json:"teamId"`
+}
+
+type ParticipantGetByTeamResponse struct {
+	List []entitySender.Participant `json:"list"`
 }
 
 type ParticipantGetTotalCountRequest struct {

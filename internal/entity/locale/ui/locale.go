@@ -151,6 +151,7 @@ type Table struct {
 	Language               string
 	Rating                 string
 	Contacts               string
+	Connection             string
 	UpdatedAt              string
 	ReasonBan              string
 	DescriptionBan         string
@@ -373,6 +374,7 @@ type MultiSelectClient struct {
 	PageProfiles              string
 	PageSettings              string
 	WidgetHubHint             string
+	WidgetHubHintActive       string
 	WidgetHubHintInfo         HelpQA
 	QueueSyncLabel            string
 	QueueSyncHint             HelpQA

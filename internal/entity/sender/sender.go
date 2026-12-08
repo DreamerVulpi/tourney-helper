@@ -5,32 +5,41 @@ import (
 	"time"
 )
 
+type ParticipantContact struct {
+	Platform    string  `json:"platform"`
+	Login       string  `json:"login"`
+	PlatformID  string  `json:"platformId"`
+	ContactData *string `json:"contactData"`
+}
+
 type Participant struct {
-	Id                      int        `json:"id"`
-	MessengerID             string     `json:"messengerId"`
-	MessengerLogin          string     `json:"messengerLogin"`
-	MessengerName           string     `json:"messengerName"`
-	Email                   string     `json:"email"`
-	Phone                   string     `json:"phone"`
-	TournamentPlatformName  string     `json:"tournamentPlatformName"`
-	TournamentPlatformLogin string     `json:"tournamentPlatformLogin"`
-	TournamentPlatformID    string     `json:"tournamentPlatformId"`
-	GameName                string     `json:"gameName"`
-	GameNickname            string     `json:"gameNickname"`
-	ContactData             *string    `json:"contactData"`
-	GameID                  string     `json:"gameId"`
-	TeamID                  *int       `json:"teamId"`
-	TeamTag                 string     `json:"teamTag"`
-	Region                  string     `json:"region"`
-	Locale                  string     `json:"locale"`
-	Rating                  int        `json:"rating"`
-	IsFound                 bool       `json:"isFound"`
-	IsBanned                string     `json:"isBanned"`
-	UpdatedAt               time.Time  `json:"updatedAt"`
-	TypeBan                 string     `json:"typeBan"`
-	Reason                  string     `json:"reason"`
-	BannedAt                *time.Time `json:"bannedAt"`
-	ExpiresAt               *time.Time `json:"expiresAt"`
+	Id                      int                  `json:"id"`
+	MessengerID             string               `json:"messengerId"`
+	MessengerLogin          string               `json:"messengerLogin"`
+	MessengerName           string               `json:"messengerName"`
+	Email                   string               `json:"email"`
+	Phone                   string               `json:"phone"`
+	TournamentPlatformName  string               `json:"tournamentPlatformName"`
+	TournamentPlatformLogin string               `json:"tournamentPlatformLogin"`
+	TournamentPlatformID    string               `json:"tournamentPlatformId"`
+	GameName                string               `json:"gameName"`
+	GameNickname            string               `json:"gameNickname"`
+	ContactData             *string              `json:"contactData"`
+	GameID                  string               `json:"gameId"`
+	TeamID                  *int                 `json:"teamId"`
+	TeamTag                 string               `json:"teamTag"`
+	Contacts                []ParticipantContact `json:"contacts"`
+	SyncContacts            bool                 `json:"syncContacts"`
+	Region                  string               `json:"region"`
+	Locale                  string               `json:"locale"`
+	Rating                  int                  `json:"rating"`
+	IsFound                 bool                 `json:"isFound"`
+	IsBanned                string               `json:"isBanned"`
+	UpdatedAt               time.Time            `json:"updatedAt"`
+	TypeBan                 string               `json:"typeBan"`
+	Reason                  string               `json:"reason"`
+	BannedAt                *time.Time           `json:"bannedAt"`
+	ExpiresAt               *time.Time           `json:"expiresAt"`
 }
 
 type SetData struct {

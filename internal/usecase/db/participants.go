@@ -146,3 +146,11 @@ func (p *Participant) GetParticipantByNicknameInsensitive(ctx context.Context, r
 		UpdatedAt: participant.UpdatedAt,
 	}, nil
 }
+
+func (p *Participant) GetParticipantsByTeam(ctx context.Context, request entity.ParticipantGetByTeamRequest) (entity.ParticipantGetByTeamResponse, error) {
+	list, err := p.Repo.GetByTeamID(ctx, request.TeamID)
+	if err != nil {
+		return entity.ParticipantGetByTeamResponse{}, err
+	}
+	return entity.ParticipantGetByTeamResponse{List: list}, nil
+}

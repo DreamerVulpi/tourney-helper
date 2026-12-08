@@ -8,6 +8,19 @@ import (
 	entityStartgg "github.com/dreamervulpi/tourney-helper/internal/entity/startgg"
 )
 
+func convertImportedContacts(contacts []entityStartgg.ParticipantContact) []entitySender.ParticipantContact {
+	result := make([]entitySender.ParticipantContact, 0, len(contacts))
+	for _, contact := range contacts {
+		result = append(result, entitySender.ParticipantContact{
+			Platform:    contact.Platform,
+			Login:       contact.Login,
+			PlatformID:  contact.PlatformID,
+			ContactData: contact.ContactData,
+		})
+	}
+	return result
+}
+
 func (_ *Database) ConvertData(data entityStartgg.ImportedParticipantContact) entitySender.Participant {
 	return entitySender.Participant{
 		MessengerLogin:          data.MessengerLogin,
@@ -25,6 +38,7 @@ func (_ *Database) ConvertData(data entityStartgg.ImportedParticipantContact) en
 		Locale:                  data.Locale,
 		Rating:                  data.Rating,
 		TeamID:                  data.TeamID,
+		Contacts:                convertImportedContacts(data.Contacts),
 	}
 }
 

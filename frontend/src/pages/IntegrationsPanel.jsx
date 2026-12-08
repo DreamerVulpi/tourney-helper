@@ -643,7 +643,7 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
                       <div className="flex-1 h-px bg-slate-700/50" />
                     </div>
 
-                    {/* --- START.GG / CHALLONGE / TOORNAMENT --- */}
+                    {/* --- START.GG / CHALLONGE --- */}
                     {(activeAuthorizationSettings === "startgg" ||
                       activeAuthorizationSettings === "challonge") && (
                       <div className="flex flex-col min-h-0 gap-3">

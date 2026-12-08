@@ -178,6 +178,19 @@ const NotificationSystemPlate = ({
     notificationSystem?.invitationStructure,
   );
 
+  const gameIdFieldVisible = useMemo(() => {
+    const contact = invitationStructure?.sections?.find(
+      (section) => section.id === "contact",
+    );
+    if (!contact || contact.visible === false) return false;
+
+    return ["normal", "stream"].some((variant) =>
+      (contact[variant] || []).some(
+        (field) => field.id === "game_id" && field.visible !== false,
+      ),
+    );
+  }, [invitationStructure]);
+
   const handleStructureChange = useCallback(
     (next) => {
       updateConfig("tools", {
@@ -721,7 +734,7 @@ const NotificationSystemPlate = ({
               themeClasses={themeClasses}
             />
   
-            {isStartgg && (
+            {isStartgg && gameIdFieldVisible && (
               <Field
                 variant="select"
                 label={locale.GenreOrGameLabel + "*"}
