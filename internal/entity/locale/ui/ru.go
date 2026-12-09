@@ -28,7 +28,7 @@ var multiSelectClientRU = MultiSelectClient{
 		Answer:   "OAuth клиент — это авторизованное подключение приложения для отправки сообщений (например, Discord). Создайте или включите клиент в разделе «Интеграции» и выберите его здесь.",
 	},
 	UsedInLabel:               "Используется в",
-	PageNotifications:         "Рассылка уведомлений",
+	PageNotifications:         "Рассылка приглашений",
 	PageDatabase:              "Хранилище данных",
 	PageWidgetBracket:         "Виджет сетки",
 	PageWidgetScoreboard:      "Виджет счетов",
@@ -581,7 +581,7 @@ var Ru = Ui{
 		HotkeyQueueSound:                "Звуковые уведомления",
 		HotkeyQueueSummarize:            "Подвести итоги",
 		HotkeyLobbyFillCells:            "Заполнить ячейки до выбранной",
-		HotkeyPageNotifications:         "Рассылка уведомлений",
+		HotkeyPageNotifications:         "Рассылка приглашений",
 		HotkeyPageDatabase:              "Хранилище данных",
 		HotkeyPageWidgetBracket:         "Виджет сетки",
 		HotkeyPageWidgetScoreboard:      "Виджет счетов",
@@ -589,7 +589,7 @@ var Ru = Ui{
 		HotkeyPageIntegrations:          "Интеграции",
 		HotkeyPageProfiles:              "Профиль",
 		HotkeyPageSettings:              "Настройки",
-		HotkeyDebugModeAction:           "Режим отладки (Рассылка уведомлений)",
+		HotkeyDebugModeAction:           "Режим отладки (Рассылка приглашений)",
 		HotkeyEdit:                      "Изменить горячую клавишу",
 		HotkeyReset:                     "Сбросить значение",
 		HotkeyRecording:                 "Нажмите сочетание клавиш...",
@@ -598,7 +598,7 @@ var Ru = Ui{
 		OpenLogsFolder:                  "Открыть папку логов",
 		ExportCurrentLog:                "Экспортировать текущий общий лог",
 		ExportLogsBySourceTitle:         "Экспорт логов по источникам",
-		ExportNotificationsLog:          "Экспорт: Рассылка уведомлений",
+		ExportNotificationsLog:          "Экспорт: Рассылка приглашений",
 		ExportDataStorageLog:            "Экспорт: Хранилище данных",
 		ExportBracketWidgetLog:          "Экспорт: Виджет сетки",
 		ExportScoreboardWidgetLog:       "Экспорт: Виджет табло",
@@ -1140,7 +1140,7 @@ var Ru = Ui{
 		OkButtonLabel:   "Понятно",
 	},
 	SidePanel: SidePanel{
-		NotificationSystemLabel:      "Рассылка уведомлений",
+		NotificationSystemLabel:      "Рассылка приглашений",
 		DatabaseLabel:                "Хранилище данных",
 		WidgetOfBracketLabel:         "Виджет сетки",
 		WidgetOfScoreboardLabel:      "Виджет счетов",
@@ -1176,7 +1176,7 @@ var Ru = Ui{
 			CloseButtonLabel: "Закрыть",
 			HelpPageNotificationSystem: HelpPageNotificationSystem{
 				HowIsWorks: HelpQA{
-					Question: "Как работает система рассылки уведомлений?",
+					Question: "Как работает система рассылки приглашений?",
 					Answer:   `Система запрашивает на основе выбранной турнирной платформы данные о боях и их участниках, если они новые - сохраняет в локальной базе данных. Благодаря этим данным бот системы начинает рассылать сообщения всем участникам (которые система ожидает, что они будут на сервере организатора турнира) в ЛС каждые 5 минут если бой не был начат.`,
 				},
 				UsuallyUsing: HelpQA{
@@ -1202,7 +1202,7 @@ var Ru = Ui{
 			HelpPageDatabase: HelpPageDatabase{
 				WhatIsDatabase: HelpQA{
 					Question: "Что такое хранилище данных?",
-					Answer:   `Это локальное хранилище данных игроков необходимое для корректной работы системы рассылки уведомлений.`,
+					Answer:   `Это локальное хранилище данных игроков необходимое для корректной работы системы рассылки приглашений.`,
 				},
 				HowUse: HelpQA{
 					Question: "Как использовать?",
@@ -1546,7 +1546,7 @@ var Ru = Ui{
 			FieldLobbyLink:     "Ссылка на лобби",
 		},
 		Logs: NspLogs{
-			NotificationDeliveryStopped: "Рассылка уведомлений остановлена",
+			NotificationDeliveryStopped: "Рассылка приглашений остановлена",
 			LaunchNewsletterInDebugMode: "Запуск рассылки в режиме отладки...",
 			LaunchNewsletter:            "Запуск рассылки...",
 			ErrorDuringTheMailing:       "Ошибка во время рассылки: ",
@@ -1680,8 +1680,8 @@ var Ru = Ui{
 			Question: "Данные хранилища данных",
 			Answer: `«Игроки» — отображение данных участников, взаимодействие с рейтинговой лигой и бан-листом.
 «Теги» — отображение данных тегов и взаимодействие с рейтинговой лигой.
-«Уведомления» — данные по отправленным уведомлениям инструмента «Рассылка уведомлений» для большего контроля.
-«История мониторинга рассылки уведомлений» — сохранённые показатели каналов доставки после завершения рассылки.`,
+«Уведомления» — данные по отправленным уведомлениям инструмента «Рассылка приглашений» для большего контроля.
+«История мониторинга рассылки приглашений» — сохранённые показатели каналов доставки после завершения рассылки.`,
 		},
 		SearchLineLabel:               "Поиск по никнейму, ID или региону",
 		TeamModalAddTitle:             "Добавление тега",
@@ -1729,7 +1729,7 @@ var Ru = Ui{
 		TeamResetTitle:                "Сброс рейтинга тегов",
 		TeamResetMessage:              "Сбросить рейтинг всех тегов до 0?",
 		TeamResetConfirm:              "Сбросить",
-		MonitoringTableTitle:          "История мониторинга рассылки уведомлений",
+		MonitoringTableTitle:          "История мониторинга рассылки приглашений",
 		MonitoringSearchLabel:         "Поиск по мониторингу",
 		MonitoringTableChannel:        "Канал",
 		MonitoringTableStatus:         "Статус",
