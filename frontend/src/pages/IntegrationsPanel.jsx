@@ -19,6 +19,7 @@ import { HelpHint } from "../components/ui/HelpHint.jsx";
 import { PlatformBtn } from "../components/ui/PlatformButton.jsx";
 import { useAppStore } from "../store/useAppStore";
 import { useThemeClasses } from "../hooks/App/useThemeClasses";
+import { useLockedOAuthClients } from "../hooks/App/useLockedOAuthClients.jsx";
 import { getThemeClasses } from "../utils/themeClasses";
 import PanelTemplate from "../components/layout/PanelTemplate";
 import { useTournamentPlatform } from "../hooks/useTournamentPlatform.jsx";
@@ -52,6 +53,7 @@ const SlotCard = ({
   onNameChange,
   locale,
   themeClasses,
+  locked = false,
 }) => {
   const isOccupied = isSlotOccupied(client);
   const status = client?.status || AUTH_STATUS.UNKNOWN;
@@ -102,11 +104,12 @@ const SlotCard = ({
         <button
           onClick={(e) => {
             e.stopPropagation();
-            onRemove();
+            if (!locked) onRemove();
           }}
-          className={`absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-red-500 text-white flex items-center justify-center transition-opacity z-10 ${
-            isActive ? "opacity-100" : "opacity-0 group-hover/slot:opacity-100"
-          }`}
+          disabled={locked}
+          className={`absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full text-white flex items-center justify-center transition-opacity z-10 ${
+            locked ? "bg-slate-600 cursor-not-allowed opacity-70" : "bg-red-500"
+          } ${isActive ? "opacity-100" : "opacity-0 group-hover/slot:opacity-100"}`}
         >
           <X size={10} />
         </button>
@@ -119,7 +122,8 @@ const SlotCard = ({
               type="text"
               value={client.name || ""}
               maxLength={17}
-              autoFocus
+              autoFocus={!locked}
+              disabled={locked}
               onClick={(e) => e.stopPropagation()}
               onChange={(e) => onNameChange(e.target.value.slice(0, 17))}
               placeholder={`Client #${index + 1}`}
@@ -129,6 +133,7 @@ const SlotCard = ({
                 border border-blue-500/40 rounded
                 focus:border-blue-500 focus:outline-none
                 placeholder:text-slate-500
+                disabled:cursor-not-allowed disabled:opacity-60
               `}
             />
           ) : (
@@ -188,6 +193,7 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
 
   const activeSlotIndex = useAppStore((s) => s.activeSlotIndex);
   const setActiveSlotIndex = useAppStore((s) => s.setActiveSlotIndex);
+  const lockedOAuthClients = useLockedOAuthClients();
 
   const setCategorySelectionIntegration = useAppStore((s) => s.setCategorySelectionIntegration);
   const setActiveCategoryIntegration = useAppStore((s) => s.setActiveCategoryIntegration)
@@ -215,6 +221,12 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
   // ============================================================
   const themeClasses = useThemeClasses(getThemeClasses);
 
+  const currentSlotKey =
+    activeAuthorizationSettings && activeSlotIndex !== null
+      ? `${activeAuthorizationSettings}:${Number(activeSlotIndex)}`
+      : "";
+  const currentSlotLocked = currentSlotKey ? lockedOAuthClients.has(currentSlotKey) : false;
+
   // ============================================================
   // Хелперы для работы со слотами
   // ============================================================
@@ -236,7 +248,7 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
   // Обновление поля в текущем слоте
   // ============================================================
   const patchSlot = (patch) => {
-    if (activeSlotIndex === null) return;
+    if (activeSlotIndex === null || currentSlotLocked) return;
 
     const invalidates = ["clientID", "secretClient", "token", "guildID"].some(
       (k) => k in patch
@@ -330,13 +342,15 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
     });
   };
   const handleSlotRemoveClick = (index) => {
+    if (lockedOAuthClients.has(`${activeAuthorizationSettings}:${Number(index)}`)) return;
     setSlotToDelete(index);
     setDeleteConfirmOpen(true);
   };
 
   const confirmSlotRemove = async () => {
     if (slotToDelete === null) return;
-    
+    if (lockedOAuthClients.has(`${activeAuthorizationSettings}:${Number(slotToDelete)}`)) return;
+
     const index = slotToDelete;
     setPendingAction("delete");
 
@@ -408,6 +422,7 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
     getSlots(id).filter(isSlotOccupied).length;
 
   const handleSlotNameChange = (index, value) => {
+    if (lockedOAuthClients.has(`${activeAuthorizationSettings}:${Number(index)}`)) return;
     updateConfig("authorizations", {
       [activeAuthorizationSettings]: updatePlatformSlot(
         getPlatform(activeAuthorizationSettings),
@@ -418,7 +433,7 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
   };
 
   const handleTelegramTest = async () => {
-    if (activeSlotIndex === null) return;
+    if (activeSlotIndex === null || currentSlotLocked) return;
 
     debouncedSaveAuthorizations?.flush?.();
     setTelegramTest({ loading: true, ok: null, message: "" });
@@ -486,6 +501,7 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
 
   const currentStatus = getCurrentSlot()?.status;
   const isAuthorizeDisabled =
+    currentSlotLocked ||
     currentStatus === AUTH_STATUS.PENDING ||
     currentStatus === AUTH_STATUS.AUTHORIZED;
 
@@ -627,6 +643,7 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
                       index={index}
                       isActive={activeSlotIndex === index}
                       client={client}
+                      locked={lockedOAuthClients.has(`${activeAuthorizationSettings}:${Number(index)}`)}
                       onSelect={() => handleSlotSelect(index)}
                       onRemove={() => handleSlotRemoveClick(index)}
                       onNameChange={(value) => handleSlotNameChange(index, value)}
@@ -637,7 +654,7 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
                 </div>
 
                 {activeSlotIndex !== null && (
-                  <div className="flex-1 min-h-0 custom-scrollbar pt-3 pr-2 space-y-3 animate-fadeIn">
+                  <div className={`flex-1 min-h-0 custom-scrollbar pt-3 pr-2 space-y-3 animate-fadeIn${currentSlotLocked ? " pointer-events-none opacity-60" : ""}`}>
                     <div className="flex items-center gap-2">
                       <span className="text-[9px] font-black uppercase text-blue-400 italic">
                         {locale.ClientSettings} #{activeSlotIndex + 1}
@@ -790,6 +807,7 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
                           <button
                             onClick={() => authorizeMessengerSlot(activeAuthorizationSettings, activeSlotIndex)}
                             disabled={
+                              currentSlotLocked ||
                               getCurrentSlot()?.status === AUTH_STATUS.PENDING
                             }
                             className={`px-4 py-2 rounded-lg text-xs font-black uppercase italic transition-colors ${
@@ -876,6 +894,7 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
                           <button
                             onClick={() => authorizeMessengerSlot(activeAuthorizationSettings, activeSlotIndex)}
                             disabled={
+                              currentSlotLocked ||
                               getCurrentSlot()?.status === AUTH_STATUS.PENDING
                             }
                             className={`px-4 py-2 rounded-lg text-xs font-black uppercase italic transition-colors ${

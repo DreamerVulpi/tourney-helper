@@ -249,37 +249,40 @@ type DatabasePanel struct {
 }
 
 type WidgetBracketPanel struct {
-	UrlToBracketLabel      string
-	ListOfBracketsLabel    string
-	ListOfThemes           string
-	ThemeHint              HelpQA
-	Start                  string
-	Stop                   string
-	HideTheStages          string
-	HideStagesHint         HelpQA
-	ScaleHint              HelpQA
-	LinkOfWidget           string
-	LinkOfWidgetHint       HelpQA
-	ClearBackground        string
-	ClearBackgroundHint    HelpQA
-	BracketDisplayMode     string
-	BracketDisplayModeHint HelpQA
-	AllMode                string
-	WinnersMode            string
-	LosersMode             string
-	WidgetNotRunning       string
-	ClickStartDescription  string
-	LoadBracket            string
-	FetchData              string
-	AutoRefresh            string
-	AutoRefreshHint        HelpQA
-	ChallongeEmbedNotice   string
-	ValidationUrlBracket   ValidationUrlBracket
-	FlagsLabel             string
-	FlagPlaceholder        string
-	FlagNames              map[string]string
-	HideLogosLabel         string
-	HideFlagsLabel         string
+	UrlToBracketLabel       string
+	ListOfBracketsLabel     string
+	ListOfThemes            string
+	ThemeHint               HelpQA
+	Start                   string
+	Stop                    string
+	HideTheStages           string
+	HideStagesHint          HelpQA
+	ScaleHint               HelpQA
+	LinkOfWidget            string
+	LinkOfWidgetHint        HelpQA
+	ClearBackground         string
+	ClearBackgroundHint     HelpQA
+	BracketDisplayMode      string
+	BracketDisplayModeHint  HelpQA
+	AllMode                 string
+	WinnersMode             string
+	LosersMode              string
+	WidgetNotRunning        string
+	ClickStartDescription   string
+	LoadBracket             string
+	FetchData               string
+	AutoRefresh             string
+	AutoRefreshHint         HelpQA
+	ChallongeEmbedNotice    string
+	PlatformMismatchTitle   string
+	PlatformMismatchMessage string
+	OkButtonLabel           string
+	ValidationUrlBracket    ValidationUrlBracket
+	FlagsLabel              string
+	FlagPlaceholder         string
+	FlagNames               map[string]string
+	HideLogosLabel          string
+	HideFlagsLabel          string
 
 	SlotLabel              string
 	SlotHint               HelpQA

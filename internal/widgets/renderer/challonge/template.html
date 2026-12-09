@@ -75,10 +75,73 @@
       const winnersRounds = {{.WinnersRoundsJSON}};
       const losersRounds = {{.LosersRoundsJSON}};
       const theme = {{.ThemeJSON}};
+      const bracketId = (() => {
+        const parts = location.pathname.split('/').filter(Boolean);
+        return parts[parts.length - 1] || '';
+      })();
 
       let mounted = false;
       let mode = new URLSearchParams(location.search).get("bracketMode") || "all";
       let pendingScale = 1;
+
+      function readBracketScales() {
+        try {
+          const stored = localStorage.getItem("bracket:scales");
+          if (!stored) return {};
+          const parsed = JSON.parse(stored);
+          return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+            ? parsed
+            : {};
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function getSavedBracketScale() {
+        const value = Number(readBracketScales()[bracketId]);
+        return Number.isFinite(value) && value > 0 ? value : null;
+      }
+
+      function saveBracketScale(scale) {
+        if (!bracketId) return;
+        const value = Number(scale);
+        if (!Number.isFinite(value) || value <= 0) return;
+
+        const scales = readBracketScales();
+        scales[bracketId] = value;
+        try {
+          localStorage.setItem("bracket:scales", JSON.stringify(scales));
+        } catch (e) {}
+      }
+
+      function readScaleRevisions() {
+        try {
+          const stored = localStorage.getItem("bracket:scaleRevisions");
+          if (!stored) return {};
+          const parsed = JSON.parse(stored);
+          return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+            ? parsed
+            : {};
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function getLastScaleRevision() {
+        const value = Number(readScaleRevisions()[bracketId]);
+        return Number.isFinite(value) && value > 0 ? value : 0;
+      }
+
+      function setLastScaleRevision(revision) {
+        const revisions = readScaleRevisions();
+        revisions[bracketId] = Number(revision) || 0;
+        try {
+          localStorage.setItem("bracket:scaleRevisions", JSON.stringify(revisions));
+        } catch (e) {}
+      }
+
+      const savedScale = getSavedBracketScale();
+      if (savedScale !== null) pendingScale = savedScale;
 
       function post(action, parameters) {
         if (!iframe.contentWindow) return;
@@ -108,6 +171,31 @@
         post("setZoomScale", { zoomScale: value, animationDuration: 200 });
       }
 
+      function applyScaleCommand(flags) {
+        const command = flags && flags.scaleCommand;
+        if (!command || !command.bracketId) return;
+        if (String(command.bracketId) !== String(bracketId)) return;
+
+        const revision = Number(command.revision) || 0;
+        if (revision <= getLastScaleRevision()) return;
+
+        const value = Number(command.scale);
+        if (!Number.isFinite(value) || value <= 0) return;
+
+        pendingScale = value;
+        saveBracketScale(value);
+        setLastScaleRevision(revision);
+        if (mounted) applyScale(value);
+      }
+
+      async function pollScaleCommand() {
+        try {
+          const res = await fetch("/widgets/bracket/flags", { cache: "no-store" });
+          if (!res.ok) return;
+          applyScaleCommand(await res.json());
+        } catch (e) {}
+      }
+
       function onMounted() {
         mounted = true;
         applyTheme();
@@ -125,8 +213,12 @@
             applyMode();
           }
           if (data.type === "bracket:scale-changed") {
-            pendingScale = Number(data.scale) || 1;
-            applyScale(pendingScale);
+            const value = Number(data.scale);
+            if (Number.isFinite(value) && value > 0) {
+              pendingScale = value;
+              saveBracketScale(value);
+              if (mounted) applyScale(value);
+            }
           }
           return;
         }
@@ -140,6 +232,9 @@
       iframe.addEventListener("load", function () {
         setTimeout(onMounted, 350);
       });
+
+      pollScaleCommand();
+      setInterval(pollScaleCommand, 1000);
     })();
   </script>
 {{end}}

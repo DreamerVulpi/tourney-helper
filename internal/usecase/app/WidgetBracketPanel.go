@@ -55,6 +55,17 @@ func (a *App) LaunchWidgetBracket(
 		return err
 	}
 
+	validation := a.UrlValidator.ValidateURL(cfgWidgets.Bracket.UrlToTournament)
+	if !validation.Valid || validation.Platform != tournamentPlatform {
+		err := fmt.Errorf(
+			"bracket link platform %q does not match selected platform %q",
+			validation.Platform,
+			tournamentPlatform,
+		)
+		logger.Log(entityLogger.Error, err.Error())
+		return err
+	}
+
 	var (
 		provider service.BracketProvider
 		renderer renderer.BracketRenderer

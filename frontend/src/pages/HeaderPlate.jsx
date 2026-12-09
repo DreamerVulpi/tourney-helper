@@ -29,6 +29,7 @@ import ProgressModal from "../components/modals/ProgressModal.jsx";
 import { useAuthorizedIntegrations } from "../hooks/App/useAuthorizedIntegrations.jsx";
 import { useScoreboardQueueSync } from "../hooks/App/useScoreboardQueueSync.jsx";
 import { useScoreboardWidgetSync } from "../hooks/App/useScoreboardWidgetSync.jsx";
+import { useLockedOAuthClients } from "../hooks/App/useLockedOAuthClients.jsx";
 import { filterValidSelection, getAllBusyIds, getBusyUsage } from "../utils/integrations";
 import IntegrationItem from "../components/ui/IntegrationItem"
 import PlatformChip from "../components/ui/PlatformChip.jsx"
@@ -71,6 +72,7 @@ const HeaderPlate = ({
 
   const tournamentItems = useAuthorizedIntegrations({ category: "tournament" });
   const deliveryItems  = useAuthorizedIntegrations({ category: "delivery"  });
+  const lockedOAuthClients = useLockedOAuthClients();
 
   // Function for change theme & save to configuration of programm
   const changeTheme = createThemeChanger(theme, setTheme, updateConfig);
@@ -269,11 +271,17 @@ const HeaderPlate = ({
     ],
   }), [locale, itemsByField]);
 
+  const isFieldLocked = (fieldKey) => {
+    const current = selections?.[activeTab]?.[fieldKey] || [];
+    return current.some((id) => lockedOAuthClients.has(String(id)));
+  };
+
   const cycleSelection = (fieldKey) => {
     const cfg = TAB_CLIENT_CONFIG[activeTab]?.find(
       (item) => item.fieldKey === fieldKey,
     );
     if (!cfg) return;
+    if (integrationsLocked || isFieldLocked(fieldKey)) return;
 
     const current = selections?.[activeTab]?.[fieldKey] || [];
     const baseItems =
@@ -314,6 +322,7 @@ const HeaderPlate = ({
       (item) => item.fieldKey === fieldKey,
     );
     if (!cfg) return;
+    if (integrationsLocked || isFieldLocked(fieldKey)) return;
 
     updateConfig("settings", {
       integrationsSelections: {
@@ -347,6 +356,9 @@ const HeaderPlate = ({
           TAB_CLIENT_CONFIG[activeTab] &&
           TAB_CLIENT_CONFIG[activeTab].map((cfg) => {
             const currentValue = selections?.[activeTab]?.[cfg.fieldKey] || [];
+            const fieldLocked =
+              integrationsLocked ||
+              currentValue.some((id) => lockedOAuthClients.has(String(id)));
             return (
               <Field
                 key={cfg.fieldKey}
@@ -381,7 +393,7 @@ const HeaderPlate = ({
                 searchable
                 maxVisible={cfg.maxVisible}
                 single={cfg.single}
-                disabled={integrationsLocked}
+                disabled={fieldLocked}
                 themeClasses={themeClasses}
                 locale={locale.MultiSelectClient}
                 renderItem={(item) => <IntegrationItem item={item} />}

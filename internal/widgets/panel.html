@@ -808,6 +808,25 @@
       gap: 14px;
       min-width: 0;
     }
+    .bracket-settings--challonge {
+      grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr);
+      align-items: center;
+    }
+    .bracket-challonge-note {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100%;
+      padding: 18px 20px;
+      border: 1px solid rgba(245, 158, 11, 0.18);
+      border-radius: 12px;
+      background: rgba(245, 158, 11, 0.06);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.5;
+      text-align: center;
+    }
     .toggle-row {
       display: flex;
       align-items: center;
@@ -987,7 +1006,8 @@
       .brand-name { font-size: 17px; }
       .panel-title { font-size: 14px; }
       .grid { grid-template-columns: 1fr; }
-      .bracket-settings {
+      .bracket-settings,
+      .bracket-settings--challonge {
         grid-template-columns: 1fr;
         max-width: 100%;
       }
@@ -1270,6 +1290,22 @@
       {{end}}
 
       {{if eq .Widget "b"}}
+      {{if eq .BracketPlatform "challonge"}}
+      <section class="card wide bracket-settings bracket-settings--challonge">
+        <div class="bracket-col">
+          <div class="field">
+            <label for="scale">{{.Labels.Scale}}</label>
+            <div class="range-row">
+              <input id="scale" type="range" min="50" max="200" step="5">
+              <span id="scale-value" class="range-value">100%</span>
+            </div>
+          </div>
+        </div>
+        <div class="bracket-challonge-note">
+          {{.Labels.ChallongeNoBracketData}}
+        </div>
+      </section>
+      {{else}}
       <section class="card wide bracket-settings">
         <div class="bracket-col">
           <div class="field">
@@ -1283,6 +1319,13 @@
               <option value="winners">{{.Labels.Winners}}</option>
               <option value="losers">{{.Labels.Losers}}</option>
             </select>
+          </div>
+          <div class="field">
+            <label for="scale">{{.Labels.Scale}}</label>
+            <div class="range-row">
+              <input id="scale" type="range" min="50" max="200" step="5">
+              <span id="scale-value" class="range-value">100%</span>
+            </div>
           </div>
         </div>
         <div class="bracket-col">
@@ -1312,6 +1355,7 @@
           </label>
         </div>
       </section>
+      {{end}}
       {{end}}
     </div>
   </main>
@@ -2377,26 +2421,69 @@
 
       if (WIDGET === 'b') {
         let flags = null;
+        let scaleSaveTimer = null;
         const themeEl = document.getElementById('theme-select');
+        const modeEl = document.getElementById('bk-mode');
+        const scaleEl = document.getElementById('scale');
+        const scaleValue = document.getElementById('scale-value');
         const transparentEl = document.getElementById('bk-transparent');
         const hideRoundsEl = document.getElementById('bk-hide-rounds');
         const autoRefreshEl = document.getElementById('bk-auto-refresh');
-        const modeEl = document.getElementById('bk-mode');
-        const collect = () => ({
-          ...flags,
-          theme: themeEl.value,
-          transparent: transparentEl.checked,
-          hideRounds: hideRoundsEl.checked,
-          autoRefresh: autoRefreshEl.checked,
-          bracketMode: modeEl.value,
-        });
+
+        const applyScaleLabel = (value) => {
+          if (!scaleValue) return;
+          scaleValue.textContent = Math.round(Number(value) * 100) + '%';
+        };
+
+        const scheduleScaleSave = (fn) => {
+          clearTimeout(scaleSaveTimer);
+          scaleSaveTimer = setTimeout(() => {
+            scaleSaveTimer = null;
+            fn();
+          }, 250);
+        };
+
+        const currentScale = () => {
+          const command = flags?.scaleCommand;
+          if (command && String(command.bracketId) === String(flags?.bracketId)) {
+            const commandScale = Number(command.scale);
+            if (Number.isFinite(commandScale) && commandScale > 0) return commandScale;
+          }
+          const value = Number(flags?.scale);
+          return Number.isFinite(value) && value > 0 ? value : 1;
+        };
+
+        const updateScaleUI = () => {
+          if (!scaleEl || document.activeElement === scaleEl) return;
+          const value = currentScale();
+          scaleEl.value = String(Math.round(value * 100));
+          applyScaleLabel(value);
+        };
+
+        const collect = () => {
+          if (!themeEl && !modeEl && !transparentEl && !hideRoundsEl && !autoRefreshEl) {
+            return null;
+          }
+
+          const data = { ...flags };
+          if (themeEl) data.theme = themeEl.value;
+          if (modeEl) data.bracketMode = modeEl.value;
+          if (transparentEl) data.transparent = transparentEl.checked;
+          if (hideRoundsEl) data.hideRounds = hideRoundsEl.checked;
+          if (autoRefreshEl) data.autoRefresh = autoRefreshEl.checked;
+          return data;
+        };
+
         const save = async () => {
           clearTimeout(saveTimer);
           saveTimer = null;
+          const data = collect();
+          if (!data) return;
+
           saving = true;
           try {
-            flags = collect();
-            await postJSON('/p/b/state', flags);
+            flags = data;
+            await postJSON('/p/b/state', data);
             setStatus('{{.Labels.Saved}}');
           } catch (err) {
             console.error(err);
@@ -2405,30 +2492,62 @@
             saving = false;
           }
         };
+
+        const saveScale = async () => {
+          if (!scaleEl || !flags?.bracketId) return;
+          const scale = Number(scaleEl.value) / 100;
+          if (!Number.isFinite(scale) || scale <= 0) return;
+
+          try {
+            const command = await postJSON('/p/b/scale', {
+              bracketId: flags.bracketId,
+              scale,
+            });
+            flags.scaleCommand = command;
+            setStatus('{{.Labels.Saved}}');
+          } catch (err) {
+            console.error(err);
+            setStatus('{{.Labels.SaveError}}', true);
+          }
+        };
+
         const refresh = async () => {
           if (saving || saveTimer !== null) return;
           try {
             const next = await getJSON('/widgets/bracket/flags');
             flags = next;
             if (isEditing()) return;
-            transparentEl.checked = Boolean(next.transparent);
-            hideRoundsEl.checked = Boolean(next.hideRounds);
-            autoRefreshEl.checked = Boolean(next.autoRefresh);
-            setSelectValue(modeEl, next.bracketMode || 'all');
-            setSelectValue(themeEl, next.theme || 'default');
+            if (transparentEl) transparentEl.checked = Boolean(next.transparent);
+            if (hideRoundsEl) hideRoundsEl.checked = Boolean(next.hideRounds);
+            if (autoRefreshEl) autoRefreshEl.checked = Boolean(next.autoRefresh);
+            if (modeEl) setSelectValue(modeEl, next.bracketMode || 'all');
+            if (themeEl) setSelectValue(themeEl, next.theme || 'default');
+            updateScaleUI();
           } catch (err) {
             console.warn('[panel] bracket refresh failed:', err);
           }
         };
+
         [themeEl, transparentEl, hideRoundsEl, autoRefreshEl, modeEl].forEach((el) => el && el.addEventListener('change', save));
+        if (scaleEl) {
+          applyScaleLabel(Number(scaleEl.value) / 100);
+          scaleEl.addEventListener('input', () => {
+            applyScaleLabel(Number(scaleEl.value) / 100);
+            scheduleScaleSave(saveScale);
+          });
+        }
+
         (async () => {
           try {
             flags = await getJSON('/widgets/bracket/flags');
-            transparentEl.checked = Boolean(flags.transparent);
-            hideRoundsEl.checked = Boolean(flags.hideRounds);
-            autoRefreshEl.checked = Boolean(flags.autoRefresh);
-            modeEl.value = flags.bracketMode || 'all';
-            await loadThemes('/widgets/bracket/themes', themeEl, flags.theme || 'default');
+            if (transparentEl) transparentEl.checked = Boolean(flags.transparent);
+            if (hideRoundsEl) hideRoundsEl.checked = Boolean(flags.hideRounds);
+            if (autoRefreshEl) autoRefreshEl.checked = Boolean(flags.autoRefresh);
+            if (modeEl) modeEl.value = flags.bracketMode || 'all';
+            if (themeEl) {
+              await loadThemes('/widgets/bracket/themes', themeEl, flags.theme || 'default');
+            }
+            updateScaleUI();
             setStatus('');
           } catch (err) {
             console.error(err);

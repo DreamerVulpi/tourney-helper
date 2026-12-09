@@ -147,6 +147,7 @@ const WidgetBracketPanel = ({
   const [playerPathActive, setPlayerPathActive] = useState(false);
   const [slotRename, setSlotRename] = useState({ open: false, index: null });
   const [slotReset, setSlotReset] = useState({ open: false, index: null });
+  const [platformMismatchOpen, setPlatformMismatchOpen] = useState(false);
 
   const clearBackground = bracket?.clearBackground ?? false;
   const hideStages      = bracket?.hideStages      ?? false;
@@ -167,6 +168,10 @@ const WidgetBracketPanel = ({
   const bracketRef = selections?.widgetBracket?.tourney?.[0] ?? null;
   const bracketPlatform = bracketRef?.split(":")[0] || "startgg";
   const isChallonge = bracketPlatform === "challonge";
+  const isPlatformMismatch =
+    urlValidation.valid === true &&
+    !!urlValidation.platform &&
+    urlValidation.platform !== bracketPlatform;
 
   const handleWidgetBracketToggle = useStartToggle(
     isWidgetBracketRunning,
@@ -176,6 +181,14 @@ const WidgetBracketPanel = ({
     setStatusWidgetBracket,
     { ref: bracketRef, authorizations, widgets },
   );
+
+  const requestWidgetBracketToggle = useCallback(() => {
+    if (!isWidgetBracketRunning && isPlatformMismatch) {
+      setPlatformMismatchOpen(true);
+      return;
+    }
+    handleWidgetBracketToggle();
+  }, [handleWidgetBracketToggle, isPlatformMismatch, isWidgetBracketRunning]);
 
   const handleRenameSlot = useCallback(
     (newName) => {
@@ -468,12 +481,12 @@ const WidgetBracketPanel = ({
 
   useHotkeyAction("pageStart", () => {
     if (isStartDisabled) return;
-    handleWidgetBracketToggle();
+    requestWidgetBracketToggle();
   }, isHotkeyPageActive);
 
   useHotkeyAction("pageStop", () => {
     if (!isWidgetBracketRunning || isStopDisabled) return;
-    handleWidgetBracketToggle();
+    requestWidgetBracketToggle();
   }, isHotkeyPageActive);
 
   useHotkeyAction("widgetNextTheme", () => {
@@ -885,7 +898,7 @@ const WidgetBracketPanel = ({
                 disabled={isWidgetBracketRunning ? isStopDisabled : isStartDisabled}
                 className={getButtonStyle}
                 iconClassName="fill-white"
-                onClick={handleWidgetBracketToggle}
+                onClick={requestWidgetBracketToggle}
             >
                 {isWidgetBracketRunning ? locale.Stop : locale.Start}
             </ActionButton>
@@ -914,6 +927,24 @@ const WidgetBracketPanel = ({
         resetLabel={locale.ResetSlotNameButton}
         icon={Pencil}
         iconColor="amber"
+        theme={theme}
+        themeClasses={themeClasses}
+      />
+
+      <ConfirmModal
+        isOpen={platformMismatchOpen}
+        onClose={() => setPlatformMismatchOpen(false)}
+        onConfirm={() => setPlatformMismatchOpen(false)}
+        title={locale.PlatformMismatchTitle}
+        message={locale.PlatformMismatchMessage}
+        confirmLabel={locale.OkButtonLabel}
+        icon={AlertCircle}
+        iconColor="amber"
+        iconColorClass="text-amber-500"
+        borderClass={theme === "dark" ? "bg-amber-500/10 border-amber-500/20" : "bg-amber-50 border-amber-200"}
+        textClass={theme === "dark" ? "text-amber-300" : "text-amber-700"}
+        confirmTone="amber"
+        danger={false}
         theme={theme}
         themeClasses={themeClasses}
       />
