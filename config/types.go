@@ -182,6 +182,7 @@ type WidgetScoreboard struct {
 	SeamlessPlates       bool    `toml:"seamlessPlates,omitempty" json:"seamlessPlates"`
 	AssetsVersion        int64   `toml:"-" json:"assetsVersion"`
 	SyncWithQueue        bool    `toml:"syncWithQueue" json:"syncWithQueue"`
+	SwapSidesSeq         int     `toml:"-" json:"swapSidesSeq"`
 	P1                   Side    `toml:"P1" json:"P1"`
 	P2                   Side    `toml:"P2" json:"P2"`
 }

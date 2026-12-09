@@ -2206,7 +2206,12 @@
             nextP1.plateImage = current.P1?.plateImage ?? '';
             nextP2.plateImage = current.P2?.plateImage ?? '';
           }
-          await saveState({ ...current, P1: nextP1, P2: nextP2 });
+          await saveState({
+            ...current,
+            P1: nextP1,
+            P2: nextP2,
+            swapSidesSeq: (Number(current.swapSidesSeq) || 0) + 1,
+          });
         };
         const resetScore = async () => {
           const current = collect();

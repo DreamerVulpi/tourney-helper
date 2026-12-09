@@ -89,6 +89,7 @@ const serializeScoreboard = (s) => ({
   sideOffsetY: Number(s?.sideOffsetY) || 0,
   formatOffset:    s?.formatOffset    ?? 0,
   syncWithQueue:   Boolean(s?.syncWithQueue),
+  swapSidesSeq:    Number(s?.swapSidesSeq) || 0,
   previewMode:     s?.previewMode === "fixed" ? "fixed" : "auto",
   previewResolution: normalizePreviewResolution(s?.previewResolution),
   titlePlateImage: s?.titlePlateImage ?? "",
