@@ -309,6 +309,7 @@ const NotificationSystemPlate = ({
   });
 
   useHotkeyAction("notificationNextSlot", () => {
+    if (isStartedSending) return;
     const next = (Number(activeNotificationSlot) + 1) % 5;
     selectNotificationSlot?.(next);
   });
@@ -320,21 +321,21 @@ const NotificationSystemPlate = ({
   ]
   const handleRenameSlot = useCallback(
     (newName) => {
-      if (slotRename.index === null) return;
+      if (isStartedSending || slotRename.index === null) return;
       renameNotificationSlot?.(slotRename.index, newName);
       setSlotRename({ open: false, index: null });
     },
-    [slotRename.index, renameNotificationSlot],
+    [isStartedSending, slotRename.index, renameNotificationSlot],
   );
 
   const handleResetSlot = useCallback(() => {
-    if (slotReset.index === null) return;
+    if (isStartedSending || slotReset.index === null) return;
     resetNotificationSlot?.(
       slotReset.index,
       `${locale.SlotLabel} ${slotReset.index + 1}`,
     );
     setSlotReset({ open: false, index: null });
-  }, [slotReset.index, resetNotificationSlot, locale.SlotLabel]);
+  }, [isStartedSending, slotReset.index, resetNotificationSlot, locale.SlotLabel]);
 
   console.log("[NSP] notificationSystem before toggle:", notificationSystem);
 
@@ -642,6 +643,7 @@ const NotificationSystemPlate = ({
             icon={Bug}
             checked={debugMode}
             color="amber"
+            compact
             disabled={isStartedSending}
             themeClasses={themeClasses}
             onChange={handleDebugModeChange}
@@ -664,9 +666,10 @@ const NotificationSystemPlate = ({
               icon={Boxes}
               disabled={isStartedSending}
               value={[String(activeNotificationSlot)]}
-              onChange={(values) =>
-                selectNotificationSlot?.(Number(values?.[0] ?? 0))
-              }
+              onChange={(values) => {
+                if (isStartedSending) return;
+                selectNotificationSlot?.(Number(values?.[0] ?? 0));
+              }}
               items={notificationSlotItems}
               locale={locale}
               themeClasses={themeClasses}
@@ -682,9 +685,11 @@ const NotificationSystemPlate = ({
                     onMouseDown={(event) => event.stopPropagation()}
                     onClick={(event) => {
                       event.stopPropagation();
-                      setSlotRename({ open: true, index: Number(item.value) });
+                      if (!isStartedSending) {
+                        setSlotRename({ open: true, index: Number(item.value) });
+                      }
                     }}
-                    className="shrink-0 p-1 rounded hover:bg-white/10 cursor-pointer"
+                    className={`shrink-0 p-1 rounded ${isStartedSending ? "opacity-30 cursor-not-allowed" : "hover:bg-white/10 cursor-pointer"}`}
                   >
                     <Pencil size={12} />
                   </span>
@@ -695,9 +700,11 @@ const NotificationSystemPlate = ({
                     onMouseDown={(event) => event.stopPropagation()}
                     onClick={(event) => {
                       event.stopPropagation();
-                      setSlotReset({ open: true, index: Number(item.value) });
+                      if (!isStartedSending) {
+                        setSlotReset({ open: true, index: Number(item.value) });
+                      }
                     }}
-                    className="shrink-0 p-1 rounded text-red-400 hover:bg-red-500/10 cursor-pointer"
+                    className={`shrink-0 p-1 rounded text-red-400 ${isStartedSending ? "opacity-30 cursor-not-allowed" : "hover:bg-red-500/10 cursor-pointer"}`}
                   >
                     <RotateCcw size={12} />
                   </span>

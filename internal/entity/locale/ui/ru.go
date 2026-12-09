@@ -1426,6 +1426,7 @@ var Ru = Ui{
 			TableAverageTime:      "Ср. время",
 			TableEta:              "Осталось",
 			TableSetID:            "ID сета",
+			TableNickname:         "Игровой никнейм",
 			TableDeliveryMethod:   "Метод отправки",
 			TableTournamentSlug:   "Турнирный slug",
 			TableReceivedAt:       "Получено",

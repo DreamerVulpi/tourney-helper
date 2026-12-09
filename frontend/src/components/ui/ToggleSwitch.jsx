@@ -97,7 +97,9 @@ function ToggleSwitchBase({
               dense ? "text-[9px]" : "text-[10px]"
             }`}
           >
-            {disabled && <Lock size={10} className="shrink-0 text-amber-500" />}
+            <span className="inline-flex w-[10px] shrink-0 justify-center">
+              {disabled && <Lock size={10} className="text-amber-500" />}
+            </span>
             {label}
           </span>
         )}
@@ -150,29 +152,39 @@ function ToggleSwitchBase({
         flex
         items-center
         justify-between
-        p-3
+        ${compact ? "p-2 gap-2" : "p-3 gap-3"}
         rounded-xl
         border
-        gap-3
         select-none
+        overflow-hidden
         ${themeClasses.field}
         ${style.container}
         ${disabled ? "opacity-60" : ""}
         ${className}
       `}
     >
-      <div className="flex items-center gap-3 shrink-0 min-w-0">
+      <div className={`flex items-center min-w-0 flex-1 ${compact ? "gap-2" : "gap-3"}`}>
         {Icon && (
-          <Icon
-            size={18}
-            className={style.icon}
-          />
+          <span className="relative inline-flex shrink-0 items-center justify-center">
+            <Icon
+              size={18}
+              className={style.icon}
+            />
+            {disabled && (
+              <Lock
+                size={10}
+                className="absolute -right-1 -top-1 text-amber-500"
+              />
+            )}
+          </span>
         )}
 
         {label && (
-          <span className="flex items-center gap-1 text-[10px] font-black uppercase italic leading-none truncate translate-y-[1px]">
-            {disabled && <Lock size={10} className="shrink-0 text-amber-500" />}
-            {label}
+          <span className="flex items-center gap-1 min-w-0 overflow-hidden text-[10px] font-black uppercase italic leading-none translate-y-[1px]">
+            {!Icon && disabled && (
+              <Lock size={10} className="shrink-0 text-amber-500" />
+            )}
+            <span className="min-w-0 truncate">{label}</span>
           </span>
         )}
       </div>

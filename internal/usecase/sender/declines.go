@@ -194,14 +194,15 @@ func (s *DeclineService) Snapshot() ([]entityMetrics.DeclineSnapshot, int) {
 	list := make([]entityMetrics.DeclineSnapshot, 0, len(s.declines))
 	for _, decline := range s.declines {
 		list = append(list, entityMetrics.DeclineSnapshot{
-			SetID:              decline.SetId,
-			TournamentPlatform: decline.TournamentPlatform,
-			TournamentSlug:     decline.TournamentSlug,
-			DeliveryMethod:     decline.DeliveryMethod,
-			DeliveryRef:        decline.DeliveryRef,
-			Side:               decline.Side,
-			ReceivedAt:         decline.ReceivedAt,
-			IsDebug:            decline.ParticipantId <= 0,
+			SetID:               decline.SetId,
+			ParticipantNickname: decline.ParticipantNickname,
+			TournamentPlatform:  decline.TournamentPlatform,
+			TournamentSlug:      decline.TournamentSlug,
+			DeliveryMethod:      decline.DeliveryMethod,
+			DeliveryRef:         decline.DeliveryRef,
+			Side:                decline.Side,
+			ReceivedAt:          decline.ReceivedAt,
+			IsDebug:             decline.ParticipantId <= 0,
 		})
 	}
 	sort.Slice(list, func(i, j int) bool {

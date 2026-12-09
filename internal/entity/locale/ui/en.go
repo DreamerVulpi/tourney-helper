@@ -1427,6 +1427,7 @@ Switch between slots to change the appearance and data without reconfiguring eve
 			TableAverageTime:      "Avg",
 			TableEta:              "ETA",
 			TableSetID:            "Set ID",
+			TableNickname:         "Game nickname",
 			TableDeliveryMethod:   "Delivery method",
 			TableTournamentSlug:   "Tournament slug",
 			TableReceivedAt:       "Received",

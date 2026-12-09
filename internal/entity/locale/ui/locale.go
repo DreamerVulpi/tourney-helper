@@ -96,6 +96,7 @@ type MonitoringSystem struct {
 	TableAverageTime      string
 	TableEta              string
 	TableSetID            string
+	TableNickname         string
 	TableDeliveryMethod   string
 	TableTournamentSlug   string
 	TableReceivedAt       string

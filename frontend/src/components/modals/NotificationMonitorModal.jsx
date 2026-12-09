@@ -244,12 +244,12 @@ const NotificationMonitorModal = ({
           </Header>
           <div className="overflow-hidden rounded-xl border border-red-500/20">
             <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm text-left">
                 <thead>
                   <tr className="text-left text-[10px] uppercase opacity-60">
                     <th className="px-3 py-1.5 whitespace-nowrap">{locale.TableSetID}</th>
                     <th className="px-3 py-1.5 whitespace-nowrap">{locale.TableDeliveryMethod}</th>
-                    <th className="px-3 py-1.5 whitespace-nowrap">{locale.TableTournamentSlug}</th>
+                    <th className="px-3 py-1.5 whitespace-nowrap">{locale.TableNickname}</th>
                     <th className="px-3 py-1.5 whitespace-nowrap">{locale.TableReceivedAt}</th>
                   </tr>
                 </thead>
@@ -297,11 +297,11 @@ const NotificationMonitorModal = ({
                           </div>
                         </td>
                         <td
-                          className="px-3 py-1.5 whitespace-nowrap"
-                          title={slug || undefined}
+                          className="px-3 py-1.5 text-left whitespace-nowrap"
+                          title={decline.participantNickname || undefined}
                         >
-                          <span className="block max-w-[12rem] truncate font-mono text-slate-500 cursor-help">
-                            {slug || "—"}
+                          <span className="block max-w-[12rem] truncate text-slate-300">
+                            {decline.participantNickname || "N/D"}
                           </span>
                         </td>
                         <td className="px-3 py-1.5 whitespace-nowrap">
