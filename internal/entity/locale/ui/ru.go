@@ -386,6 +386,8 @@ var Ru = Ui{
 		ClientSettings:       "Настройки клиента",
 		EmptyFieldHeader:     "Выберите интеграцию в левой части окна",
 		EmptyFieldHint:       "Кликните левой кнопкой мыши для выбора",
+		ErrorFillParams:      "Ошибка авторизации",
+		OkButtonLabel:        "Понятно",
 		Platform: Platform{
 			AuthorizationStatuses: AuthorizationStatuses{
 				Authorized:   "Авторизован",
@@ -420,6 +422,7 @@ var Ru = Ui{
 			TestMessageError:             "Не удалось отправить тестовое сообщение",
 			RequireMsgMessengerPlatform:  "Для авторизации требуется заполнить: Client ID, Client Secret, Guild ID и Bot Token",
 			RequireMsgTournamentPlatform: "Для авторизации требуется заполнить: Client ID и Client Secret",
+			DuplicateBotToken:            "Этот Bot Token уже используется в другом клиенте метода отправки. Создавать дубликаты OAuth клиентов нельзя, чтобы не перегружать API платформы",
 			DeleteClientTitle:            "Удалить клиент",
 			DeleteClientMsg1:             "Вы уверены, что хотите удалить клиента",
 			DeleteClientMsg2:             "? Это действие нельзя отменить, все данные по этому клиенту будут удалены.",
@@ -1579,6 +1582,7 @@ var Ru = Ui{
 				FileFormat:                    "%v пакет данных",
 				FileBanFormat:                 "%v список блокировок",
 				DescriptionJSON:               "Если вы собираете JSON вручную, то убедитесь, что структура строго соответствует схеме полей.",
+				GameLabel:                     "Игра",
 				SchemaFieldsJSONLabel:         "Схема полей участников",
 				SchemaFieldsBanJsonLabel:      "Схема полей Бан-Листа",
 				SchemaCopyButtonLabel:         "Копировать схему",
@@ -1634,6 +1638,7 @@ var Ru = Ui{
 			},
 			AddModalWindow: AddModalWindow{
 				Nickname:                    "Никнейм",
+				GameLabel:                   "Игра",
 				GameID:                      "Игровой идентификатор",
 				Email:                       "Email",
 				Phone:                       "Телефон",

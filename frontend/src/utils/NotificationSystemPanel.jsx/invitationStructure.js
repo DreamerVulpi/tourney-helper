@@ -106,6 +106,6 @@ export const createDefaultNotificationSystem = () => ({
     linkToLobby: "",
   },
   logo: { img: "" },
-  game: { name: "tekken" },
+  game: { name: "-" },
   invitationStructure: cloneInvitationStructure(DEFAULT_INVITATION_STRUCTURE),
 });

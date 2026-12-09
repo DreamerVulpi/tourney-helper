@@ -155,7 +155,7 @@ export const useAppStore = create<AppState>((set) => ({
       logo: { img: "" },
       tournamentSlug: "",
       bracketID: "",
-      game: { name: "tekken" },
+      game: { name: "-" },
     },
   },
   authorizations: {} as Authorizations,

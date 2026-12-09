@@ -24,6 +24,9 @@ const ImportFileModal = ({
   fileType,
   theme = "dark",
   activeFilter = "all",
+  gameName = "-",
+  gameOptions = [],
+  onGameNameChange,
   locale,
   themeClasses,
   loading = false,
@@ -96,7 +99,7 @@ const ImportFileModal = ({
 
   const footer = (
     <button
-      onClick={() => onConfirm(filePath)}
+      onClick={() => onConfirm(filePath, gameName)}
       disabled={loading}
       className={`
         w-full
@@ -165,6 +168,15 @@ const ImportFileModal = ({
             </div>
           </>
         }
+        themeClasses={themeClasses}
+      />
+
+      <Field
+        label={locale.GameLabel}
+        variant="select"
+        value={gameName}
+        onChange={onGameNameChange}
+        items={gameOptions}
         themeClasses={themeClasses}
       />
 

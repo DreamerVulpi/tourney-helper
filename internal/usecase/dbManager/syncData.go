@@ -130,6 +130,10 @@ func (db *Database) syncTournamentAccount(ctx context.Context, api, database ent
 	return nil
 }
 func (db *Database) syncStats(ctx context.Context, api, database entitySender.Participant) error {
+	if entitySender.IsNoGame(api.GameName) || entitySender.IsNoGame(api.GameID) {
+		return nil
+	}
+
 	request := entityDB.ParticipantStatEditRequest{
 		ParticipantId: database.Id,
 		GameName:      database.GameName,

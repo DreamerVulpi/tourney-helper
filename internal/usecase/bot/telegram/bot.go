@@ -277,11 +277,22 @@ func (h *Handler) runUpdates(ctx context.Context) {
 
 func (h *Handler) handleUpdate(ctx context.Context, update entityTelegram.Update) {
 	if update.CallbackQuery != nil {
+		h.syncParticipantLocale(ctx, &update.CallbackQuery.From)
 		h.handleCallback(ctx, update.CallbackQuery)
 		return
 	}
 	if update.Message != nil && update.Message.From != nil && !update.Message.From.IsBot {
+		h.syncParticipantLocale(ctx, update.Message.From)
 		h.handleMessage(ctx, update.Message)
+	}
+}
+
+func (h *Handler) syncParticipantLocale(ctx context.Context, from *entityTelegram.User) {
+	if h.Db == nil || from == nil || from.ID == 0 {
+		return
+	}
+	if err := h.Db.UpdateTelegramLocale(ctx, from.ID, from.LanguageCode); err != nil {
+		logger.Log(entityLogger.Debug, fmt.Sprintf("telegram | update participant locale: %v", err))
 	}
 }
 

@@ -231,6 +231,7 @@ type ImportFileModalWindow struct {
 	FileFormat                    string
 	FileBanFormat                 string
 	DescriptionJSON               string
+	GameLabel                     string
 	SchemaFieldsJSONLabel         string
 	SchemaFieldsBanJsonLabel      string
 	SchemaCopyButtonLabel         string
@@ -264,6 +265,7 @@ type LoadingImportFileModalWindows struct {
 
 type AddModalWindow struct {
 	Nickname                    string
+	GameLabel                   string
 	GameID                      string
 	Email                       string
 	Phone                       string
@@ -335,6 +337,7 @@ type Platform struct {
 	AuthorizationStatuses        AuthorizationStatuses
 	RequireMsgMessengerPlatform  string
 	RequireMsgTournamentPlatform string
+	DuplicateBotToken            string
 	LaunchMsg                    string
 	SuccessMsg                   string
 	ErrMsg                       string

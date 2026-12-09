@@ -2,6 +2,7 @@ package sender
 
 import (
 	"context"
+	"strings"
 	"time"
 )
 
@@ -23,6 +24,7 @@ type Participant struct {
 	TournamentPlatformLogin string               `json:"tournamentPlatformLogin"`
 	TournamentPlatformID    string               `json:"tournamentPlatformId"`
 	GameName                string               `json:"gameName"`
+	PreviousGameName        string               `json:"previousGameName"`
 	GameNickname            string               `json:"gameNickname"`
 	ContactData             *string              `json:"contactData"`
 	GameID                  string               `json:"gameId"`
@@ -76,4 +78,13 @@ type NotificationData interface {
 // TournamentNamer is an optional capability of a NotificationData adapter.
 type TournamentNamer interface {
 	GetTournamentName(ctx context.Context, slug string) (string, error)
+}
+
+func IsNoGame(value string) bool {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "", "-", "n/d":
+		return true
+	default:
+		return false
+	}
 }

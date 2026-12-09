@@ -664,6 +664,8 @@ type IntegrationsPanel struct {
 	ClientSettings        string
 	DeliveryMethodLabel   string
 	TourneyLabel          string
+	ErrorFillParams       string
+	OkButtonLabel         string
 }
 
 type SettingsPanel struct {

@@ -57,6 +57,29 @@ export const useMessengerAuth = ({
         return;
       }
 
+      const normalizeToken = (platformName, value) => {
+        const trimmed = String(value || "").trim();
+        return platformName === "discord"
+          ? trimmed.replace(/^bot\s+/i, "").trim()
+          : trimmed;
+      };
+
+      const normalizedToken = normalizeToken(messengerName, token);
+      const duplicateToken = ["discord", "telegram"].some((platformName) =>
+        (authorizations?.[platformName]?.slots || []).some((other, index) => {
+          if (platformName === messengerName && index === slotIndex) return false;
+          return normalizeToken(platformName, other?.token) === normalizedToken;
+        }),
+      );
+
+      if (duplicateToken) {
+        setValidationAlert({
+          isOpen: true,
+          message: locale.Platform.DuplicateBotToken,
+        });
+        return;
+      }
+
       debouncedSaveAuthorizations?.flush?.();
 
       await markSlotStatus(messengerName, slotIndex, AUTH_STATUS.PENDING, "");
@@ -73,6 +96,7 @@ export const useMessengerAuth = ({
         console.error(err);
 
         const reason = err?.message || String(err);
+        const duplicate = reason.toLowerCase().includes("delivery duplicate token");
         await markSlotStatus(
           messengerName,
           slotIndex,
@@ -80,7 +104,13 @@ export const useMessengerAuth = ({
           reason
         );
 
-        setAuthFlags((prev) => ({ ...prev, [messengerName]: false }));
+        setValidationAlert({
+          isOpen: true,
+          message: duplicate ? locale.Platform.DuplicateBotToken : reason,
+        });
+        if (!duplicate) {
+          setAuthFlags((prev) => ({ ...prev, [messengerName]: false }));
+        }
       }
     },
     [

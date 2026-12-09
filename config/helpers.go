@@ -453,7 +453,7 @@ func defaultNotificationSystem() NotificationSystem {
 			LinkToLobby:   "",
 		},
 		Logo:                Logo{Img: ""},
-		Game:                GameConfig{Name: "tekken"},
+		Game:                GameConfig{Name: "-"},
 		InvitationStructure: structure,
 	}
 }

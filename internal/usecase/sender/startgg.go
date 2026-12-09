@@ -271,18 +271,21 @@ func (s *StartggSetAdapter) ConvertContacts(data entityStartgg.Participant) send
 		game = s.GameProvider()
 	}
 
+	noGame := sender.IsNoGame(game)
 	gameLower := strings.ToLower(game)
-	if strings.Contains(gameLower, "tekken") {
-		p.GameID = data.ConnectedAccounts.Tekken.TekkenID
-		p.GameName = "Tekken8"
-	} else if strings.Contains(gameLower, "sf6") || strings.Contains(gameLower, "street") {
-		p.GameID = data.ConnectedAccounts.SF6.GameID
-		p.GameName = "SF6"
+	if !noGame {
+		if strings.Contains(gameLower, "tekken") {
+			p.GameID = data.ConnectedAccounts.Tekken.TekkenID
+			p.GameName = "Tekken8"
+		} else if strings.Contains(gameLower, "sf6") || strings.Contains(gameLower, "street") {
+			p.GameID = data.ConnectedAccounts.SF6.GameID
+			p.GameName = "SF6"
+		}
 	}
 
 	if p.GameID == "" || p.MessengerLogin == "" || p.GameNickname == "" || p.MessengerID == "" {
 		if val, ok := s.Contacts[strings.ToLower(data.GamerTag)]; ok {
-			if p.GameID == "" {
+			if p.GameID == "" && !noGame {
 				p.GameID = val.GameID
 				p.GameName = val.GameName
 			}
@@ -298,6 +301,10 @@ func (s *StartggSetAdapter) ConvertContacts(data entityStartgg.Participant) send
 		}
 	}
 
+	if noGame {
+		p.GameID = "N/D"
+		p.GameName = "N/D"
+	}
 	if p.GameID == "" {
 		p.GameID = "N/D"
 	}

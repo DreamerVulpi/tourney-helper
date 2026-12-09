@@ -193,12 +193,16 @@ func (c ChallongeMatchAdapter) contact(data entityChallonge.ParticipantOutput) (
 }
 
 func (c ChallongeMatchAdapter) gameName() string {
+	value := strings.TrimSpace(c.Game)
 	if c.GameProvider != nil {
-		if value := strings.TrimSpace(c.GameProvider()); value != "" {
-			return value
+		if current := strings.TrimSpace(c.GameProvider()); current != "" {
+			value = current
 		}
 	}
-	return c.Game
+	if sender.IsNoGame(value) {
+		return "N/D"
+	}
+	return value
 }
 
 func (c ChallongeMatchAdapter) slugOrURL(slug string) string {

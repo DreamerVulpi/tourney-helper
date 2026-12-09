@@ -102,7 +102,7 @@ const NotificationSystemPlate = ({
 
   const urlToTournament = notificationSystem?.urlToTournament ?? "";
   const defaultLocale   = notificationSystem?.defaultLocale ?? "en";
-  const gameName        = notificationSystem?.game?.name ?? "tekken";
+  const gameName        = notificationSystem?.game?.name ?? "-";
   const stage           = notificationSystem?.rules?.stage ?? "Random";
   const rules = notificationSystem?.rules ?? {
     standardFormat: "FT2",
@@ -734,7 +734,7 @@ const NotificationSystemPlate = ({
               themeClasses={themeClasses}
             />
   
-            {isStartgg && gameIdFieldVisible && (
+            {gameIdFieldVisible && (
               <Field
                 variant="select"
                 label={locale.GenreOrGameLabel + "*"}

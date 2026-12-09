@@ -39,6 +39,9 @@ type TelegramRegistrationInput struct {
 
 func GameNameVariants(game string) []string {
 	lower := strings.ToLower(strings.TrimSpace(game))
+	if lower == "" || lower == "-" || lower == "n/d" {
+		return []string{"N/D"}
+	}
 	switch {
 	case strings.Contains(lower, "tekken"):
 		return []string{"Tekken8", "Tekken 8", "Tekken7", "Tekken 7", "tekken"}
@@ -308,4 +311,31 @@ func (db *Database) RegisterTelegramPlayer(ctx context.Context, input TelegramRe
 	}
 
 	return db.buildPlayerCard(ctx, participantID, input.GameName)
+}
+
+func (db *Database) UpdateTelegramLocale(ctx context.Context, telegramUserID int64, languageCode string) error {
+	locale := normalizeLocale(languageCode)
+	if locale == "" {
+		return nil
+	}
+
+	account, err := db.Accounts.GetParticipantAccountByPlatform(ctx, entityDB.ParticipantAccountGetRequestByPlatform{
+		PlatformName: TelegramPlatformName,
+		PlatformId:   strconv.FormatInt(telegramUserID, 10),
+	})
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if account.ParticipantId == 0 {
+		return nil
+	}
+
+	_, err = db.Participant.EditParticipantLocale(ctx, entityDB.ParticipantEditLocaleRequest{
+		Id:     account.ParticipantId,
+		Locale: locale,
+	})
+	return err
 }

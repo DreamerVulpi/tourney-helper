@@ -376,6 +376,16 @@ func (db *Database) EditParticipant(ctx context.Context, p entitySender.Particip
 		return err
 	}
 
+	previousGameName := strings.TrimSpace(p.PreviousGameName)
+	if previousGameName != "" && !strings.EqualFold(previousGameName, p.GameName) {
+		if _, err := statsTxUc.DeleteParticipantStatsByGame(ctx, entityDB.ParticipantStatDeleteRequestByGame{
+			ParticipantId: p.Id,
+			GameName:      previousGameName,
+		}); err != nil {
+			return err
+		}
+	}
+
 	if ban != nil {
 		banUntil := db.CalculateBanUntil(ban.IsPermanent, ban.Duration, ban.Unit)
 		banRequest := entityDB.ParticipantBansEditRequest{

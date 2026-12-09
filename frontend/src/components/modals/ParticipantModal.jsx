@@ -4,6 +4,7 @@ import { ToggleSwitch } from "../ui/ToggleSwitch.jsx";
 import { Modal } from "../modals/Modal.jsx";
 import { ValidationModal } from "../ValidationModal.jsx";
 import { GetParticipantAccounts, Log } from "../../../wailsjs/go/application/App.js";
+import { participantGameOptions } from "../../utils/participantGames.js";
 import {
   X,
   Plus,
@@ -18,6 +19,7 @@ import {
   Languages,
   UserStar,
   MessageCircle,
+  Gamepad2,
   Trophy,
   Users,
   Ban,
@@ -88,6 +90,7 @@ const ParticipantModal = ({
 
   const [formData, setFormData] = useState({
     nickname: "",
+    gameName: "-",
     gameId: "",
     email: "",
     phone: "",
@@ -152,6 +155,7 @@ const ParticipantModal = ({
         setFormData({
           nickname:
             participantData.gameNickname || participantData.nickname || "",
+          gameName: participantData.gameName || "-",
           gameId: participantData.gameId || participantData.game_id || "",
           email:
             participantData.email ||
@@ -209,6 +213,7 @@ const ParticipantModal = ({
       } else {
         setFormData({
           nickname: "",
+          gameName: "-",
           gameId: "",
           email: "",
           phone: "",
@@ -556,6 +561,31 @@ const ParticipantModal = ({
                     value: "RU",
                   },
                 ]}
+                themeClasses={themeClasses}
+              />
+            </div>
+            <div className="col-span-2">
+              <Field
+                label={locale.AddModalWindow.GameLabel}
+                icon={Gamepad2}
+                variant="select"
+                value={formData.gameName}
+                onChange={(value) =>
+                  setFormData({ ...formData, gameName: value })
+                }
+                items={
+                  participantGameOptions.some(
+                    (option) => option.value === formData.gameName,
+                  )
+                    ? participantGameOptions
+                    : [
+                        {
+                          label: formData.gameName || "-",
+                          value: formData.gameName || "-",
+                        },
+                        ...participantGameOptions,
+                      ]
+                }
                 themeClasses={themeClasses}
               />
             </div>

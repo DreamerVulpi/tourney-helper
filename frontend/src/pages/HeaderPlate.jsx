@@ -163,24 +163,52 @@ const HeaderPlate = ({
   });
   useScoreboardWidgetSync();
 
-  const renderSelectedClientItems = (selectedItems) => (
-    <span className="flex min-w-0 items-center gap-1 overflow-hidden">
-      {selectedItems.map((item, index) => (
+  const renderSelectedClientItems = (selectedItems) => {
+    const isMultiDelivery =
+      selectedItems.length > 1 &&
+      selectedItems.every((item) => item.category === "delivery");
+
+    if (isMultiDelivery) {
+      const first = selectedItems[0];
+      const logos = selectedItems.slice(0, 5);
+      return (
         <span
-          key={item.value}
-          className="inline-flex min-w-0 items-center gap-1"
-          title={item.label}
+          className="flex min-w-0 items-center gap-1 overflow-hidden"
+          title={selectedItems.map((item) => item.clientName || item.label).join(", ")}
         >
-          {index > 0 && <span className="opacity-30">,</span>}
-          <span className="truncate">{item.clientName || item.label}</span>
-          <PlatformChip
-            platform={item.platformId}
-            kind={item.category === "delivery" ? "delivery" : "tournament"}
-          />
+          <span className="truncate">{first.clientName || first.label}</span>
+          <span className="shrink-0 opacity-40">, ...</span>
+          {logos.map((item) => (
+            <PlatformChip
+              key={item.value}
+              platform={item.platformId}
+              kind="delivery"
+              iconOnly
+            />
+          ))}
         </span>
-      ))}
-    </span>
-  );
+      );
+    }
+
+    return (
+      <span className="flex min-w-0 items-center gap-1 overflow-hidden">
+        {selectedItems.map((item, index) => (
+          <span
+            key={item.value}
+            className="inline-flex min-w-0 items-center gap-1"
+            title={item.label}
+          >
+            {index > 0 && <span className="opacity-30">,</span>}
+            <span className="truncate">{item.clientName || item.label}</span>
+            <PlatformChip
+              platform={item.platformId}
+              kind={item.category === "delivery" ? "delivery" : "tournament"}
+            />
+          </span>
+        ))}
+      </span>
+    );
+  };
 
   const TAB_CLIENT_CONFIG = useMemo(() => ({
     notifications: [
@@ -200,7 +228,7 @@ const HeaderPlate = ({
         fieldKey: "delivery",
         label: locale.MultiSelectClient.DeliveryMethodLabel,
         labelWidth: "5rem",
-        width: "31.35rem",
+        width: "22.35rem",
         items: itemsByField.delivery,
         icon: Mail,
         maxVisible: 3,
@@ -343,7 +371,11 @@ const HeaderPlate = ({
                   });
                 }}
                 items={cfg.items}
-                width={cfg.width}
+                width={
+                  cfg.fieldKey === "delivery" && currentValue.length > 1
+                    ? `${19 + (Math.min(currentValue.length, 5) - 1) * 1.35}rem`
+                    : cfg.width
+                }
                 icon={cfg.icon}
                 placeholder={locale.MultiSelectClient.ChooseClient}
                 searchable

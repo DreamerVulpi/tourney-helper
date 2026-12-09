@@ -80,6 +80,7 @@ import { EventsOn } from "../../wailsjs/runtime/runtime.js";
 import { useThemeClasses } from "../hooks/App/useThemeClasses"
 import { useHotkeyAction } from "../hooks/App/useHotkeys.jsx";
 import { getThemeClasses } from "../utils/themeClasses";
+import { participantGameOptions } from "../utils/participantGames.js";
 
 const GAME_OPTIONS = [
   { label: "Tekken 8", value: "Tekken8" },
@@ -1399,6 +1400,7 @@ const columns = prepareColumns(
   const [importFilePath, setImportedFilePath] = useState(null);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [importFileType, setImportFileType] = useState(null); // 'json' или 'csv'
+  const [importGameName, setImportGameName] = useState("-");
   const [isAddChoiceOpen, setIsAddChoiceOpen] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingParticipant, setEditingParticipant] = useState(null);
@@ -1501,11 +1503,12 @@ const columns = prepareColumns(
 
     setImportedFilePath(systemFilePath);
     setImportFileType(isJson ? "json" : "csv");
+    setImportGameName("-");
     setIsImportModalOpen(true);
   };
 
   // Handler for confirm file import of participants
-  const handleConfirmFileImport = async (filePath) => {
+  const handleConfirmFileImport = async (filePath, selectedGameName = "-") => {
     setIsImportModalOpen(false);
     setImportError(null);
     setImportResult(null);
@@ -1518,7 +1521,7 @@ const columns = prepareColumns(
       const result = await LoadListPlayers(
         filePath,
         nameTournamentPlatform,
-        activeGameName,
+        selectedGameName || "-",
         isBanChecked,
       );
 
@@ -1679,7 +1682,8 @@ const columns = prepareColumns(
           id: editingParticipant.id,
           nickname: data.nickname,
           gameId: data.gameId,
-          gameName: activeGameName,
+          gameName: data.gameName || "-",
+          previousGameName: editingParticipant.gameName || activeGameName,
           region: data.region,
           locale: data.locale,
           rating: Number(data.rating),
@@ -1711,7 +1715,7 @@ const columns = prepareColumns(
         const response = await AddParticipantWithContacts({
           nickname: data.nickname,
           gameId: data.gameId,
-          gameName: activeGameName,
+          gameName: data.gameName || "-",
           region: data.region,
           locale: data.locale,
           rating: Number(data.rating),
@@ -3508,10 +3512,14 @@ const columns = prepareColumns(
           setIsImportModalOpen(false);
           setImportedFilePath(null);
           setImportFileType(null);
+          setImportGameName("-");
         }}
         onConfirm={handleConfirmFileImport}
         filePath={importFilePath}
         fileType={importFileType}
+        gameName={importGameName}
+        gameOptions={participantGameOptions}
+        onGameNameChange={setImportGameName}
         theme={theme}
         activeFilter={activeFilter}
         locale={locale.AddButton.ImportFile}

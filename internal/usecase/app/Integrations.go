@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"os/exec"
@@ -238,7 +239,52 @@ func (a *App) authorizePlatform(platformID, clientID, clientSecret string, slotI
 	return nil
 }
 
+const duplicateDeliveryTokenPrefix = "delivery duplicate token: "
+
+func normalizeDeliveryToken(platform, value string) string {
+	token := strings.TrimSpace(value)
+	if platform == "discord" && strings.HasPrefix(strings.ToLower(token), "bot ") {
+		token = strings.TrimSpace(token[4:])
+	}
+	return token
+}
+
+func (a *App) validateDeliveryTokenUnique(platformID string, slotIndex int, token string) error {
+	token = normalizeDeliveryToken(platformID, token)
+	if token == "" {
+		return nil
+	}
+
+	cfg, err := config.LoadAuthorizations(a.ActiveProfile)
+	if err != nil {
+		cfg = a.AuthorizationsCfg
+	}
+
+	check := func(name string, platform config.PlatformAuthorizations) error {
+		for index, slot := range platform.Slots {
+			if name == platformID && index == slotIndex {
+				continue
+			}
+			if normalizeDeliveryToken(name, slot.Token) == token {
+				return fmt.Errorf("%sbot token already used by %s slot #%d", duplicateDeliveryTokenPrefix, name, index+1)
+			}
+		}
+		return nil
+	}
+
+	if err := check("discord", cfg.Discord); err != nil {
+		return err
+	}
+	return check("telegram", cfg.Telegram)
+}
+
 func (a *App) AuthorizeDiscord(clientID, clientSecret string, slotIndex int) error {
+	if slotIndex >= 0 && slotIndex < len(a.AuthorizationsCfg.Discord.Slots) {
+		token := a.AuthorizationsCfg.Discord.Slots[slotIndex].Token
+		if err := a.validateDeliveryTokenUnique("discord", slotIndex, token); err != nil {
+			return a.authorizeError("discord", slotIndex, "duplicate_token", err)
+		}
+	}
 	return a.authorizePlatform("discord", clientID, clientSecret, slotIndex)
 }
 
@@ -258,6 +304,9 @@ func (a *App) AuthorizeTelegram(token string, slotIndex int) error {
 	}
 	if token == "" {
 		return a.authorizeError("telegram", slotIndex, "empty_token", fmt.Errorf("bot token is empty"))
+	}
+	if err := a.validateDeliveryTokenUnique("telegram", slotIndex, token); err != nil {
+		return a.authorizeError("telegram", slotIndex, "duplicate_token", err)
 	}
 
 	if err := a.SetSlotStatus("telegram", slotIndex, config.AuthStatusPending, ""); err != nil {

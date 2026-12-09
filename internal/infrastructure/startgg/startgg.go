@@ -250,9 +250,15 @@ func (c *Client) LoadDataFromJSON(path string, gameName string) ([]startgg.Impor
 			}
 		}
 
-		activeGameName := row.GameName
+		activeGameName := strings.TrimSpace(row.GameName)
+		selectedGameName := strings.TrimSpace(gameName)
+		if selectedGameName != "" && selectedGameName != "-" {
+			activeGameName = selectedGameName
+		} else if activeGameName == "" {
+			activeGameName = selectedGameName
+		}
 		if activeGameName == "" {
-			activeGameName = gameName
+			activeGameName = "-"
 		}
 
 		gameID := row.GameID

@@ -215,7 +215,7 @@ const normalizeNotificationSystemCfg = (ns) => ({
     linkToLobby: ns?.stream?.linkToLobby ?? "",
   },
   logo: { img: ns?.logo?.img ?? "" },
-  game: { name: ns?.game?.name ?? "tekken" },
+  game: { name: ns?.game?.name ?? "-" },
   invitationStructure: normalizeInvitationStructure(ns?.invitationStructure),
 });
 

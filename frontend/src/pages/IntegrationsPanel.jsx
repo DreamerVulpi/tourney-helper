@@ -38,6 +38,7 @@ import {
 } from "../../wailsjs/go/application/App";
 import { TabbedSection } from "../components/ui/tabbedSection.jsx";
 import ConfirmModal from "../components/modals/ConfirmModal.jsx";
+import { ValidationModal } from "../components/ValidationModal.jsx";
 
 // ============================================================
 // Компонент слота
@@ -923,6 +924,13 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
         theme={useAppStore.getState().theme}
         themeClasses={themeClasses}
     />
+      <ValidationModal
+        isOpen={validationAlert.isOpen}
+        onClose={() => setValidationAlert({ isOpen: false, message: "" })}
+        message={validationAlert.message}
+        locale={locale}
+        themeClasses={themeClasses}
+      />
     </PanelTemplate>
   );
 };

@@ -220,6 +220,7 @@ func (a *App) EditParticipant(request app.EditParticipantRequest) error {
 		TournamentPlatformName:  request.TournamentPlatformName,
 		TournamentPlatformLogin: request.TournamentPlatformLogin,
 		GameName:                request.GameName,
+		PreviousGameName:        request.PreviousGameName,
 		GameNickname:            request.Nickname,
 		GameID:                  request.GameId,
 		TeamID:                  request.TeamId,

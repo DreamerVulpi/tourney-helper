@@ -946,6 +946,8 @@ Switch between slots to change the appearance and data without reconfiguring eve
 		EmptyFieldHeader:     "Select an integration on the left side of the window",
 		EmptyFieldHint:       "Click the left mouse button to select",
 		ClientSettings:       "Client Settings",
+		ErrorFillParams:      "Authorization error",
+		OkButtonLabel:        "OK",
 		Platform: Platform{
 			AuthorizationStatuses: AuthorizationStatuses{
 				Authorized:   "Authorized",
@@ -977,6 +979,7 @@ Switch between slots to change the appearance and data without reconfiguring eve
 			TestMessageError:             "Test message failed",
 			RequireMsgMessengerPlatform:  "To authorize, you must enter: Client ID, Client Secret, Guild ID, and Bot Token",
 			RequireMsgTournamentPlatform: "To authorize, you must enter: Client ID and Client Secret",
+			DuplicateBotToken:            "This Bot Token is already used by another delivery client. Duplicate OAuth clients are not allowed to avoid overloading the platform API",
 			LaunchMsg:                    "Authorisation initiated on",
 			SuccessMsg:                   "Authorisation successful on",
 			ErrMsg:                       "Authorisation error. Please check that the details you entered are correct",
@@ -1634,6 +1637,7 @@ Switch between slots to change the appearance and data without reconfiguring eve
 			},
 			AddModalWindow: AddModalWindow{
 				Nickname:                    "Nickname",
+				GameLabel:                   "Game",
 				GameID:                      "In-Game ID",
 				Email:                       "Email",
 				Phone:                       "Phone",
