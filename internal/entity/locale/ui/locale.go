@@ -339,6 +339,7 @@ type Platform struct {
 	SuccessMsg                   string
 	ErrMsg                       string
 	TokenBot                     string
+	TokenBotHint                 HelpQA
 	DefaultLocale                string
 	DebugUserID                  string
 	DebugUserIDHint              HelpQA

@@ -154,6 +154,11 @@ type LogPanel struct {
 	ClearButtonLabel                 string
 	OpenLogsFolder                   string
 	ExportCurrentLog                 string
+	ExportWidgetLog                  string
+	ExportToolLog                    string
+	ViewFullMessage                  string
+	NothingToExportTitle             string
+	NothingToExportMessage           string
 	LocaleLoaded                     string
 	LocaleNotLoaded                  string
 	MainConfigSuccessfulLoaded       string
@@ -822,8 +827,16 @@ type SettingsPanel struct {
 	HotkeyRecording                 string
 	HotkeyAlreadyUsed               string
 
-	LogsTitle        string
-	OpenLogsFolder   string
-	ExportCurrentLog string
-	NoLogs           string
+	LogsTitle                      string
+	OpenLogsFolder                 string
+	ExportCurrentLog               string
+	ExportLogsBySourceTitle        string
+	ExportNotificationsLog         string
+	ExportDataStorageLog           string
+	ExportBracketWidgetLog         string
+	ExportScoreboardWidgetLog      string
+	ExportElectronicQueueWidgetLog string
+	NothingToExportTitle           string
+	NothingToExportMessage         string
+	NoLogs                         string
 }

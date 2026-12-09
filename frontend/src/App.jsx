@@ -36,6 +36,7 @@ import SettingsPanel from "./pages/SettingsPanel.jsx";
 import { useToolsLocked } from "./hooks/App/useToolsLocked.jsx";
 import WindowTitleBar from "./components/WindowTitleBar.jsx";
 import PanelPasswordsModal from "./components/modals/PanelPasswordsModal.jsx";
+import LogToasts from "./components/LogToasts.jsx";
 
 const App = () => {
   // ---- UI ----
@@ -459,6 +460,9 @@ const App = () => {
         themeClasses={themeClasses}
         onClose={closePendingPanelPasswords}
       />
+      {locale && (
+        <LogToasts enabled={hideLogsWindow} locale={locale.LogPanel} />
+      )}
       </div>
   );
 };

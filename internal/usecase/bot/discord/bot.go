@@ -117,8 +117,14 @@ func (h *Handler) Start(
 		return fmt.Errorf("no token in active discord slot")
 	}
 
-	// --- 2. Создание сессии ---
-	session, err := discordgo.New(botCred.Token)
+	// --- 2. Валидация Bot Token ---
+	token, err := ValidateBotToken(ctx, botCred.Token, botCred.ClientID)
+	if err != nil {
+		return err
+	}
+
+	// --- 3. Создание сессии ---
+	session, err := discordgo.New(token)
 	if err != nil {
 		return err
 	}
@@ -127,7 +133,7 @@ func (h *Handler) Start(
 		return err
 	}
 
-	// --- 3. Инициализация данных бота ---
+	// --- 4. Инициализация данных бота ---
 	h.InitBot(botCred, tourneyAuth.NamePlatform, tournament, settings.DebugMode)
 
 	ds := &DiscordSender{
@@ -139,7 +145,7 @@ func (h *Handler) Start(
 		saveLocale: h.Ns.Db.EditParticipantLocale,
 	}
 
-	// --- 4. Локаль по умолчанию ---
+	// --- 5. Локаль по умолчанию ---
 	standart, errL := ds.reconizeLocale(ds.params.rolesIdList.Default)
 	if errL != nil {
 		ds.defaultLocale = entityLocale.En
@@ -154,7 +160,7 @@ func (h *Handler) Start(
 
 	h.Ns.DeliveryMethod = ds
 
-	// --- 5. Регистрация слэш-команд ---
+	// --- 6. Регистрация слэш-команд ---
 	registeredCommands, err := h.InitCommands(
 		botCred.ClientID,
 		session,
@@ -167,7 +173,7 @@ func (h *Handler) Start(
 		return err
 	}
 
-	// --- 6. Сохранение состояния ---
+	// --- 7. Сохранение состояния ---
 	h.mtx.Lock()
 	h.session = session
 	h.registeredCmds = registeredCommands

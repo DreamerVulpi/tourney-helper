@@ -13,7 +13,9 @@ import (
 	"github.com/dreamervulpi/tourney-helper/internal/auth"
 	"github.com/dreamervulpi/tourney-helper/internal/entity/app"
 	"github.com/dreamervulpi/tourney-helper/internal/entity/bot"
+	entityLogger "github.com/dreamervulpi/tourney-helper/internal/entity/logger"
 	"github.com/dreamervulpi/tourney-helper/internal/usecase/dbManager"
+	"github.com/dreamervulpi/tourney-helper/internal/usecase/logger"
 	"github.com/dreamervulpi/tourney-helper/internal/usecase/sender"
 	"github.com/dreamervulpi/tourney-helper/internal/usecase/update"
 	"github.com/dreamervulpi/tourney-helper/internal/usecase/validator"
@@ -74,6 +76,10 @@ func NewApp() *App {
 
 func (a *App) Startup(ctx context.Context) {
 	a.ctx = ctx
+
+	logger.SetEmitHook(func(entry entityLogger.LogEntry) {
+		runtime.EventsEmit(ctx, "log:new", entry)
+	})
 
 	go a.CheckUpdate()
 	go a.StartBanCleaner(a.ctx)

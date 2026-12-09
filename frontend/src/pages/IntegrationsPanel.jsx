@@ -15,6 +15,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { Field } from "../components/ui/Field.jsx";
+import { HelpHint } from "../components/ui/HelpHint.jsx";
 import { PlatformBtn } from "../components/ui/PlatformButton.jsx";
 import { useAppStore } from "../store/useAppStore";
 import { useThemeClasses } from "../hooks/App/useThemeClasses";
@@ -710,7 +711,15 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
                         />
 
                         <Field
-                          label={locale.Platform.TokenBot + "*"}
+                          label={
+                            <>
+                              {locale.Platform.TokenBot + "*"}
+                              <HelpHint
+                                hint={locale.Platform.TokenBotHint}
+                                themeClasses={themeClasses}
+                              />
+                            </>
+                          }
                           icon={Key}
                           variant="password"
                           value={getCurrentSlot()?.token || ""}

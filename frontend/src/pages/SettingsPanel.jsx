@@ -17,6 +17,11 @@ import {
   ScrollText,
   Search,
   ShieldCheck,
+  Send,
+  Database,
+  GitFork,
+  Swords,
+  ListOrdered,
   Tag,
   Trash2,
 } from "lucide-react";
@@ -33,8 +38,10 @@ import ImageCropModal from "../components/modals/ImageCropModal.jsx";
 import ConfirmModal from "../components/modals/ConfirmModal.jsx";
 import PromptModal from "../components/modals/PromptModal.jsx";
 import PanelPasswordsModal from "../components/modals/PanelPasswordsModal.jsx";
+import NothingToExportModal from "../components/modals/NothingToExportModal.jsx";
 import { ValidationModal } from "../components/ValidationModal.jsx";
 import { createLoadLogs } from "../hooks/App/useLogs.jsx";
+import { LOG_SOURCE } from "../utils/logSources.js";
 import { useGetListPlanks } from "../hooks/WidgetScoreboardPanel/useGetListPlanks.jsx";
 import { useAppStore } from "../store/useAppStore";
 import { useThemeClasses } from "../hooks/App/useThemeClasses";
@@ -48,6 +55,8 @@ import {
 import {
   OpenLogsFolder,
   ExportCurrentLog,
+  ExportSourceLog,
+  HasSourceLogs,
   GetVersion,
   GetPanelSecurityStatuses,
   SetPanelPasswordEnabled,
@@ -155,7 +164,10 @@ const InlineLogViewer = ({ logs, locale, themeClasses }) => (
           key={index}
           className={`flex gap-3 ${LOG_LEVEL_CLASSES[log.type] || "text-blue-400"}`}
         >
-          <span className={themeClasses.logText}>[{log.time}]</span>
+          <span className={themeClasses.logText}>[{log.time.split(" ").pop()}]</span>
+          {log.source && (
+            <span className="font-bold uppercase opacity-80 text-slate-500">[{log.source}]</span>
+          )}
           <span className="font-bold uppercase">[{log.type}]</span>
           <span className={themeClasses.logText}>{log.msg}</span>
         </div>
@@ -313,6 +325,7 @@ const SettingsPanel = ({
 
   const [query, setQuery] = useState("");
   const [busyAction, setBusyAction] = useState(null);
+  const [emptyExportOpen, setEmptyExportOpen] = useState(false);
   const [logs, setLogs] = useState([]);
   const [version, setVersion] = useState("");
   const [plateImageModal, setPlateImageModal] = useState({
@@ -953,6 +966,17 @@ const SettingsPanel = ({
 
   const handleExportCurrentLog = () => {
     runAction("exportLog", () => ExportCurrentLog());
+  };
+
+  const handleExportSourceLog = (source, actionId) => {
+    runAction(actionId, async () => {
+      const hasLogs = await HasSourceLogs(source);
+      if (!hasLogs) {
+        setEmptyExportOpen(true);
+        return;
+      }
+      await ExportSourceLog(source);
+    });
   };
 
   const hotkeyGroups = [
@@ -1836,6 +1860,79 @@ const SettingsPanel = ({
             </div>
           ),
         },
+        {
+          id: "logSourceExport",
+          keywords: `export logs source ${locale.ExportLogsBySourceTitle} ${locale.ExportNotificationsLog} ${locale.ExportDataStorageLog} ${locale.ExportBracketWidgetLog} ${locale.ExportScoreboardWidgetLog} ${locale.ExportElectronicQueueWidgetLog}`,
+          node: (
+            <div className="space-y-2">
+              <p className="text-[9px] font-black uppercase italic tracking-[0.08em] text-slate-500">
+                {locale.ExportLogsBySourceTitle}
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <SettingButton
+                  icon={Send}
+                  label={locale.ExportNotificationsLog}
+                  onClick={() =>
+                    handleExportSourceLog(
+                      LOG_SOURCE.notifications,
+                      "exportNotificationsLog",
+                    )
+                  }
+                  busy={busyAction === "exportNotificationsLog"}
+                  tone="slate"
+                />
+                <SettingButton
+                  icon={Database}
+                  label={locale.ExportDataStorageLog}
+                  onClick={() =>
+                    handleExportSourceLog(
+                      LOG_SOURCE.dataStorage,
+                      "exportDataStorageLog",
+                    )
+                  }
+                  busy={busyAction === "exportDataStorageLog"}
+                  tone="slate"
+                />
+                <SettingButton
+                  icon={GitFork}
+                  label={locale.ExportBracketWidgetLog}
+                  onClick={() =>
+                    handleExportSourceLog(
+                      LOG_SOURCE.bracket,
+                      "exportBracketWidgetLog",
+                    )
+                  }
+                  busy={busyAction === "exportBracketWidgetLog"}
+                  tone="slate"
+                />
+                <SettingButton
+                  icon={Swords}
+                  label={locale.ExportScoreboardWidgetLog}
+                  onClick={() =>
+                    handleExportSourceLog(
+                      LOG_SOURCE.scoreboard,
+                      "exportScoreboardWidgetLog",
+                    )
+                  }
+                  busy={busyAction === "exportScoreboardWidgetLog"}
+                  tone="slate"
+                />
+                <SettingButton
+                  icon={ListOrdered}
+                  label={locale.ExportElectronicQueueWidgetLog}
+                  onClick={() =>
+                    handleExportSourceLog(
+                      LOG_SOURCE.electronicQueue,
+                      "exportElectronicQueueWidgetLog",
+                    )
+                  }
+                  busy={busyAction === "exportElectronicQueueWidgetLog"}
+                  tone="slate"
+                />
+              </div>
+            </div>
+          ),
+        },
       ],
     },
     {
@@ -2039,6 +2136,14 @@ const SettingsPanel = ({
         locale={locale}
         themeClasses={themeClasses}
         onClose={() => setPanelPinReveal({ open: false, passwords: [] })}
+      />
+
+      <NothingToExportModal
+        isOpen={emptyExportOpen}
+        onClose={() => setEmptyExportOpen(false)}
+        title={locale.NothingToExportTitle}
+        message={locale.NothingToExportMessage}
+        themeClasses={themeClasses}
       />
 
       <ImageCropModal
