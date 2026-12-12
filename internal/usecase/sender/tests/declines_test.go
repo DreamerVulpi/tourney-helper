@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	entityDB "github.com/dreamervulpi/tourney-helper/internal/entity/db"
 	usecaseSender "github.com/dreamervulpi/tourney-helper/internal/usecase/sender"
 )
 
@@ -25,7 +26,7 @@ func TestDeclineServiceDebugFlow(t *testing.T) {
 		Debug:               true,
 	})
 
-	first, isDebug, err := service.RecordToken(ctx, token)
+	first, isDebug, err := service.RecordToken(ctx, token, entityDB.DeclineActor{Platform: "Discord", PlatformID: "42", Nickname: "DebugUser"})
 	if err != nil {
 		t.Fatalf("record first decline: %v", err)
 	}
@@ -38,7 +39,7 @@ func TestDeclineServiceDebugFlow(t *testing.T) {
 
 	time.Sleep(10 * time.Millisecond)
 
-	second, isDebug, err := service.RecordToken(ctx, token)
+	second, isDebug, err := service.RecordToken(ctx, token, entityDB.DeclineActor{Platform: "Discord", PlatformID: "42", Nickname: "DebugUser"})
 	if err != nil {
 		t.Fatalf("record second decline: %v", err)
 	}
@@ -56,6 +57,9 @@ func TestDeclineServiceDebugFlow(t *testing.T) {
 	if count != 1 || len(list) != 1 || !list[0].IsDebug {
 		t.Fatalf("unexpected snapshot: count=%d list=%#v", count, list)
 	}
+	if list[0].DeclinerPlatformID != "42" || list[0].DeclinerNickname != "DebugUser" {
+		t.Fatalf("unexpected snapshot actor: %#v", list[0])
+	}
 
 	secondToken := service.IssueToken(usecaseSender.DeclineTokenMeta{
 		ParticipantNickname: "DebugPlayer2",
@@ -65,7 +69,7 @@ func TestDeclineServiceDebugFlow(t *testing.T) {
 		DeliveryRef:         "discord:0",
 		Debug:               true,
 	})
-	if _, isDebug, err := service.RecordToken(ctx, secondToken); err != nil {
+	if _, isDebug, err := service.RecordToken(ctx, secondToken, entityDB.DeclineActor{Platform: "Discord", PlatformID: "42", Nickname: "DebugUser"}); err != nil {
 		t.Fatalf("record second debug token: %v", err)
 	} else if !isDebug {
 		t.Fatal("expected second debug decline")

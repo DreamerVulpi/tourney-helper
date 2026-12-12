@@ -203,6 +203,7 @@ func (a *App) LoadProfile() error {
 		Teams:                 usecaseDB.Teams{Repo: &repo.Teams{Conn: conn}},
 		Monitoring:            usecaseDB.Monitoring{Repo: &repo.Monitoring{Conn: conn}},
 		Declines:              usecaseDB.ParticipationDeclines{Repo: &repo.ParticipationDeclines{Conn: conn}},
+		DebugDeclines:         usecaseDB.DebugParticipationDeclines{Repo: &repo.DebugParticipationDeclines{Conn: conn}},
 		OnParticipantsChanged: a.emitParticipantsChanged,
 	}
 

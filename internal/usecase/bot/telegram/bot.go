@@ -12,6 +12,7 @@ import (
 
 	"github.com/dreamervulpi/tourney-helper/config"
 	"github.com/dreamervulpi/tourney-helper/internal/auth"
+	entityDB "github.com/dreamervulpi/tourney-helper/internal/entity/db"
 	entityLocale "github.com/dreamervulpi/tourney-helper/internal/entity/locale/bot"
 	entityLogger "github.com/dreamervulpi/tourney-helper/internal/entity/logger"
 	entityRateLimiter "github.com/dreamervulpi/tourney-helper/internal/entity/rateLimiter"
@@ -197,12 +198,45 @@ func (h *Handler) reply(ctx context.Context, chatID string, text string, keyboar
 	}
 }
 
-func (h *Handler) sendAnnouncement(ctx context.Context, botCred config.ClientCredentials) {
+func announcementTarget(chatID, debugChannelID string, debug bool) string {
+	if debug {
+		return strings.TrimSpace(debugChannelID)
+	}
+	return strings.TrimSpace(chatID)
+}
+
+func buildAnnouncement(local entityLocale.Lang, name, username, code string, debug bool) (string, *entityTelegram.InlineKeyboardMarkup) {
+	text := fmt.Sprintf(local.Telegram.AnnouncementTitle, name) + "\n\n" + local.Telegram.AnnouncementText
+	if debug {
+		if marker := strings.TrimSpace(local.Telegram.AnnouncementDebugLabel); marker != "" {
+			text = marker + "\n\n" + text
+		}
+	}
+
+	url := fmt.Sprintf("https://t.me/%s", username)
+	if code = strings.TrimSpace(code); code != "" {
+		url += "?start=" + code
+	}
+
+	keyboard := &entityTelegram.InlineKeyboardMarkup{
+		InlineKeyboard: [][]entityTelegram.InlineKeyboardButton{
+			{{Text: local.Telegram.OpenChatButton, URL: url}},
+		},
+	}
+	return text, keyboard
+}
+
+func (h *Handler) sendAnnouncement(ctx context.Context, botCred config.ClientCredentials, debug bool) {
 	if h.Client == nil || h.botUser == nil {
 		return
 	}
-	if strings.TrimSpace(botCred.ChatID) == "" {
-		logger.Log(entityLogger.Info, "telegram | group chat id is empty; announcement skipped")
+	target := announcementTarget(botCred.ChatID, botCred.DebugChannelID, debug)
+	if target == "" {
+		if debug {
+			logger.Log(entityLogger.Info, "telegram | debug channel id is empty; debug announcement skipped")
+		} else {
+			logger.Log(entityLogger.Info, "telegram | group chat id is empty; announcement skipped")
+		}
 		return
 	}
 	username := strings.TrimSpace(h.botUser.Username)
@@ -212,32 +246,65 @@ func (h *Handler) sendAnnouncement(ctx context.Context, botCred config.ClientCre
 	}
 
 	local := h.defaultLocale
-	name := strings.TrimSpace(h.TournamentName)
-	if name == "" {
-		name = strings.TrimSpace(h.DeepLinkSlug)
-	}
-	if name == "" {
-		name = "Tournament"
-	}
+	name := tournamentDisplayName(h.TournamentName, h.DeepLinkSlug)
 
-	text := fmt.Sprintf(local.Telegram.AnnouncementTitle, name) + "\n\n" + local.Telegram.AnnouncementText
-
-	url := fmt.Sprintf("https://t.me/%s", username)
-	if code := strings.TrimSpace(h.DeepLinkCode); code != "" {
-		url += "?start=" + code
-	}
-
-	keyboard := &entityTelegram.InlineKeyboardMarkup{
-		InlineKeyboard: [][]entityTelegram.InlineKeyboardButton{
-			{{Text: local.Telegram.OpenChatButton, URL: url}},
-		},
-	}
-
-	if err := h.sendControlMessage(ctx, botCred.ChatID, text, keyboard); err != nil {
+	text, keyboard := buildAnnouncement(local, name, username, h.DeepLinkCode, debug)
+	if err := h.sendControlMessage(ctx, target, text, keyboard); err != nil {
 		logger.Log(entityLogger.Error, fmt.Sprintf("telegram | announcement failed: %v", err))
 		return
 	}
-	logger.Log(entityLogger.Success, "telegram | announcement sent")
+	logger.Log(entityLogger.Success, fmt.Sprintf("telegram | announcement sent to %s (debug=%v)", target, debug))
+}
+
+func tournamentDisplayName(name, slug string) string {
+	name = strings.TrimSpace(name)
+	if name != "" {
+		return name
+	}
+	if slug = strings.TrimSpace(slug); slug != "" {
+		return slug
+	}
+	return "Tournament"
+}
+
+func buildMailingStoppedAnnouncement(local entityLocale.Lang, name string, debug bool) string {
+	text := fmt.Sprintf(local.Telegram.MailingStoppedText, name)
+	if debug {
+		if marker := strings.TrimSpace(local.Telegram.AnnouncementDebugLabel); marker != "" {
+			text = marker + "\n\n" + text
+		}
+	}
+	return text
+}
+
+func (h *Handler) NotifyMailingStopped(ctx context.Context) {
+	if h == nil || h.Client == nil {
+		return
+	}
+
+	h.mtx.Lock()
+	botCred := h.cfgCache
+	local := h.defaultLocale
+	name := tournamentDisplayName(h.TournamentName, h.DeepLinkSlug)
+	h.mtx.Unlock()
+
+	debug := h.Gate != nil && h.Gate.DebugMode
+	target := announcementTarget(botCred.ChatID, botCred.DebugChannelID, debug)
+	if target == "" {
+		if debug {
+			logger.Log(entityLogger.Info, "telegram | debug channel id is empty; stop announcement skipped")
+		} else {
+			logger.Log(entityLogger.Info, "telegram | group chat id is empty; stop announcement skipped")
+		}
+		return
+	}
+
+	text := buildMailingStoppedAnnouncement(local, name, debug)
+	if err := h.sendControlMessage(ctx, target, text, nil); err != nil {
+		logger.Log(entityLogger.Error, fmt.Sprintf("telegram | stop announcement failed: %v", err))
+		return
+	}
+	logger.Log(entityLogger.Success, fmt.Sprintf("telegram | stop announcement sent to %s (debug=%v)", target, debug))
 }
 
 func (h *Handler) runUpdates(ctx context.Context) {
@@ -413,10 +480,19 @@ func (h *Handler) resolveTeam(ctx context.Context, tag string) (*int, error) {
 	return &id, nil
 }
 
-func (h *Handler) completeRegistration(ctx context.Context, message *entityTelegram.Message, local entityLocale.Lang, state *userState, teamID *int) {
-	from := message.From
-	chatID := h.chatID(message)
+func teamTagKeyboard(local entityLocale.Lang) *entityTelegram.InlineKeyboardMarkup {
+	return &entityTelegram.InlineKeyboardMarkup{
+		InlineKeyboard: [][]entityTelegram.InlineKeyboardButton{
+			{{Text: local.Telegram.ConfirmNo, CallbackData: "tg_team:none"}},
+		},
+	}
+}
 
+func (h *Handler) completeRegistration(ctx context.Context, message *entityTelegram.Message, local entityLocale.Lang, state *userState, teamID *int) {
+	h.finishRegistration(ctx, message.From, h.chatID(message), local, state, teamID)
+}
+
+func (h *Handler) finishRegistration(ctx context.Context, from *entityTelegram.User, chatID string, local entityLocale.Lang, state *userState, teamID *int) {
 	input := h.registrationInput(from)
 	input.Nickname = state.nickname
 	input.GameID = state.gameID
@@ -520,9 +596,18 @@ func (h *Handler) handleCallback(ctx context.Context, query *entityTelegram.Call
 	if strings.HasPrefix(query.Data, "decline:") {
 		token := strings.TrimPrefix(query.Data, "decline:")
 		text := local.InviteMessage.DeclineAccepted
+		nickname := strings.TrimSpace(strings.Join([]string{query.From.FirstName, query.From.LastName}, " "))
+		if nickname == "" {
+			nickname = query.From.Username
+		}
+		actor := entityDB.DeclineActor{
+			Platform:   "Telegram",
+			PlatformID: strconv.FormatInt(query.From.ID, 10),
+			Nickname:   nickname,
+		}
 		if h.Ns == nil || h.Ns.Declines == nil {
 			text = local.InviteMessage.DeclineFailed
-		} else if _, isDebug, err := h.Ns.Declines.RecordToken(ctx, token); err != nil {
+		} else if _, isDebug, err := h.Ns.Declines.RecordToken(ctx, token, actor); err != nil {
 			logger.Log(entityLogger.Error, fmt.Sprintf("telegram | decline: %v", err))
 			text = local.InviteMessage.DeclineFailed
 		} else if isDebug {
@@ -531,6 +616,22 @@ func (h *Handler) handleCallback(ctx context.Context, query *entityTelegram.Call
 		if h.Client != nil {
 			_ = h.Client.AnswerCallbackQuery(ctx, query.ID, text)
 		}
+		return
+	}
+
+	if query.Data == "tg_team:none" {
+		if h.Client != nil {
+			_ = h.Client.AnswerCallbackQuery(ctx, query.ID, "")
+		}
+		state := h.getState(query.From.ID)
+		if state.stage != stageTeamTag {
+			return
+		}
+		chatID := strconv.FormatInt(query.From.ID, 10)
+		if query.Message != nil {
+			chatID = strconv.FormatInt(query.Message.Chat.ID, 10)
+		}
+		h.finishRegistration(ctx, &query.From, chatID, local, state, nil)
 		return
 	}
 
@@ -656,9 +757,7 @@ func (h *Handler) Start(
 	h.cancel = cancel
 	h.mtx.Unlock()
 
-	if !settings.DebugMode {
-		h.sendAnnouncement(runCtx, botCred)
-	}
+	h.sendAnnouncement(runCtx, botCred, settings.DebugMode)
 
 	h.wg.Add(1)
 	go func() {

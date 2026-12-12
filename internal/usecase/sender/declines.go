@@ -105,7 +105,7 @@ func (s *DeclineService) IssueToken(meta DeclineTokenMeta) string {
 	return token
 }
 
-func (s *DeclineService) RecordToken(ctx context.Context, token string) (entityDB.ParticipationDecline, bool, error) {
+func (s *DeclineService) RecordToken(ctx context.Context, token string, actor entityDB.DeclineActor) (entityDB.ParticipationDecline, bool, error) {
 	s.mu.Lock()
 	meta, ok := s.tokens[token]
 	platform := s.platform
@@ -128,8 +128,42 @@ func (s *DeclineService) RecordToken(ctx context.Context, token string) (entityD
 			DeliveryMethod:      meta.DeliveryMethod,
 			DeliveryRef:         meta.DeliveryRef,
 			SetState:            meta.SetState,
+			DeclinerPlatform:    actor.Platform,
+			DeclinerPlatformID:  actor.PlatformID,
+			DeclinerNickname:    actor.Nickname,
 			ReceivedAt:          now,
 			CreatedAt:           now,
+		}
+
+		if s.db != nil {
+			persisted, err := s.db.UpsertDebugDecline(ctx, entityDB.DebugParticipationDeclineAddRequest{
+				ParticipantNickname: meta.ParticipantNickname,
+				TournamentPlatform:  platform,
+				TournamentSlug:      slug,
+				SetId:               meta.SetID,
+				Side:                meta.Side,
+				DeliveryMethod:      meta.DeliveryMethod,
+				DeliveryRef:         meta.DeliveryRef,
+				SetState:            meta.SetState,
+				DeclinerPlatform:    actor.Platform,
+				DeclinerPlatformID:  actor.PlatformID,
+				DeclinerNickname:    actor.Nickname,
+			})
+			if err != nil {
+				return entityDB.ParticipationDecline{}, true, err
+			}
+			decline.ParticipantId = 0
+			decline.ParticipantNickname = persisted.ParticipantNickname
+			decline.SetId = persisted.SetId
+			decline.Side = persisted.Side
+			decline.DeliveryMethod = persisted.DeliveryMethod
+			decline.DeliveryRef = persisted.DeliveryRef
+			decline.SetState = persisted.SetState
+			decline.DeclinerPlatform = persisted.DeclinerPlatform
+			decline.DeclinerPlatformID = persisted.DeclinerPlatformID
+			decline.DeclinerNickname = persisted.DeclinerNickname
+			decline.ReceivedAt = persisted.ReceivedAt
+			decline.CreatedAt = persisted.CreatedAt
 		}
 
 		s.mu.Lock()
@@ -163,6 +197,9 @@ func (s *DeclineService) RecordToken(ctx context.Context, token string) (entityD
 		DeliveryMethod:      meta.DeliveryMethod,
 		DeliveryRef:         meta.DeliveryRef,
 		SetState:            meta.SetState,
+		DeclinerPlatform:    actor.Platform,
+		DeclinerPlatformID:  actor.PlatformID,
+		DeclinerNickname:    actor.Nickname,
 	})
 	if err != nil {
 		return entityDB.ParticipationDecline{}, false, err
@@ -201,6 +238,9 @@ func (s *DeclineService) Snapshot() ([]entityMetrics.DeclineSnapshot, int) {
 			DeliveryMethod:      decline.DeliveryMethod,
 			DeliveryRef:         decline.DeliveryRef,
 			Side:                decline.Side,
+			DeclinerPlatform:    decline.DeclinerPlatform,
+			DeclinerPlatformID:  decline.DeclinerPlatformID,
+			DeclinerNickname:    decline.DeclinerNickname,
 			ReceivedAt:          decline.ReceivedAt,
 			IsDebug:             decline.ParticipantId <= 0,
 		})

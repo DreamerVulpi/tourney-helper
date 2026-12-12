@@ -62,3 +62,23 @@ func statePtr(value *int) *entityDB.SetState {
 	state := entityDB.ConvertToSetState(*value)
 	return &state
 }
+
+func (db *Database) GetDeclinesAll(ctx context.Context) ([]entityDB.ParticipationDecline, error) {
+	return db.Declines.GetAll(ctx)
+}
+
+func (db *Database) DeleteDeclinesBySetKey(ctx context.Context, setId int64, tournamentPlatform, deliveryRef string) (int64, error) {
+	return db.Declines.DeleteBySetKey(ctx, setId, tournamentPlatform, deliveryRef)
+}
+
+func (db *Database) UpsertDebugDecline(ctx context.Context, request entityDB.DebugParticipationDeclineAddRequest) (entityDB.DebugParticipationDecline, error) {
+	return db.DebugDeclines.Upsert(ctx, request)
+}
+
+func (db *Database) GetDebugDeclinesAll(ctx context.Context) ([]entityDB.DebugParticipationDecline, error) {
+	return db.DebugDeclines.GetAll(ctx)
+}
+
+func (db *Database) DeleteDebugDeclinesBySetKey(ctx context.Context, setId int64, tournamentPlatform, deliveryRef string) (int64, error) {
+	return db.DebugDeclines.DeleteBySetKey(ctx, setId, tournamentPlatform, deliveryRef)
+}

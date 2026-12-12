@@ -2275,6 +2275,7 @@ const WidgetScoreboardPlate = ({
                     locale={locale}
                     themeClasses={themeClasses}
                     height="1.9rem"
+                    maxVisible={4}
                     placeholder={locale.FormatPlaceholder}
                   />
                 </div>

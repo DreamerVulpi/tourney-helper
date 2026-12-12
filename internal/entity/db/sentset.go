@@ -44,16 +44,18 @@ type SentSetRepo interface {
 }
 
 type SentSet struct {
-	SetId              int64      `json:"setId"`
-	TournamentPlatform string     `json:"tournamentPlatform"`
-	DeliveryMethod     string     `json:"deliveryMethod"`
-	DeliveryRef        string     `json:"deliveryRef"`
-	TournamentSlug     string     `json:"tournamentSlug"`
-	State              *SetState  `json:"state"`
-	SentAtP1           *time.Time `json:"sentAtP1"`
-	SentAtP2           *time.Time `json:"sentAtP2"`
-	DeclinedAtP1       *time.Time `json:"declinedAtP1"`
-	DeclinedAtP2       *time.Time `json:"declinedAtP2"`
+	SetId              int64         `json:"setId"`
+	TournamentPlatform string        `json:"tournamentPlatform"`
+	DeliveryMethod     string        `json:"deliveryMethod"`
+	DeliveryRef        string        `json:"deliveryRef"`
+	TournamentSlug     string        `json:"tournamentSlug"`
+	State              *SetState     `json:"state"`
+	SentAtP1           *time.Time    `json:"sentAtP1"`
+	SentAtP2           *time.Time    `json:"sentAtP2"`
+	DeclinedAtP1       *time.Time    `json:"declinedAtP1"`
+	DeclinedAtP2       *time.Time    `json:"declinedAtP2"`
+	DeclineActorP1     *DeclineActor `json:"declineActorP1,omitempty"`
+	DeclineActorP2     *DeclineActor `json:"declineActorP2,omitempty"`
 }
 
 type SentSetCheckRequest struct {

@@ -128,6 +128,9 @@ const IconAction = ({
 const hasContact = (value) =>
   Boolean(String(value ?? "").trim()) && value !== "N/D";
 
+const hasDeclineTimestamp = (value) =>
+  Boolean(value) && !String(value).startsWith("0001");
+
 const MESSENGER_CONTACT_PLATFORMS = new Set(["discord", "telegram"]);
 const CONNECTION_CONTACT_PLATFORMS = new Set(["email", "phone"]);
 const TOURNAMENT_CONTACT_PLATFORMS = new Set(["startgg", "challonge"]);
@@ -306,7 +309,9 @@ const DatabasePlate = ({ locale, scoreboardLocale, updateConfig }) => {
   const gameFilter = currentModeFilters.game || "";
   const teamFilter = currentModeFilters.team || "";
   const teamTypeFilter = currentModeFilters.teamType || "all";
-  const statusFilter = Number(currentModeFilters.status || 0);
+  const rawStatusFilter = currentModeFilters.status ?? 0;
+  const statusFilter =
+    rawStatusFilter === "declined" ? "declined" : Number(rawStatusFilter || 0);
   const integrationFilter = Array.isArray(currentModeFilters.integrations)
     ? currentModeFilters.integrations.filter((value) =>
         INTEGRATION_OPTIONS.some((option) => option.value === value),
@@ -465,7 +470,9 @@ const DatabasePlate = ({ locale, scoreboardLocale, updateConfig }) => {
     searchFields.length !== defaultSearchFields.length;
   const hasTeamTypeFilter =
     isTeamsMode && teamTypeFilter !== "all" && teamTypeFilter !== "";
-  const hasStatusFilter = isNotificationsMode && statusFilter > 0;
+  const hasStatusFilter =
+    isNotificationsMode &&
+    (statusFilter === "declined" || Number(statusFilter) > 0);
   const hasIntegrationFilter =
     isNotificationsMode &&
     integrationFilter.length !== INTEGRATION_OPTIONS.length;
@@ -1136,7 +1143,7 @@ const teamPreparedColumns = prepareColumns(teamColumns);
 const sentSetColumns = [
   {
     key: "setId",
-    size: 0.7,
+    size: 0.4,
     header: twoLineHeader(locale.TableSetID),
     tdClassName: "font-mono font-black tabular-nums",
     render: (item) => {
@@ -1150,7 +1157,7 @@ const sentSetColumns = [
   },
   {
     key: "tournamentPlatform",
-    size: 1,
+    size: 0.5,
     header: locale.TableTournamentPlatform,
     render: (item) => (
       <PlatformChip platform={item.tournamentPlatform} kind="tournament" />
@@ -1158,7 +1165,7 @@ const sentSetColumns = [
   },
   {
     key: "deliveryRef",
-    size: 0.8,
+    size: 0.5,
     header: twoLineHeader(locale.TableDeliveryMethod),
     render: (item) => {
       const ref = item.deliveryRef || "";
@@ -1176,21 +1183,8 @@ const sentSetColumns = [
     },
   },
   {
-    key: "tournamentSlug",
-    size: 1.0,
-    header: twoLineHeader(locale.TableTournamentSlug),
-    render: (item) => {
-      const slug = item.tournamentSlug || "—";
-      return (
-        <span title={slug} className="block truncate font-mono text-slate-500">
-          {truncateWithEllipsis(slug, 15)}
-        </span>
-      );
-    },
-  },
-  {
     key: "state",
-    size: 0.9,
+    size: 0.5,
     header: twoLineHeader(locale.TableSentSetState),
     render: (item) => (
       <SentSetStateChip
@@ -1208,8 +1202,11 @@ const sentSetColumns = [
       item.declinedAtP1 ? (
         <SentSetDeclineChip
           value={item.declinedAtP1}
-          label={locale.DeclinedInvitation}
+          label={locale.DeclineShortLabel}
           lang={lang}
+          actor={item.declineActorP1}
+          locale={locale}
+          themeClasses={themeClasses}
         />
       ) : (
         <SentSetTimeChip value={item.sentAtP1} lang={lang} />
@@ -1223,8 +1220,11 @@ const sentSetColumns = [
       item.declinedAtP2 ? (
         <SentSetDeclineChip
           value={item.declinedAtP2}
-          label={locale.DeclinedInvitation}
+          label={locale.DeclineShortLabel}
           lang={lang}
+          actor={item.declineActorP2}
+          locale={locale}
+          themeClasses={themeClasses}
         />
       ) : (
         <SentSetTimeChip value={item.sentAtP2} lang={lang} />
@@ -1232,7 +1232,7 @@ const sentSetColumns = [
   },
   {
     key: "control",
-    size: 0.25,
+    size: 0.15,
     header: "",
     render: (item) => (
       <div className="flex items-center justify-start">
@@ -2408,8 +2408,14 @@ const columns = prepareColumns(
   const filteredSentSets = useMemo(() => {
     let list = sentSets;
 
-    if (statusFilter > 0) {
-      list = list.filter((item) => Number(item.state) === statusFilter);
+    if (statusFilter === "declined") {
+      list = list.filter(
+        (item) =>
+          hasDeclineTimestamp(item.declinedAtP1) ||
+          hasDeclineTimestamp(item.declinedAtP2),
+      );
+    } else if (Number(statusFilter) > 0) {
+      list = list.filter((item) => Number(item.state) === Number(statusFilter));
     }
 
     if (
@@ -3060,6 +3066,7 @@ const columns = prepareColumns(
                         { value: 1, label: locale.SentSetStatePending },
                         { value: 2, label: locale.SentSetStateInProgress },
                         { value: 3, label: locale.SentSetStateCompleted },
+                        { value: "declined", label: locale.Filters.Declines },
                       ].map((option) => (
                         <label
                           key={option.value}

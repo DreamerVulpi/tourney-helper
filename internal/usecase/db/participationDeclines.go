@@ -25,3 +25,11 @@ func (p *ParticipationDeclines) GetByTournament(ctx context.Context, tournamentP
 func (p *ParticipationDeclines) GetByParticipant(ctx context.Context, participantId int, tournamentPlatform, tournamentSlug string) (entity.ParticipationDecline, error) {
 	return p.Repo.GetByParticipant(ctx, participantId, tournamentPlatform, tournamentSlug)
 }
+
+func (p *ParticipationDeclines) GetAll(ctx context.Context) ([]entity.ParticipationDecline, error) {
+	return p.Repo.GetAll(ctx)
+}
+
+func (p *ParticipationDeclines) DeleteBySetKey(ctx context.Context, setId int64, tournamentPlatform, deliveryRef string) (int64, error) {
+	return p.Repo.DeleteBySetKey(ctx, setId, tournamentPlatform, deliveryRef)
+}

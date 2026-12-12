@@ -186,9 +186,10 @@ type TimeRemains struct {
 }
 
 type Filters struct {
-	All     string
-	Rating  string
-	BanList string
+	All      string
+	Rating   string
+	BanList  string
+	Declines string
 }
 
 type AddButton struct {

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { AlertTriangle, ChevronLeft, ChevronRight, Clock3, Database, EyeOff, Monitor, Server, UserX } from "lucide-react";
 import PlatformChip from "../ui/PlatformChip.jsx";
 import { SentSetTimeChip } from "../ui/SentSetChips.jsx";
+import { DeclineActorButton } from "../ui/DeclineActorButton.jsx";
 import { Modal } from "./Modal.jsx";
 import { HelpHint } from "../ui/HelpHint.jsx";
 import { useMailingMonitor } from "../../hooks/NotificationSystemPanel/useMailingMonitor.jsx";
@@ -126,6 +127,7 @@ const NotificationMonitorModal = ({
 }) => {
   const snapshot = useMailingMonitor(isOpen);
   const lang = useAppStore((state) => state.lang);
+  const theme = useAppStore((state) => state.theme);
   const [declinePage, setDeclinePage] = useState(0);
   const [channelPage, setChannelPage] = useState(0);
 
@@ -300,9 +302,22 @@ const NotificationMonitorModal = ({
                           className="px-3 py-1.5 text-left whitespace-nowrap"
                           title={decline.participantNickname || undefined}
                         >
-                          <span className="block max-w-[12rem] truncate text-slate-300">
-                            {decline.participantNickname || "N/D"}
-                          </span>
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span
+                              className={`block max-w-[12rem] truncate ${
+                                theme === "light"
+                                  ? "text-black"
+                                  : "text-slate-300"
+                              }`}
+                            >
+                              {decline.participantNickname || "N/D"}
+                            </span>
+                            <DeclineActorButton
+                              actor={decline}
+                              locale={locale}
+                              themeClasses={themeClasses}
+                            />
+                          </div>
                         </td>
                         <td className="px-3 py-1.5 whitespace-nowrap">
                           <SentSetTimeChip value={decline.receivedAt} lang={lang} />

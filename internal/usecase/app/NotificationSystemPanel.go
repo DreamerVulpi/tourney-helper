@@ -600,6 +600,17 @@ func (a *App) StopSendNotifications() (err error) {
 		}
 	}
 
+	notifyCtx, notifyCancel := context.WithTimeout(a.ctx, 5*time.Second)
+	for _, b := range bots {
+		if b == nil {
+			continue
+		}
+		if notifier, ok := b.(entityBot.MailingStopNotifier); ok {
+			notifier.NotifyMailingStopped(notifyCtx)
+		}
+	}
+	notifyCancel()
+
 	for _, b := range bots {
 		if b == nil {
 			continue

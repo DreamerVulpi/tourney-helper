@@ -17,15 +17,16 @@ import (
 )
 
 type Database struct {
-	Conn        *sql.DB
-	Participant db.Participant
-	Accounts    db.ParticipantAccounts
-	Stats       db.ParticipantStats
-	Bans        db.ParticipantBans
-	SentSets    db.SentSet
-	Teams       db.Teams
-	Monitoring  db.Monitoring
-	Declines    db.ParticipationDeclines
+	Conn          *sql.DB
+	Participant   db.Participant
+	Accounts      db.ParticipantAccounts
+	Stats         db.ParticipantStats
+	Bans          db.ParticipantBans
+	SentSets      db.SentSet
+	Teams         db.Teams
+	Monitoring    db.Monitoring
+	Declines      db.ParticipationDeclines
+	DebugDeclines db.DebugParticipationDeclines
 
 	OnParticipantsChanged func()
 }

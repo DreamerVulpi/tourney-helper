@@ -21,6 +21,7 @@ const ParticipantContactsPopover = ({
   theme = "dark",
   themeClasses,
   locale,
+  showPlatformId = false,
 }) => {
   const popoverRef = useRef(null);
   const isDark = theme === "dark";
@@ -114,22 +115,44 @@ const ParticipantContactsPopover = ({
                       group === "tournament" ? "tournament" : "delivery"
                     }
                   />
-                  <span
-                    className={`min-w-0 flex-1 truncate text-xs ${
-                      isDark ? "text-slate-300" : "text-slate-600"
-                    }`}
-                    title={value}
-                  >
-                    {value || "—"}
-                  </span>
-                  {value ? (
-                    <CopyButton
-                      text={value}
-                      themeClasses={themeClasses}
-                      paddingClass="p-1"
-                      iconSize={11}
-                    />
-                  ) : null}
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex items-center gap-1">
+                      <span
+                        className={`min-w-0 flex-1 truncate text-xs ${
+                          isDark ? "text-slate-300" : "text-slate-600"
+                        }`}
+                        title={value}
+                      >
+                        {value || "—"}
+                      </span>
+                      {value ? (
+                        <CopyButton
+                          text={value}
+                          themeClasses={themeClasses}
+                          paddingClass="p-1"
+                          iconSize={11}
+                        />
+                      ) : null}
+                    </div>
+                    {showPlatformId && account.platform_id ? (
+                      <div className="flex items-center gap-1">
+                        <span
+                          className={`min-w-0 flex-1 truncate font-mono text-[10px] ${
+                            isDark ? "text-slate-500" : "text-slate-400"
+                          }`}
+                          title={account.platform_id}
+                        >
+                          {account.platform_id}
+                        </span>
+                        <CopyButton
+                          text={account.platform_id}
+                          themeClasses={themeClasses}
+                          paddingClass="p-1"
+                          iconSize={11}
+                        />
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
               );
             })}

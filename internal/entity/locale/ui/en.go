@@ -1722,6 +1722,7 @@ Switch between slots to change the appearance and data without reconfiguring eve
 		TableSentAtP1:                 "Sent at P1",
 		TableSentAtP2:                 "Sent at P2",
 		DeclinedInvitation:            "Declined participation",
+		DeclineShortLabel:             "Declined",
 		SentSetDeleteTitle:            "Delete record",
 		SentSetDeleteMessage:          "Delete sent record for set %v?",
 		SentSetDeleteConfirm:          "Delete",

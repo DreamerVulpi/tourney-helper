@@ -129,6 +129,9 @@ type DeclineSnapshot struct {
 	DeliveryMethod      string    `json:"deliveryMethod"`
 	DeliveryRef         string    `json:"deliveryRef"`
 	Side                int       `json:"side"`
+	DeclinerPlatform    string    `json:"declinerPlatform"`
+	DeclinerPlatformID  string    `json:"declinerPlatformId"`
+	DeclinerNickname    string    `json:"declinerNickname"`
 	ReceivedAt          time.Time `json:"receivedAt"`
 	IsDebug             bool      `json:"isDebug"`
 }

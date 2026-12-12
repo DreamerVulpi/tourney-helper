@@ -1,5 +1,6 @@
 import React from "react";
 import { CheckCircle2, Clock, Clock3, Loader2, XCircle } from "lucide-react";
+import { DeclineActorButton } from "./DeclineActorButton.jsx";
 
 const STATE_META = {
   1: {
@@ -17,6 +18,26 @@ const STATE_META = {
     labelKey: "SentSetStateCompleted",
     colorClass: "border-green-500/40 bg-green-500/10 text-green-500",
   },
+};
+
+const formatSentSetDateTime = (value, lang) => {
+  if (!value || String(value).startsWith("0001")) {
+    return "";
+  }
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+
+  return date.toLocaleString(lang === "EN" ? "en-US" : "ru-RU", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
 };
 
 export const SentSetStateChip = ({ value, locale, colorful = true }) => {
@@ -43,23 +64,10 @@ export const SentSetStateChip = ({ value, locale, colorful = true }) => {
 };
 
 export const SentSetTimeChip = ({ value, lang }) => {
-  if (!value || String(value).startsWith("0001")) {
+  const label = formatSentSetDateTime(value, lang);
+  if (!label) {
     return <span className="text-slate-500">—</span>;
   }
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return <span className="text-slate-500">—</span>;
-  }
-
-  const label = date.toLocaleString(lang === "EN" ? "en-US" : "ru-RU", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
 
   return (
     <span
@@ -72,21 +80,32 @@ export const SentSetTimeChip = ({ value, lang }) => {
   );
 };
 
-export const SentSetDeclineChip = ({ value, label, lang }) => {
-  let title = label;
-  if (value) {
-    const date = new Date(value);
-    if (!Number.isNaN(date.getTime())) {
-      title = `${label}: ${date.toLocaleString(lang === "EN" ? "en-US" : "ru-RU")}`;
-    }
-  }
+export const SentSetDeclineChip = ({
+  value,
+  label,
+  lang,
+  actor,
+  locale,
+  themeClasses,
+}) => {
+  const dateLabel = formatSentSetDateTime(value, lang);
+  const title = [label, dateLabel].filter(Boolean).join(" ");
+
   return (
     <span
       title={title}
       className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-500/10 px-2 py-1 text-[9px] font-black uppercase italic text-red-500"
     >
       <XCircle size={12} className="shrink-0" />
-      <span className="min-w-0 truncate">{label}</span>
+      <span className="min-w-0 truncate">
+        {label}
+        {dateLabel ? ` ${dateLabel}` : ""}
+      </span>
+      <DeclineActorButton
+        actor={actor}
+        locale={locale}
+        themeClasses={themeClasses}
+      />
     </span>
   );
 };

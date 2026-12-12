@@ -1723,6 +1723,7 @@ var Ru = Ui{
 		TableSentAtP1:                 "Отправлено P1",
 		TableSentAtP2:                 "Отправлено P2",
 		DeclinedInvitation:            "Отказ от участия",
+		DeclineShortLabel:             "Отказ",
 		SentSetDeleteTitle:            "Удалить запись",
 		SentSetDeleteMessage:          "Удалить запись отправки для сета %v?",
 		SentSetDeleteConfirm:          "Удалить",
@@ -1746,9 +1747,10 @@ var Ru = Ui{
 		MonitoringStatusError:         "Ошибка",
 		MonitoringErrorDetails:        "Описание ошибки",
 		Filters: Filters{
-			All:     "Все",
-			Rating:  "Рейтинг",
-			BanList: "Бан-лист",
+			All:      "Все",
+			Rating:   "Рейтинг",
+			BanList:  "Бан-лист",
+			Declines: "Отказы",
 		},
 		Table: Table{
 			Nickname:               "Никнейм",

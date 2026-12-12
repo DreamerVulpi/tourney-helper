@@ -18,14 +18,15 @@ func newTestDatabase(t *testing.T) (*dbManager.Database, context.Context) {
 	conn := testutil.NewTestDB(t)
 
 	return &dbManager.Database{
-		Conn:        conn,
-		Participant: usecaseDB.Participant{Repo: &dbRepo.Participants{Conn: conn}},
-		Accounts:    usecaseDB.ParticipantAccounts{Repo: &dbRepo.ParticipantAccounts{Conn: conn}},
-		Stats:       usecaseDB.ParticipantStats{Repo: &dbRepo.ParticipantStats{Conn: conn}},
-		Bans:        usecaseDB.ParticipantBans{Repo: &dbRepo.ParticipantBans{Conn: conn}},
-		SentSets:    usecaseDB.SentSet{Repo: &dbRepo.SentSet{Conn: conn}},
-		Teams:       usecaseDB.Teams{Repo: &dbRepo.Teams{Conn: conn}},
-		Declines:    usecaseDB.ParticipationDeclines{Repo: &dbRepo.ParticipationDeclines{Conn: conn}},
+		Conn:          conn,
+		Participant:   usecaseDB.Participant{Repo: &dbRepo.Participants{Conn: conn}},
+		Accounts:      usecaseDB.ParticipantAccounts{Repo: &dbRepo.ParticipantAccounts{Conn: conn}},
+		Stats:         usecaseDB.ParticipantStats{Repo: &dbRepo.ParticipantStats{Conn: conn}},
+		Bans:          usecaseDB.ParticipantBans{Repo: &dbRepo.ParticipantBans{Conn: conn}},
+		SentSets:      usecaseDB.SentSet{Repo: &dbRepo.SentSet{Conn: conn}},
+		Teams:         usecaseDB.Teams{Repo: &dbRepo.Teams{Conn: conn}},
+		Declines:      usecaseDB.ParticipationDeclines{Repo: &dbRepo.ParticipationDeclines{Conn: conn}},
+		DebugDeclines: usecaseDB.DebugParticipationDeclines{Repo: &dbRepo.DebugParticipationDeclines{Conn: conn}},
 	}, context.Background()
 }
 
