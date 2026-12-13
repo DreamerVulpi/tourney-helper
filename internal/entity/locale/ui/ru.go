@@ -1344,6 +1344,17 @@ var Ru = Ui{
 					2. Создать "OAuth Auth Applications". По мере заполнения данных в поле "Application Authorization Callback" указывается значение из ячейки "Ссылка на перенаправление" из программы "TourneyHelper".
 					3. Полученные значения "CLIENT ID" и "CLIENT SECRET" перенести в программу "TourneyHelper".`,
 				},
+				HowGetDataForChallonge: HelpQA{
+					Question: "Как получить данные для OAuth клиента Challonge?",
+					Answer: `1. Войти в свой аккаунт разработчика %vChallonge%v;
+					2. Создать свое приложение в Challonge;
+					3. Указать название, внутреннее описание, ссылку на проект %vhttps://github.com/DreamerVulpi/tourneyHelper%v ;
+					4. Указать в поле OAuth URL ссылку из программы "TourneyHelper";
+					5. Сохранить.
+					6. Значения "Client ID" и "Client secret" скопировать и перенести в программу "TourneyHelper".
+
+					У данной платформы лимит в 500 запросов в месяц.`,
+				},
 				HowGetDataForDiscord: HelpQA{
 					Question: "Как получить данные для OAuth клиента Discord?",
 					Answer: `1. Войти в свой аккаунт Discord -> Перейти в раздел %v разработчиков%v.

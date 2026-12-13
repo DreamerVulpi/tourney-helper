@@ -1345,6 +1345,17 @@ Switch between slots to change the appearance and data without reconfiguring eve
                     2. Create "OAuth Authorization Applications." As you enter the data, enter the value from the "Redirect URL" field in the "TourneyHelper" program into the "Application Authorization Callback"field.
                     3. Enter the "CLIENT ID" and "CLIENT SECRET" values you obtained into the "TourneyHelper" program.`,
 				},
+				HowGetDataForChallonge: HelpQA{
+					Question: "How do I get data for a Challonge OAuth client?",
+					Answer: `1. Log in to your %vChallonge%v developer account;
+					2. Create your own application in Challonge;
+					3. Specify the name, internal description, and project link %vhttps://github.com/DreamerVulpi/tourneyHelper%v ;
+					4. Enter the OAuth URL from the "TourneyHelper" program;
+					5. Save;
+					6. Copy the "Client ID" and "Client secret" values and transfer them to the "TourneyHelper" program.
+
+This platform has a limit of 500 requests per month.`,
+				},
 				HowGetDataForDiscord: HelpQA{
 					Question: "How do I get data for Discord?",
 					Answer: `1. Log in to your Discord account -> Go to the %v Developers section%v.

@@ -485,12 +485,13 @@ type HelpPageWidgetElectronicQueue struct {
 }
 
 type HelpPageIntegrations struct {
-	HowIsWorks            HelpQA
-	WhatIsThis            HelpQA
-	InitialSetup          HelpQA
-	HowGetDataForStartgg  HelpQA
-	HowGetDataForDiscord  HelpQA
-	HowGetDataForTelegram HelpQA
+	HowIsWorks             HelpQA
+	WhatIsThis             HelpQA
+	InitialSetup           HelpQA
+	HowGetDataForStartgg   HelpQA
+	HowGetDataForChallonge HelpQA
+	HowGetDataForDiscord   HelpQA
+	HowGetDataForTelegram  HelpQA
 }
 
 type HelpPageProfiles struct {
