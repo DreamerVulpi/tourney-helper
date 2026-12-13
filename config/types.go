@@ -68,9 +68,10 @@ const (
 // ============================================================
 
 type IntegrationsSelections struct {
-	Notifications map[string][]string `toml:"notifications" json:"notifications"`
-	DbPlayers     map[string][]string `toml:"dbPlayers" json:"dbPlayers"`
-	WidgetBracket map[string][]string `toml:"widgetBracket" json:"widgetBracket"`
+	Notifications         map[string][]string `toml:"notifications" json:"notifications"`
+	DbPlayers             map[string][]string `toml:"dbPlayers" json:"dbPlayers"`
+	WidgetBracket         map[string][]string `toml:"widgetBracket" json:"widgetBracket"`
+	WidgetElectronicQueue map[string][]string `toml:"widgetElectronicQueue" json:"widgetElectronicQueue"`
 }
 
 type DatabaseFilterState struct {

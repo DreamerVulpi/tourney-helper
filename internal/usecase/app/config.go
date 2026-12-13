@@ -51,6 +51,9 @@ func (a *App) LoadSettingsApp() (config.SettingsApplicationCfg, error) {
 	if cfg.IntegrationsSelections.WidgetBracket == nil {
 		cfg.IntegrationsSelections.WidgetBracket = make(map[string][]string)
 	}
+	if cfg.IntegrationsSelections.WidgetElectronicQueue == nil {
+		cfg.IntegrationsSelections.WidgetElectronicQueue = make(map[string][]string)
+	}
 	if cfg.UiScale <= 0 {
 		cfg.UiScale = 1
 	}

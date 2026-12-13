@@ -469,12 +469,42 @@ type WidgetScoreboardPanel struct {
 }
 
 type WidgetElectronicQueuePanel struct {
-	Start       string
-	Stop        string
-	Pause       string
-	Resume      string
-	SearchLabel string
-	AddField    string
+	Start                           string
+	Stop                            string
+	Pause                           string
+	Resume                          string
+	SearchLabel                     string
+	AddField                        string
+	AddQueueButton                  string
+	ImportQueueTitle                string
+	ImportQueueFileButton           string
+	ImportQueueManualButton         string
+	ImportQueueSoon                 string
+	ImportQueueTemplate             string
+	ImportQueueTemplateSuccessTitle string
+	ImportQueueTemplateSuccessMsg   string
+	ImportQueueTemplateError        string
+	ImportQueueDescription          string
+	ImportQueueInvalidJSON          string
+	ImportQueueEmpty                string
+	ImportQueueInvalidItem          string
+	ImportQueueMissingMatchId       string
+	ImportQueueNoParticipants       string
+	ImportQueueError                string
+	ImportQueueImporting            string
+	ImportQueueNoPlatformHint       string
+	ImportBracketTitle              string
+	ImportBracketUrlLabel           string
+	ImportBracketUrlPlaceholder     string
+	ImportBracketUrlRequired        string
+	ImportBracketSubmit             string
+	ImportBracketLoading            string
+	ImportBracketNoMatches          string
+	ImportBracketError              string
+	ImportBracketChallongeOwnedOnly string
+	ImportBracketChallongeNote      string
+	PlatformMismatchMessage         string
+	ValidationUrlBracket            ValidationUrlBracket
 
 	PickParticipantButton      string
 	PickParticipantOrLabel     string

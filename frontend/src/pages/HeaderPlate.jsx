@@ -269,6 +269,21 @@ const HeaderPlate = ({
         hintActions: ["cycleTournamentClient", "clearTournamentClient"],
       },
     ],
+
+    widgetElectronicQueue: [
+      {
+        fieldKey: "tourney",
+        label: locale.MultiSelectClient.TourneyLabel,
+        labelWidth: "6rem",
+        width: "23.5rem",
+        items: itemsByField.tourney,
+        icon: Trophy,
+        maxVisible: 2,
+        single: true,
+        hint: locale.MultiSelectClient.TourneyHint,
+        hintActions: ["cycleTournamentClient", "clearTournamentClient"],
+      },
+    ],
   }), [locale, itemsByField]);
 
   const isFieldLocked = (fieldKey) => {

@@ -55,9 +55,13 @@ const readSource = async (mode) => {
   }
 
   const entries = await GetElectronicQueueEntries(mode);
-  const entry = (Array.isArray(entries) ? entries : []).find(
-    (item) => item?.broadcast,
-  );
+  const entry = (Array.isArray(entries) ? entries : [])
+    .filter((item) => item?.broadcast)
+    .sort(
+      (a, b) =>
+        (Number(a.position) || 0) - (Number(b.position) || 0) ||
+        Number(a.id) - Number(b.id),
+    )[0];
   if (!entry) return null;
 
   return {

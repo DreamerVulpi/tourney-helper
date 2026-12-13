@@ -149,9 +149,10 @@ func NewDefaultSettings() SettingsApplicationCfg {
 			"lobbyFillCells":            "Ctrl",
 		},
 		IntegrationsSelections: IntegrationsSelections{
-			Notifications: make(map[string][]string),
-			DbPlayers:     make(map[string][]string),
-			WidgetBracket: make(map[string][]string),
+			Notifications:         make(map[string][]string),
+			DbPlayers:             make(map[string][]string),
+			WidgetBracket:         make(map[string][]string),
+			WidgetElectronicQueue: make(map[string][]string),
 		},
 		DatabaseFilters: DatabaseFilters{
 			Players:       DatabaseFilterState{Active: "all"},
