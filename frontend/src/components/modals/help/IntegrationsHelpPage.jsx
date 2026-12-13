@@ -58,6 +58,17 @@ export function IntegrationsHelpPage(locale, themeClasses) {
         }
     )
 
+    const howGetDataForTelegram = QuestionAnswerBox(
+        {
+            icon: TextSearch,
+            iconColor: amberDesign.iconColor,
+            borderClass: amberDesign.borderClass,
+            question: locale.HowGetDataForTelegram.Question,
+            answer: locale.HowGetDataForTelegram.Answer,
+            themeClasses: themeClasses
+        }
+    )
+
     const initialSetup = QuestionAnswerBox(
         {
             icon: MailQuestion,
@@ -79,6 +90,7 @@ export function IntegrationsHelpPage(locale, themeClasses) {
             <div className="w-[50%] flex flex-col gap-4">
                 {howGetDataForStartgg}
                 {howGetDataForDiscord}
+                {howGetDataForTelegram}
             </div>
         </div>
     )

@@ -410,6 +410,28 @@ function FieldBase({
 
   const isLeftLabel = labelPosition === "left";
 
+  const labelNode = label ? (
+    <label
+      style={
+        isLeftLabel
+          ? { width: labelWidth }
+          : undefined
+      }
+      className={`
+        text-xs
+        font-black
+        uppercase
+        italic
+        px-1
+        shrink-0
+        ${themeClasses.label}
+        ${labelClassName}
+      `}
+    >
+      {label}
+    </label>
+  ) : null;
+
   return (
     <div
       className={
@@ -425,51 +447,14 @@ function FieldBase({
             className={
               isLeftLabel
                 ? "inline-flex items-center gap-1 shrink-0"
-                : "inline-flex items-center gap-1"
+                : "contents"
             }
           >
-            <label
-              style={
-                isLeftLabel
-                  ? { width: labelWidth }
-                  : undefined
-              }
-              className={`
-                text-xs
-                font-black
-                uppercase
-                italic
-                px-1
-                shrink-0
-                ${themeClasses.label}
-                ${labelClassName}
-              `}
-            >
-              {label}
-            </label>
-
+            {labelNode}
             {renderHint(labelHint, labelHintActions, { className: "ml-0" })}
           </span>
         ) : (
-          <label
-            style={
-              isLeftLabel
-                ? { width: labelWidth }
-                : undefined
-            }
-            className={`
-              text-xs
-              font-black
-              uppercase
-              italic
-              px-1
-              shrink-0
-              ${themeClasses.label}
-              ${labelClassName}
-            `}
-          >
-            {label}
-          </label>
+          labelNode
         )
       )}
 

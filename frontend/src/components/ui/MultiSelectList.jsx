@@ -294,7 +294,7 @@ export function MultiSelectList({
           `}
         >
           {Icon && <Icon size={iconSize} className="text-blue-600 shrink-0" />}
-          <span className="min-w-0 flex-1 overflow-hidden">
+          <span className="flex min-w-0 flex-1 items-center overflow-hidden">
             {selectedItems.length > 0 && renderSelected
               ? renderSelected(selectedItems)
               : <span className="block truncate">{selectedLabels || placeholder}</span>}
@@ -319,7 +319,7 @@ export function MultiSelectList({
 
           <ChevronDown
             size={14}
-            className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
+            className={`shrink-0 translate-x-0.5 transition-transform ${open ? "rotate-180" : ""}`}
           />
         </button>
       )}

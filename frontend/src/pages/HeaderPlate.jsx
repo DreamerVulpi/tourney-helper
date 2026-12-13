@@ -166,6 +166,10 @@ const HeaderPlate = ({
   useScoreboardWidgetSync();
 
   const renderSelectedClientItems = (selectedItems) => {
+    const title = selectedItems
+      .map((item) => item.clientName || item.label)
+      .join(", ");
+
     const isMultiDelivery =
       selectedItems.length > 1 &&
       selectedItems.every((item) => item.category === "delivery");
@@ -175,39 +179,52 @@ const HeaderPlate = ({
       const logos = selectedItems.slice(0, 5);
       return (
         <span
-          className="flex min-w-0 items-center gap-1 overflow-hidden"
-          title={selectedItems.map((item) => item.clientName || item.label).join(", ")}
+          className="flex w-full min-w-0 items-center justify-between gap-2"
+          title={title}
         >
-          <span className="truncate">{first.clientName || first.label}</span>
-          <span className="shrink-0 opacity-40">, ...</span>
-          {logos.map((item) => (
-            <PlatformChip
-              key={item.value}
-              platform={item.platformId}
-              kind="delivery"
-              iconOnly
-            />
-          ))}
+          <span className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
+            <span className="truncate">{first.clientName || first.label}</span>
+            <span className="shrink-0 opacity-40">, ...</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-1">
+            {logos.map((item) => (
+              <PlatformChip
+                key={item.value}
+                platform={item.platformId}
+                kind="delivery"
+                iconOnly
+              />
+            ))}
+          </span>
         </span>
       );
     }
 
     return (
-      <span className="flex min-w-0 items-center gap-1 overflow-hidden">
-        {selectedItems.map((item, index) => (
-          <span
-            key={item.value}
-            className="inline-flex min-w-0 items-center gap-1"
-            title={item.label}
-          >
-            {index > 0 && <span className="opacity-30">,</span>}
-            <span className="truncate">{item.clientName || item.label}</span>
+      <span
+        className="flex w-full min-w-0 items-center justify-between gap-2"
+        title={title}
+      >
+        <span className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
+          {selectedItems.map((item, index) => (
+            <span
+              key={item.value}
+              className="inline-flex min-w-0 items-center gap-1"
+            >
+              {index > 0 && <span className="opacity-30">,</span>}
+              <span className="truncate">{item.clientName || item.label}</span>
+            </span>
+          ))}
+        </span>
+        <span className="flex shrink-0 items-center gap-1">
+          {selectedItems.map((item) => (
             <PlatformChip
+              key={item.value}
               platform={item.platformId}
               kind={item.category === "delivery" ? "delivery" : "tournament"}
             />
-          </span>
-        ))}
+          ))}
+        </span>
       </span>
     );
   };
@@ -275,7 +292,7 @@ const HeaderPlate = ({
         fieldKey: "tourney",
         label: locale.MultiSelectClient.TourneyLabel,
         labelWidth: "6rem",
-        width: "23.5rem",
+        width: "24rem",
         items: itemsByField.tourney,
         icon: Trophy,
         maxVisible: 2,

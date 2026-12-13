@@ -1354,6 +1354,12 @@ Switch between slots to change the appearance and data without reconfiguring eve
 					5. In the app, select: Bot -> Get Bot Token and enter it into the "TOKEN BOT" field in the "TourneyHelper" program.
 					The remaining fields, "ROLE-ID X" and "LOG CHANNEL ID," can be obtained by right-clicking on the element within Discord itself and selecting "Copy ID" (You must first enable developer mode in Discord’s settings).`,
 				},
+				HowGetDataForTelegram: HelpQA{
+					Question: "How do I get data for a Telegram OAuth client?",
+					Answer: `1. Create your own Telegram bot via the official @BotFather;
+					2. Enter the received bot token into "TourneyHelper";
+					3. Get the ID for the group chat/log chat;`,
+				},
 			},
 			HelpPageProfiles: HelpPageProfiles{
 				WhatCanDo: HelpQA{

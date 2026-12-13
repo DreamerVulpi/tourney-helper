@@ -1353,6 +1353,12 @@ var Ru = Ui{
 					5. В приложении выбрать: Бот -> Получить токен бота и передать в поле "TOKEN BOT" программы "TourneyHelper".
 					Остальные поля "ROLE-ID X" и "LOG CHANNEL ID" получаются нажатием ПКМ по элементу в самом Discord и выбрать "Скопировать ID" (Предварительно необходимо включить режим разработчика в настройках Discord).`,
 				},
+				HowGetDataForTelegram: HelpQA{
+					Question: "Как получить данные для OAuth клиента Telegram?",
+					Answer: `1. Создать своего бота в Телеграм через официального @BotFather;
+					2. Указать полученный токен бота в программу "TourneyHelper";
+					3. Получить ID для группового чата/чата логов;`,
+				},
 			},
 			HelpPageProfiles: HelpPageProfiles{
 				WhatCanDo: HelpQA{
