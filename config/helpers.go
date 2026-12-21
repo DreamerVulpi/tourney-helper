@@ -122,7 +122,6 @@ func NewDefaultSettings() SettingsApplicationCfg {
 			"pageProfiles":              "Ctrl+7",
 			"pageSettings":              "Ctrl+8",
 			"notificationsDebugMode":    "Ctrl+Alt+D",
-			"bracketClearBackground":    "Ctrl+Shift+B",
 			"bracketHideStages":         "Ctrl+Shift+H",
 			"bracketAutoRefresh":        "Ctrl+Shift+R",
 			"p1ScoreUp":                 "Alt+1",
@@ -184,14 +183,15 @@ const (
 
 func NewDefaultWidgets() WidgetsCfg {
 	bracket := WidgetBracket{
-		UrlToTournament: "",
-		BracketId:       "",
-		Theme:           "Default",
-		ClearBackground: false,
-		HideStages:      false,
-		BracketMode:     "all",
-		Scale:           1.0,
-		AutoRefresh:     false,
+		UrlToTournament:     "",
+		BracketId:           "",
+		Theme:               "Default",
+		ClearBackground:     true,
+		HideStages:          false,
+		BracketMode:         "all",
+		Scale:               1.0,
+		AutoRefresh:         false,
+		ShowMatchIdentifier: false,
 	}
 
 	electronicQueue := WidgetElectronicQueue{
@@ -340,6 +340,11 @@ func (c *WidgetsCfg) EnsureSlots() {
 		c.ScoreboardSlots[c.ActiveScoreboardSlot] = c.Scoreboard
 	} else {
 		ensureSlotCount(&c.ScoreboardSlots, defaults.Scoreboard)
+	}
+
+	c.Bracket.ClearBackground = true
+	for i := range c.BracketSlots {
+		c.BracketSlots[i].ClearBackground = true
 	}
 
 	ensureSlotNames(&c.BracketSlotNames)

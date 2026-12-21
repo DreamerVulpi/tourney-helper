@@ -1330,14 +1330,6 @@
         </div>
         <div class="bracket-col">
           <label class="toggle-row">
-            <span class="toggle-label">{{.Labels.Transparent}}</span>
-            <span class="toggle-switch">
-              <input id="bk-transparent" type="checkbox">
-              <span class="toggle-track"></span>
-              <span class="toggle-knob"></span>
-            </span>
-          </label>
-          <label class="toggle-row">
             <span class="toggle-label">{{.Labels.HideRounds}}</span>
             <span class="toggle-switch">
               <input id="bk-hide-rounds" type="checkbox">
@@ -1349,6 +1341,14 @@
             <span class="toggle-label">{{.Labels.AutoRefresh}}</span>
             <span class="toggle-switch">
               <input id="bk-auto-refresh" type="checkbox">
+              <span class="toggle-track"></span>
+              <span class="toggle-knob"></span>
+            </span>
+          </label>
+          <label class="toggle-row">
+            <span class="toggle-label">{{.Labels.MatchIdentifier}}</span>
+            <span class="toggle-switch">
+              <input id="bk-match-id" type="checkbox">
               <span class="toggle-track"></span>
               <span class="toggle-knob"></span>
             </span>
@@ -2431,9 +2431,9 @@
         const modeEl = document.getElementById('bk-mode');
         const scaleEl = document.getElementById('scale');
         const scaleValue = document.getElementById('scale-value');
-        const transparentEl = document.getElementById('bk-transparent');
         const hideRoundsEl = document.getElementById('bk-hide-rounds');
         const autoRefreshEl = document.getElementById('bk-auto-refresh');
+        const matchIdentifierEl = document.getElementById('bk-match-id');
 
         const applyScaleLabel = (value) => {
           if (!scaleValue) return;
@@ -2466,16 +2466,17 @@
         };
 
         const collect = () => {
-          if (!themeEl && !modeEl && !transparentEl && !hideRoundsEl && !autoRefreshEl) {
+          if (!themeEl && !modeEl && !hideRoundsEl && !autoRefreshEl) {
             return null;
           }
 
           const data = { ...flags };
+          data.transparent = true;
           if (themeEl) data.theme = themeEl.value;
           if (modeEl) data.bracketMode = modeEl.value;
-          if (transparentEl) data.transparent = transparentEl.checked;
           if (hideRoundsEl) data.hideRounds = hideRoundsEl.checked;
           if (autoRefreshEl) data.autoRefresh = autoRefreshEl.checked;
+          if (matchIdentifierEl) data.showMatchIdentifier = matchIdentifierEl.checked;
           return data;
         };
 
@@ -2522,9 +2523,9 @@
             const next = await getJSON('/widgets/bracket/flags');
             flags = next;
             if (isEditing()) return;
-            if (transparentEl) transparentEl.checked = Boolean(next.transparent);
             if (hideRoundsEl) hideRoundsEl.checked = Boolean(next.hideRounds);
             if (autoRefreshEl) autoRefreshEl.checked = Boolean(next.autoRefresh);
+            if (matchIdentifierEl) matchIdentifierEl.checked = Boolean(next.showMatchIdentifier);
             if (modeEl) setSelectValue(modeEl, next.bracketMode || 'all');
             if (themeEl) setSelectValue(themeEl, next.theme || 'default');
             updateScaleUI();
@@ -2533,7 +2534,7 @@
           }
         };
 
-        [themeEl, transparentEl, hideRoundsEl, autoRefreshEl, modeEl].forEach((el) => el && el.addEventListener('change', save));
+        [themeEl, hideRoundsEl, autoRefreshEl, matchIdentifierEl, modeEl].forEach((el) => el && el.addEventListener('change', save));
         if (scaleEl) {
           applyScaleLabel(Number(scaleEl.value) / 100);
           scaleEl.addEventListener('input', () => {
@@ -2545,9 +2546,9 @@
         (async () => {
           try {
             flags = await getJSON('/widgets/bracket/flags');
-            if (transparentEl) transparentEl.checked = Boolean(flags.transparent);
             if (hideRoundsEl) hideRoundsEl.checked = Boolean(flags.hideRounds);
             if (autoRefreshEl) autoRefreshEl.checked = Boolean(flags.autoRefresh);
+            if (matchIdentifierEl) matchIdentifierEl.checked = Boolean(flags.showMatchIdentifier);
             if (modeEl) modeEl.value = flags.bracketMode || 'all';
             if (themeEl) {
               await loadThemes('/widgets/bracket/themes', themeEl, flags.theme || 'default');

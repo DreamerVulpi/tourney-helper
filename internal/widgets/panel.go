@@ -76,7 +76,6 @@ type panelLabels struct {
 	QueueSync              string
 	HideLogos              string
 	HideFlags              string
-	Transparent            string
 	HideRounds             string
 	BracketMode            string
 	All                    string
@@ -114,6 +113,7 @@ type panelLabels struct {
 	AuthRetryIn            string
 	AuthAttemptsLeft       string
 	ChallongeNoBracketData string
+	MatchIdentifier        string
 }
 
 type panelPageData struct {
@@ -336,11 +336,12 @@ func (s *Server) handleBracketPanelState(c *gin.Context) {
 		return
 	}
 
-	cfg.Bracket.ClearBackground = flags.Transparent
+	cfg.Bracket.ClearBackground = true
 	cfg.Bracket.HideStages = flags.HideRounds
 	cfg.Bracket.BracketMode = flags.BracketMode
 	cfg.Bracket.Scale = flags.Scale
 	cfg.Bracket.AutoRefresh = flags.AutoRefresh
+	cfg.Bracket.ShowMatchIdentifier = flags.ShowMatchIdentifier
 	if strings.TrimSpace(flags.Theme) != "" {
 		cfg.Bracket.Theme = strings.TrimSpace(flags.Theme)
 	}
@@ -576,11 +577,12 @@ func panelLabelsFor(lang string) panelLabels {
 		Back: "← Хаб", Loading: "Загрузка...", Saved: "Сохранено", SaveError: "Ошибка сохранения",
 		QueueTitle: "Настройки очереди", ScoreTitle: "Настройки счета", BracketTitle: "Настройки сетки",
 		ChallongeNoBracketData: "Challonge не дает данных для генерации и контролирования сетки",
+		MatchIdentifier:        "ID матча",
 		Mode:                   "Режим", Theme: "Тема", Scale: "Масштаб", Pause: "Пауза", Resume: "Продолжить", MuteSound: "Отключить звук", UnmuteSound: "Включить звук", SoundOn: "Звук включен", SoundOff: "Звук отключен", SoundNotifications: "Звук уведомления",
 		Online: "Онлайн", Offline: "Оффлайн", Duels: "Дуэли", Lobby: "Лобби", Trial: "Испытание",
 		TitleMatch: "Название матча", Participant1: "Участник 1", Participant2: "Участник 2",
 		Tag: "Тег", Name: "Имя", Format: "Формат", QueueSync: "Синхронизация с очередью", HideLogos: "Скрыть логотипы", HideFlags: "Скрыть флаги",
-		Transparent: "Прозрачный фон", HideRounds: "Скрыть раунды", BracketMode: "Отображение сетки",
+		HideRounds: "Скрыть раунды", BracketMode: "Отображение сетки",
 		All: "Все", Winners: "Winners", Losers: "Losers", AutoRefresh: "Автообновление",
 		Slot: "Слот", Logo: "Логотип", Flag: "Флаг", ResetIcon: "Ресет",
 		Gap: "Отступ", PlateWidth: "Длина плашки", ScaleTab: "Масштаб",
@@ -598,11 +600,12 @@ func panelLabelsFor(lang string) panelLabels {
 			Back: "← Hub", Loading: "Loading...", Saved: "Saved", SaveError: "Save error",
 			QueueTitle: "Queue settings", ScoreTitle: "Scoreboard settings", BracketTitle: "Bracket settings",
 			ChallongeNoBracketData: "Challonge does not provide data for generating or controlling the bracket",
+			MatchIdentifier:        "Match ID",
 			Mode:                   "Mode", Theme: "Theme", Scale: "Scale", Pause: "Pause", Resume: "Resume", MuteSound: "Mute sound", UnmuteSound: "Unmute sound", SoundOn: "Sound on", SoundOff: "Sound off", SoundNotifications: "Sound notifications",
 			Online: "Online", Offline: "Offline", Duels: "Duels", Lobby: "Lobby", Trial: "Trial",
 			TitleMatch: "Match title", Participant1: "Participant 1", Participant2: "Participant 2",
 			Tag: "Tag", Name: "Name", Format: "Format", QueueSync: "Queue synchronization", HideLogos: "Hide logos", HideFlags: "Hide flags",
-			Transparent: "Transparent background", HideRounds: "Hide rounds", BracketMode: "Bracket display mode",
+			HideRounds: "Hide rounds", BracketMode: "Bracket display mode",
 			All: "All", Winners: "Winners", Losers: "Losers", AutoRefresh: "Auto refresh",
 			Slot: "Slot", Logo: "Logo", Flag: "Flag", ResetIcon: "Reset icon",
 			Gap: "Spacing", PlateWidth: "Plate width", ScaleTab: "Scale",

@@ -25,6 +25,7 @@ type WidgetSetsPage struct {
 
 type WidgetSetNode struct {
 	Id             json.RawMessage      `json:"id"`
+	Identifier     string               `json:"identifier"`
 	State          State                `json:"state"`
 	Stream         Streamer             `json:"stream"`
 	FullRoundText  string               `json:"fullRoundText"`

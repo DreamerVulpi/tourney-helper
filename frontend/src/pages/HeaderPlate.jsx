@@ -425,6 +425,7 @@ const HeaderPlate = ({
                 searchable
                 maxVisible={cfg.maxVisible}
                 single={cfg.single}
+                dataHint={activeTab === "widgetBracket" && cfg.fieldKey === "tourney" ? "bracket-oauth-client" : undefined}
                 disabled={fieldLocked}
                 themeClasses={themeClasses}
                 locale={locale.MultiSelectClient}

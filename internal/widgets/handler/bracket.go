@@ -19,11 +19,12 @@ import (
 )
 
 type BracketFlags struct {
-	Transparent bool    `json:"transparent"`
-	HideRounds  bool    `json:"hideRounds"`
-	BracketMode string  `json:"bracketMode"`
-	Scale       float64 `json:"scale"`
-	AutoRefresh bool    `json:"autoRefresh"`
+	Transparent         bool    `json:"transparent"`
+	HideRounds          bool    `json:"hideRounds"`
+	BracketMode         string  `json:"bracketMode"`
+	Scale               float64 `json:"scale"`
+	AutoRefresh         bool    `json:"autoRefresh"`
+	ShowMatchIdentifier bool    `json:"showMatchIdentifier"`
 
 	// Текущая сетка/тема/язык для короткой ссылки /b. Обновляются,
 	// когда программа меняет настройки уже запущенного виджета.
@@ -98,11 +99,12 @@ func (h *Handler) SetBracketScaleCommand(bracketID string, scale float64) *Brack
 // состояние даже если POST из фронтенда пришёл до старта сервера.
 func (h *Handler) SetBracketState(state config.WidgetBracket) {
 	f := BracketFlags{
-		Transparent: state.ClearBackground,
-		HideRounds:  state.HideStages,
-		BracketMode: state.BracketMode,
-		Scale:       state.Scale,
-		AutoRefresh: state.AutoRefresh,
+		Transparent:         state.ClearBackground,
+		HideRounds:          state.HideStages,
+		BracketMode:         state.BracketMode,
+		Scale:               state.Scale,
+		AutoRefresh:         state.AutoRefresh,
+		ShowMatchIdentifier: state.ShowMatchIdentifier,
 	}
 	normalizeBracketFlags(&f)
 

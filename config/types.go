@@ -115,14 +115,15 @@ type SettingsApplicationCfg struct {
 // ============================================================
 
 type WidgetBracket struct {
-	UrlToTournament string  `toml:"urlToTournament" json:"urlToTournament"`
-	BracketId       string  `toml:"bracketId" json:"bracketId"`
-	Theme           string  `toml:"theme" json:"theme"`
-	ClearBackground bool    `toml:"clearBackground" json:"clearBackground"`
-	HideStages      bool    `toml:"hideStages" json:"hideStages"`
-	BracketMode     string  `toml:"bracketMode" json:"bracketMode"`
-	Scale           float64 `toml:"scale" json:"scale"`
-	AutoRefresh     bool    `toml:"autoRefresh" json:"autoRefresh"`
+	UrlToTournament     string  `toml:"urlToTournament" json:"urlToTournament"`
+	BracketId           string  `toml:"bracketId" json:"bracketId"`
+	Theme               string  `toml:"theme" json:"theme"`
+	ClearBackground     bool    `toml:"clearBackground" json:"clearBackground"`
+	HideStages          bool    `toml:"hideStages" json:"hideStages"`
+	BracketMode         string  `toml:"bracketMode" json:"bracketMode"`
+	Scale               float64 `toml:"scale" json:"scale"`
+	AutoRefresh         bool    `toml:"autoRefresh" json:"autoRefresh"`
+	ShowMatchIdentifier bool    `toml:"showMatchIdentifier" json:"showMatchIdentifier"`
 }
 
 // TODO: Add ShowLogo, ShowFlag

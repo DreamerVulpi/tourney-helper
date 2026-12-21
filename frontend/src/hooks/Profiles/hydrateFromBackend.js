@@ -39,11 +39,12 @@ const normalizeBracket = (b) => ({
   urlToTournament: b?.urlToTournament ?? "",
   bracketId:       b?.bracketId       ?? "",
   theme:           b?.theme           ?? "StartGG",
-  clearBackground: b?.clearBackground ?? false,
+  clearBackground: true,
   hideStages:      b?.hideStages      ?? false,
   bracketMode:     b?.bracketMode     ?? "all",
   scale:           typeof b?.scale === "number" && b.scale > 0 ? b.scale : 1.0,
   autoRefresh:     b?.autoRefresh     ?? false,
+  showMatchIdentifier: b?.showMatchIdentifier ?? false,
 });
 
 const normalizeSideGap = (value, seamless) => {

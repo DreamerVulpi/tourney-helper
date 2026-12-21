@@ -31,6 +31,7 @@ type Slot struct {
 
 type Set struct {
 	Id            string
+	Identifier    string
 	State         int
 	Stream        string
 	FullRoundText string
@@ -65,6 +66,7 @@ type PlayerView struct {
 
 type SetView struct {
 	Id            string       `json:"id"`
+	Identifier    string       `json:"identifier"`
 	State         int          `json:"state"`
 	Stream        string       `json:"stream"`
 	Position      int          `json:"position"`

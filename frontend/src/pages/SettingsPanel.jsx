@@ -1049,10 +1049,6 @@ const SettingsPanel = ({
       id: "bracketWidget",
       title: locale.HotkeysBracketWidgetSection,
       actions: [
-        {
-          id: "bracketClearBackground",
-          label: locale.HotkeyBracketClearBackground,
-        },
         { id: "bracketHideStages", label: locale.HotkeyBracketHideStages },
         { id: "bracketAutoRefresh", label: locale.HotkeyBracketAutoRefresh },
       ],

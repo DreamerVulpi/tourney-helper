@@ -11,7 +11,6 @@ import {
   Square,
   Play,
   List,
-  Wallpaper,
   GitGraph,
   ZoomIn,
   Layers,
@@ -21,6 +20,7 @@ import {
   Loader2,
   AlertCircle,
   RefreshCw,
+  Hash,
   Link2,
   Boxes,
   Pencil,
@@ -68,6 +68,7 @@ const buildBracketURL = (
     hideStages,
     bracketMode,
     autoRefresh,
+    showMatchIdentifier,
     preview = false,
     cacheBust = false,
   },
@@ -83,11 +84,115 @@ const buildBracketURL = (
   params.set("hideRounds", hideStages ? "1" : "0");
   params.set("bracketMode", bracketMode || "all");
   params.set("autoRefresh", autoRefresh ? "1" : "0");
+  params.set("showMatchIdentifier", showMatchIdentifier ? "1" : "0");
 
   if (cacheBust) params.set("_ts", String(Date.now()));
 
   return `${baseUrl}/widgets/bracket/${bracketId}?${params.toString()}`;
 };
+
+function StartHint({ hint, onClose, theme }) {
+  const [rect, setRect] = useState(null);
+
+  useEffect(() => {
+    if (!hint) {
+      setRect(null);
+      return;
+    }
+
+    const selector = `[data-hint="${hint.target}"]`;
+    const update = () => {
+      const el = document.querySelector(selector);
+      if (!el) {
+        setRect(null);
+        return;
+      }
+      const r = el.getBoundingClientRect();
+      setRect({
+        left: r.left,
+        top: r.top,
+        right: r.right,
+        bottom: r.bottom,
+        width: r.width,
+        height: r.height,
+      });
+    };
+
+    const target = document.querySelector(selector);
+    target?.classList.add("start-hint-target");
+    target?.scrollIntoView?.({ block: "nearest", inline: "nearest", behavior: "smooth" });
+    update();
+
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    const timer = setTimeout(onClose, 5000);
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") onClose();
+    };
+    const onMouseDown = (event) => {
+      if (event.target.closest?.(".start-hint")) return;
+      onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("mousedown", onMouseDown, true);
+
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update, true);
+      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("mousedown", onMouseDown, true);
+      document.querySelector(selector)?.classList.remove("start-hint-target");
+    };
+  }, [hint, onClose]);
+
+  if (!hint || !rect) return null;
+
+  const dark = theme === "dark";
+  const bubbleClass = dark
+    ? "border-amber-500/40 bg-[#111111] text-amber-100"
+    : "border-amber-300 bg-white text-amber-800";
+  const arrowBg = dark ? "bg-[#111111]" : "bg-white";
+  const arrowBorder = dark ? "border-amber-500/40" : "border-amber-300";
+
+  let style;
+  let arrowClass;
+  if (hint.position === "right") {
+    style = {
+      left: rect.right + 12,
+      top: rect.top + rect.height / 2,
+      transform: "translateY(-50%)",
+    };
+    arrowClass = "-left-[6px] top-1/2 -translate-y-1/2 border-t-0 border-r-0";
+  } else if (hint.position === "left") {
+    style = {
+      left: rect.left - 12,
+      top: rect.top + rect.height / 2,
+      transform: "translate(-100%, -50%)",
+    };
+    arrowClass = "-right-[6px] top-1/2 -translate-y-1/2 border-b-0 border-l-0";
+  } else {
+    style = {
+      left: rect.left + rect.width / 2,
+      top: rect.bottom + 12,
+      transform: "translateX(-50%)",
+    };
+    arrowClass = "-top-[6px] left-1/2 -translate-x-1/2 border-b-0 border-r-0";
+  }
+
+  return (
+    <div
+      role="status"
+      className={`start-hint fixed z-[100] max-w-xs rounded-xl border px-4 py-3 text-xs font-bold leading-relaxed shadow-2xl ${bubbleClass}`}
+      style={style}
+    >
+      <span
+        className={`absolute h-3 w-3 rotate-45 border ${arrowBorder} ${arrowBg} ${arrowClass}`}
+      />
+      <span className="relative">{hint.message}</span>
+    </div>
+  );
+}
 
 const WidgetBracketPanel = ({
   locale,
@@ -148,11 +253,14 @@ const WidgetBracketPanel = ({
   const [slotRename, setSlotRename] = useState({ open: false, index: null });
   const [slotReset, setSlotReset] = useState({ open: false, index: null });
   const [platformMismatchOpen, setPlatformMismatchOpen] = useState(false);
+  const [startHint, setStartHint] = useState(null);
+  const closeStartHint = useCallback(() => setStartHint(null), []);
 
-  const clearBackground = bracket?.clearBackground ?? false;
+  const clearBackground = true;
   const hideStages      = bracket?.hideStages      ?? false;
   const bracketMode     = bracket?.bracketMode     ?? "all";
   const autoRefresh     = bracket?.autoRefresh     ?? false;
+  const showMatchIdentifier = bracket?.showMatchIdentifier ?? false;
 
   const settings = useAppStore((s) => s.settings);
   const rawBracketWidgetLanguage = String(
@@ -164,6 +272,15 @@ const WidgetBracketPanel = ({
   const widgetLang = bracketWidgetLanguage || lang;
   const selections = settings?.integrationsSelections || {};
   const authorizations = useAppStore((s) => s.authorizations);
+  const hasAuthorizedTournamentClient = useMemo(
+    () =>
+      ["startgg", "challonge"].some((platform) =>
+        (authorizations?.[platform]?.slots || []).some(
+          (slot) => slot?.status === "authorized",
+        ),
+      ),
+    [authorizations],
+  );
 
   const bracketRef = selections?.widgetBracket?.tourney?.[0] ?? null;
   const bracketPlatform = bracketRef?.split(":")[0] || "startgg";
@@ -298,12 +415,6 @@ const WidgetBracketPanel = ({
 
   // ---------- Обработчики тумблеров ----------
   // Обновляем флаги в App через setBracketFlags (functional update)
-  const handleClearBackgroundChange = useCallback((value) => {
-    updateConfig("widgets", {
-      bracket: { clearBackground: value },
-    });
-  }, [updateConfig]);
-
   const handleHideStagesChange = useCallback((value) => {
     updateConfig("widgets", {
       bracket: { hideStages: value },
@@ -332,6 +443,12 @@ const WidgetBracketPanel = ({
   const handleAutoRefreshChange = useCallback((value) => {
     updateConfig("widgets", {
       bracket: { autoRefresh: value },
+    });
+  }, [updateConfig]);
+
+  const handleShowMatchIdentifierChange = useCallback((value) => {
+    updateConfig("widgets", {
+      bracket: { showMatchIdentifier: value },
     });
   }, [updateConfig]);
 
@@ -370,6 +487,7 @@ const WidgetBracketPanel = ({
           hideStages,
           bracketMode,
           autoRefresh,
+          showMatchIdentifier,
           preview: true,
           cacheBust: true,
       }));
@@ -400,6 +518,7 @@ const WidgetBracketPanel = ({
                       hideRounds: hideStages,
                       bracketMode: bracketMode,
                       autoRefresh: autoRefresh,
+                      showMatchIdentifier: showMatchIdentifier,
                       lang: widgetLang,
                   },
               },
@@ -415,6 +534,7 @@ const WidgetBracketPanel = ({
       hideStages,
       bracketMode,
       autoRefresh,
+      showMatchIdentifier,
       widgetLang,
       isWidgetBracketRunning,
       iframeSrc,
@@ -468,6 +588,52 @@ const WidgetBracketPanel = ({
 
   const isClientAuthorized = selectedClient?.status === "authorized";
 
+  const showStartHint = useCallback(() => {
+    if (isProcessing || isWidgetBracketRunning) return;
+
+    if (!bracketRef) {
+      if (!hasAuthorizedTournamentClient) {
+        setStartHint({
+          target: "integrations",
+          position: "right",
+          message: locale.StartHintAuthorizeClient,
+        });
+      } else {
+        setStartHint({
+          target: "bracket-oauth-client",
+          position: "below",
+          message: locale.StartHintSelectClient,
+        });
+      }
+      return;
+    }
+
+    if (!isClientAuthorized) {
+      setStartHint({
+        target: "integrations",
+        position: "right",
+        message: locale.StartHintAuthorizeClient,
+      });
+      return;
+    }
+
+    if (urlValidation.valid !== true) {
+      setStartHint({
+        target: "bracket-url",
+        position: "left",
+        message: locale.StartHintEnterLink,
+      });
+    }
+  }, [
+    bracketRef,
+    hasAuthorizedTournamentClient,
+    isClientAuthorized,
+    isProcessing,
+    isWidgetBracketRunning,
+    locale,
+    urlValidation.valid,
+  ]);
+
   const isStartDisabled =
     isProcessing ||
     isWidgetBracketRunning ||
@@ -518,11 +684,6 @@ const WidgetBracketPanel = ({
   useHotkeyAction("scaleDown", () => {
     handleScaleChange(clampScale(readyScale - 0.05));
   }, isHotkeyPageActive);
-
-  useHotkeyAction("bracketClearBackground", () => {
-    if (isChallonge) return;
-    handleClearBackgroundChange(!clearBackground);
-  });
 
   useHotkeyAction("bracketHideStages", () => {
     if (isChallonge) return;
@@ -793,6 +954,7 @@ const WidgetBracketPanel = ({
                 <Field
                     label={locale.UrlToBracketLabel + "*"}
                     witdh="320"
+                    dataHint="bracket-url"
                     icon={Globe}
                     onChange={handleTournamentUrlChange}
                     value={urlToTournament}
@@ -837,23 +999,6 @@ const WidgetBracketPanel = ({
                 <ToggleSwitch
                   label={
                     <>
-                      {locale.ClearBackground}
-                      <HotkeyHint
-                        actionId="bracketClearBackground"
-                        hint={locale.ClearBackgroundHint}
-                        themeClasses={themeClasses}
-                      />
-                    </>
-                  }
-                  icon={Wallpaper}
-                  checked={clearBackground}
-                  color="amber"
-                  themeClasses={themeClasses}
-                  onChange={handleClearBackgroundChange}
-                />
-                <ToggleSwitch
-                  label={
-                    <>
                       {locale.HideTheStages}
                       <HotkeyHint
                         actionId="bracketHideStages"
@@ -885,6 +1030,22 @@ const WidgetBracketPanel = ({
                   themeClasses={themeClasses}
                   onChange={handleAutoRefreshChange}
                 />
+                <ToggleSwitch
+                  label={
+                    <>
+                      {locale.MatchIdentifier}
+                      <HelpHint
+                        hint={locale.MatchIdentifierHint}
+                        themeClasses={themeClasses}
+                      />
+                    </>
+                  }
+                  icon={Hash}
+                  checked={showMatchIdentifier}
+                  color="amber"
+                  themeClasses={themeClasses}
+                  onChange={handleShowMatchIdentifierChange}
+                />
               </>
             )}
           </div>
@@ -896,6 +1057,7 @@ const WidgetBracketPanel = ({
                 icon={isWidgetBracketRunning ? Square : Play}
                 loading={isProcessing}
                 disabled={isWidgetBracketRunning ? isStopDisabled : isStartDisabled}
+                onDisabledClick={!isWidgetBracketRunning && !isProcessing ? showStartHint : undefined}
                 className={getButtonStyle}
                 iconClassName="fill-white"
                 onClick={requestWidgetBracketToggle}
@@ -930,6 +1092,8 @@ const WidgetBracketPanel = ({
         theme={theme}
         themeClasses={themeClasses}
       />
+
+      <StartHint hint={startHint} onClose={closeStartHint} theme={theme} />
 
       <ConfirmModal
         isOpen={platformMismatchOpen}

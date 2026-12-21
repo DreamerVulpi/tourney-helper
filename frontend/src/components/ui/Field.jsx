@@ -59,6 +59,7 @@ function FieldBase({
   renderSelected,
   onRename,
   validateRename,
+  dataHint,
 
   themeClasses,
 }) {
@@ -434,6 +435,7 @@ function FieldBase({
 
   return (
     <div
+      data-hint={dataHint}
       className={
         isLeftLabel
           ? "flex items-center gap-3"

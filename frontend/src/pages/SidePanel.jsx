@@ -158,6 +158,7 @@ const SidePanel = ({ locale, updateConfig }) => {
           <NavItem
             icon={<UserCog size={20} />}
             label={locale.IntegrationsLabel}
+            dataHint="integrations"
             collapsed={sidePanelCollapsed}
             active={activeTab === "integrations"}
             onClick={() => setActiveTab("integrations")}

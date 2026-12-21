@@ -28,7 +28,6 @@ export const HOTKEY_DEFAULTS = {
   pageProfiles: "Ctrl+7",
   pageSettings: "Ctrl+8",
   notificationsDebugMode: "Ctrl+Alt+D",
-  bracketClearBackground: "Ctrl+Shift+B",
   bracketHideStages: "Ctrl+Shift+H",
   bracketAutoRefresh: "Ctrl+Shift+R",
   p1ScoreUp: "Alt+1",

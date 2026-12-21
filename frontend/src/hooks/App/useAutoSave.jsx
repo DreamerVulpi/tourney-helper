@@ -32,11 +32,12 @@ const serializeBracket = (b) => ({
   urlToTournament: b?.urlToTournament || "",
   bracketId:       b?.bracketId       || "",
   theme:           b?.theme           || "Default",
-  clearBackground: b?.clearBackground ?? false,
+  clearBackground: true,
   hideStages:      b?.hideStages      ?? false,
   bracketMode:     b?.bracketMode     || "all",
   scale:           b?.scale           ?? 1.0,
   autoRefresh:     b?.autoRefresh     ?? false,
+  showMatchIdentifier: b?.showMatchIdentifier ?? false,
 });
 
 const serializeElectronicQueue = (e) => ({

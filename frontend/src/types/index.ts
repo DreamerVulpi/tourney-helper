@@ -44,6 +44,7 @@ export interface WidgetBracket {
   bracketMode: string;
   scale: number;
   autoRefresh: boolean;
+  showMatchIdentifier: boolean;
   clientId: string | null;
 }
 
