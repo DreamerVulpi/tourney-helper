@@ -8,7 +8,7 @@
 </p>
 <p align="center">
     <a href="https://pkg.go.dev/github.com/dreamervulpi/tourney-helper"><img src="https://img.shields.io/badge/Go.dev-reference-007d9c?logo=go&logoColor=white" alt="Go.dev"></a>
-    <a href="https://github.com/DreamerVulpi/tourney-helper/releases"><img src="https://img.shields.io/badge/Версия-0.7.0-blue" alt="Version"></a>
+    <a href="https://github.com/DreamerVulpi/tourney-helper/releases"><img src="https://img.shields.io/badge/Версия-0.8.0-blue" alt="Version"></a>
     <a href="https://dreamervulpi.github.io/tourney-helper-website/"><img src="https://img.shields.io/badge/Сайт проекта-blue" alt="Version"></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/📄 Лицензия-MIT-green?logo=&logoColor=white" alt="Licenses"></a>
     <a href="https://github.com/DreamerVulpi/tourney-helper/issues"><img src="https://img.shields.io/badge/🪲 Сообщить_о_баге-BUG-red" alt="ReportBug"></a>
@@ -20,9 +20,10 @@
 
 ## 💡 Особенности
 
-### На текущей версии ```0.7.0```
-* Поддержка получения данных с турнирной платформы [start.gg](https://www.start.gg/);
-* Поддержка отправки сообщений через [Discord](https://discord.com/);
+### На текущей версии ```0.8.0```
+* Поддержка получения данных с турнирной платформы [start.gg](https://www.start.gg/), [challonge](https://challonge.com/);
+* Поддержка отправки сообщений через [Discord](https://discord.com/), [Telegram](https://web.telegram.org/);
+* Одновременное использование нескольких способов рассылки;
 * Поддержка получения игровых ID по следующим играм: Tekken 8 и Street Fighter 6;
 * Система подсказок для более удобного использования приложения;
 * Система горячих клавиш с возможностью редактировать под себя;
@@ -31,8 +32,8 @@
 * Работа виджетов в одной локальной сети;
 
 ### 📨 Автоматическиая система уведомлений участников турнира
-* Поддержка получения данных с турнирной платформы [start.gg](https://www.start.gg/);
-* Поддержка отправки сообщений через [Discord](https://discord.com/);
+* Поддержка получения данных с турнирной платформы [start.gg](https://www.start.gg/), [challonge](https://challonge.com/);
+* Поддержка отправки сообщений через [Discord](https://discord.com/), [Telegram](https://web.telegram.org/);
 * Поддержка получения игровых ID по следующим играм: Tekken 8 и Street Fighter 6;
 * Поддержка типов турниров: Одиночный (1 против 1);
 * Поддержка форматов турниров: Single | Double Elumination (до одного | двух поражений);

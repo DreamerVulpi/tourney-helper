@@ -8,7 +8,7 @@
 </p>
 <p align="center">
     <a href="https://pkg.go.dev/github.com/dreamervulpi/tourney-helper"><img src="https://img.shields.io/badge/Go.dev-reference-007d9c?logo=go&logoColor=white" alt="Go.dev"></a>
-    <a href="https://github.com/DreamerVulpi/tourney-helper/releases"><img src="https://img.shields.io/badge/Version-0.7.0-blue" alt="Version project"></a>
+    <a href="https://github.com/DreamerVulpi/tourney-helper/releases"><img src="https://img.shields.io/badge/Version-0.8.0-blue" alt="Version project"></a>
     <a href="https://dreamervulpi.github.io/tourney-helper-website/"><img src="https://img.shields.io/badge/Project website-blue" alt="Project website"></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/📄 License-MIT-green?logo=&logoColor=white" alt="License"></a>
     <a href="https://github.com/DreamerVulpi/tourney-helper/issues"><img src="https://img.shields.io/badge/🪲 Report a bug-Issues-red" alt="ReportBug"></a>
@@ -20,9 +20,10 @@
 
 ## 💡 Features
 
-### Current version ```0.7.0```
-* Support for retrieving data from the [start.gg](https://www.start.gg/) tournament platform;
-* Support for sending messages via [Discord](https://discord.com/);
+### Current version ```0.8.0```
+* Support for retrieving data from the [start.gg](https://www.start.gg/), [challonge](https://challonge.com/) tournament platform;
+* Support for sending messages via [Discord](https://discord.com/), [Telegram](https://web.telegram.org/);
+* The simultaneous use of multiple mailing methods;
 * Support for retrieving game IDs for the following games: Tekken 8 and Street Fighter 6;
 * A help system to make the app easier to use;
 * A system of hotkeys that you can customize to your liking;
@@ -31,8 +32,8 @@
 * Widgets that work on the same local network;
 
 ### 📨 Automated Notification System for Tournament participants
-* Support for retrieving data from the [start.gg](https://www.start.gg/) tournament platform;
-* Support for sending messages via [Discord](https://discord.com/);
+* Support for retrieving data from the [start.gg](https://www.start.gg/), [challonge](https://challonge.com/) tournament platform;
+* Support for sending messages via [Discord](https://discord.com/), [Telegram](https://web.telegram.org/);
 * Support for retrieving game IDs for the following games: Tekken 8 and Street Fighter 6;
 * Supported tournament types: Single (1-on-1);
 * Supported tournament formats: Single | Double Elimination (up to one | two losses);
