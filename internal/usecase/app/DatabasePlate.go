@@ -139,8 +139,16 @@ func (a *App) AddParticipant(
 	rating int,
 	messengerName string,
 	messengerLogin string,
+	email string,
+	phone string,
 	tournamentPlatformName string,
-	tournamentPlatformLogin string) (int, error) {
+	tournamentPlatformLogin string,
+	teamId int) (int, error) {
+	var teamID *int
+	if teamId > 0 {
+		teamID = &teamId
+	}
+
 	p := sender.Participant{
 		GameNickname:            nickname,
 		GameID:                  gameId,
@@ -149,9 +157,12 @@ func (a *App) AddParticipant(
 		Locale:                  locale,
 		MessengerName:           messengerName,
 		MessengerLogin:          messengerLogin,
+		Email:                   email,
+		Phone:                   phone,
 		TournamentPlatformName:  tournamentPlatformName,
 		TournamentPlatformLogin: tournamentPlatformLogin,
 		Rating:                  rating,
+		TeamID:                  teamID,
 	}
 
 	response, err := a.Db.AddParticipant(a.ctx, p)
@@ -204,14 +215,20 @@ func (a *App) EditParticipant(request app.EditParticipantRequest) error {
 		Id:                      request.Id,
 		MessengerLogin:          request.MessengerLogin,
 		MessengerName:           request.MessengerName,
+		Email:                   request.Email,
+		Phone:                   request.Phone,
 		TournamentPlatformName:  request.TournamentPlatformName,
 		TournamentPlatformLogin: request.TournamentPlatformLogin,
 		GameName:                request.GameName,
+		PreviousGameName:        request.PreviousGameName,
 		GameNickname:            request.Nickname,
 		GameID:                  request.GameId,
+		TeamID:                  request.TeamId,
 		Region:                  request.Region,
 		Locale:                  request.Locale,
 		Rating:                  request.Rating,
+		Contacts:                mapParticipantContacts(request.Contacts),
+		SyncContacts:            request.Contacts != nil,
 	}
 
 	var ban *app.BanRequest

@@ -88,19 +88,70 @@ type SidePanel struct {
 	SettingsLabel                string
 }
 
+type InvitationStructureLocale struct {
+	HeaderSection      string
+	SectionContactData string
+	SectionSettings    string
+	NormalMatch        string
+	StreamLobby        string
+	ResetStructure     string
+	FieldTitle         string
+	FieldDescription   string
+	FieldLogo          string
+	FieldNickname      string
+	FieldGameId        string
+	FieldMessenger     string
+	FieldCheckIn       string
+	FieldFormat        string
+	FieldStage         string
+	FieldRounds        string
+	FieldDuration      string
+	FieldCrossplay     string
+	FieldStreamLink    string
+	FieldRegion        string
+	FieldConnection    string
+	FieldCrossplatform string
+	FieldPasscode      string
+	FieldLobbyLink     string
+}
+
 type NotificationSystemPanel struct {
-	MonitoringSystem     MonitoringSystem
-	DebugModeSwitchLabel string
-	DebugModeHint        HelpQA
-	Platform             Platform
-	UrlToTournamentLabel string
-	GenreOrGameLabel     string
-	ListOfGamesLabel     string
-	RulesOfTournament    RulesOfTournament
-	LobbyLiveBroadcast   LobbyLiveBroadcast
-	ConfigurationLogo    ConfigurationLogo
-	Mailing              Mailing
-	Logs                 NspLogs
+	MonitoringSystem                 MonitoringSystem
+	DebugModeSwitchLabel             string
+	DebugModeHint                    HelpQA
+	Platform                         Platform
+	UrlToTournamentLabel             string
+	DefaultLocaleLabel               string
+	DefaultLocaleHint                HelpQA
+	StartHintSelectClient            string
+	StartHintAuthorizeClient         string
+	StartHintSelectDeliveryClient    string
+	StartHintAuthorizeDeliveryClient string
+	StartHintEnterLink               string
+	GenreOrGameLabel                 string
+	ListOfGamesLabel                 string
+	RulesOfTournament                RulesOfTournament
+	LobbyLiveBroadcast               LobbyLiveBroadcast
+	ConfigurationLogo                ConfigurationLogo
+	Mailing                          Mailing
+	Logs                             NspLogs
+	InvitationStructureLabel         string
+	InvitationStructureHint          HelpQA
+	InvitationContentLabel           string
+	InvitationContentHint            HelpQA
+	SlotLabel                        string
+	SlotHint                         HelpQA
+	RenameSlotTitle                  string
+	ResetSlotTitle                   string
+	RenameSlotModalTitle             string
+	SlotNameLabel                    string
+	SaveButton                       string
+	NameCannotBeEmpty                string
+	ResetSlotNameButton              string
+	ResetSlotModalTitle              string
+	ResetSlotModalMessage            string
+	ResetSlotConfirmButton           string
+	InvitationStructure              InvitationStructureLocale
 }
 
 type LogPanel struct {
@@ -108,6 +159,11 @@ type LogPanel struct {
 	ClearButtonLabel                 string
 	OpenLogsFolder                   string
 	ExportCurrentLog                 string
+	ExportWidgetLog                  string
+	ExportToolLog                    string
+	ViewFullMessage                  string
+	NothingToExportTitle             string
+	NothingToExportMessage           string
 	LocaleLoaded                     string
 	LocaleNotLoaded                  string
 	MainConfigSuccessfulLoaded       string
@@ -119,7 +175,77 @@ type LogPanel struct {
 
 type DatabasePanel struct {
 	AddButton                      AddButton
+	AddField                       string
+	ImportRequiresStartgg          string
+	ModeLabel                      string
+	ModePlayers                    string
+	ModeTeams                      string
+	ModeMailing                    string
+	ModeMonitoring                 string
+	ModeHint                       HelpQA
 	SearchLineLabel                string
+	TeamModalAddTitle              string
+	TeamModalEditTitle             string
+	TeamNameLabel                  string
+	TeamTagLabel                   string
+	TeamRatingLabel                string
+	TeamSaveButton                 string
+	TeamClearLogo                  string
+	TeamTempOn                     string
+	TeamTempOff                    string
+	TeamSponsorOn                  string
+	TeamSponsorOff                 string
+	TeamTypeLabel                  string
+	TeamTypeStandard               string
+	TeamTypeTemporary              string
+	TeamTypeSponsor                string
+	TeamDeleteTitle                string
+	TeamDeleteMessage              string
+	TeamDeleteConfirm              string
+	TableTeamLogo                  string
+	TableTeamName                  string
+	TableTeamTag                   string
+	TeamSearchLabel                string
+	SentSetSearchLabel             string
+	SearchFieldsLabel              string
+	GamesLabel                     string
+	IntegrationsLabel              string
+	GameSearchLabel                string
+	ResetSearchFieldsLabel         string
+	TableSetID                     string
+	TableTournamentPlatform        string
+	TableDeliveryMethod            string
+	TableTournamentSlug            string
+	TableSentSetState              string
+	SentSetStatePending            string
+	SentSetStateInProgress         string
+	SentSetStateCompleted          string
+	TableSentAtP1                  string
+	TableSentAtP2                  string
+	DeclinedInvitation             string
+	DeclineShortLabel              string
+	SentSetDeleteTitle             string
+	SentSetDeleteMessage           string
+	SentSetDeleteConfirm           string
+	TeamResetTitle                 string
+	TeamResetMessage               string
+	TeamResetConfirm               string
+	MonitoringTableTitle           string
+	MonitoringSearchLabel          string
+	MonitoringTableChannel         string
+	MonitoringTableStatus          string
+	MonitoringTableLimitPerMinute  string
+	MonitoringTableLimitPerSecond  string
+	MonitoringTableSent            string
+	MonitoringTableSuccess         string
+	MonitoringTableAverageTime     string
+	MonitoringTableEta             string
+	MonitoringTableStartedAt       string
+	MonitoringTableStoppedAt       string
+	MonitoringStatusRunning        string
+	MonitoringStatusStarting       string
+	MonitoringStatusError          string
+	MonitoringErrorDetails         string
 	Filters                        Filters
 	Table                          Table
 	ResetRatingButton              ResetRatingModal
@@ -129,36 +255,47 @@ type DatabasePanel struct {
 }
 
 type WidgetBracketPanel struct {
-	UrlToBracketLabel      string
-	ListOfBracketsLabel    string
-	ListOfThemes           string
-	ThemeHint              HelpQA
-	Start                  string
-	Stop                   string
-	HideTheStages          string
-	HideStagesHint         HelpQA
-	ScaleHint              HelpQA
-	LinkOfWidget           string
-	LinkOfWidgetHint       HelpQA
-	ClearBackground        string
-	ClearBackgroundHint    HelpQA
-	BracketDisplayMode     string
-	BracketDisplayModeHint HelpQA
-	AllMode                string
-	WinnersMode            string
-	LosersMode             string
-	WidgetNotRunning       string
-	ClickStartDescription  string
-	LoadBracket            string
-	FetchData              string
-	AutoRefresh            string
-	AutoRefreshHint        HelpQA
-	ValidationUrlBracket   ValidationUrlBracket
-	FlagsLabel             string
-	FlagPlaceholder        string
-	FlagNames              map[string]string
-	HideLogosLabel         string
-	HideFlagsLabel         string
+	UrlToBracketLabel                string
+	ListOfBracketsLabel              string
+	ListOfThemes                     string
+	ThemeHint                        HelpQA
+	Start                            string
+	Stop                             string
+	HideTheStages                    string
+	HideStagesHint                   HelpQA
+	ScaleHint                        HelpQA
+	LinkOfWidget                     string
+	LinkOfWidgetHint                 HelpQA
+	ClearBackground                  string
+	ClearBackgroundHint              HelpQA
+	BracketDisplayMode               string
+	BracketDisplayModeHint           HelpQA
+	AllMode                          string
+	WinnersMode                      string
+	LosersMode                       string
+	WidgetNotRunning                 string
+	ClickStartDescription            string
+	LoadBracket                      string
+	FetchData                        string
+	AutoRefresh                      string
+	AutoRefreshHint                  HelpQA
+	ChallongeEmbedNotice             string
+	PlatformMismatchTitle            string
+	PlatformMismatchMessage          string
+	OkButtonLabel                    string
+	MatchIdentifier                  string
+	MatchIdentifierHint              HelpQA
+	StartHintSelectClient            string
+	StartHintAuthorizeClient         string
+	StartHintSelectDeliveryClient    string
+	StartHintAuthorizeDeliveryClient string
+	StartHintEnterLink               string
+	ValidationUrlBracket             ValidationUrlBracket
+	FlagsLabel                       string
+	FlagPlaceholder                  string
+	FlagNames                        map[string]string
+	HideLogosLabel                   string
+	HideFlagsLabel                   string
 
 	SlotLabel              string
 	SlotHint               HelpQA
@@ -344,12 +481,42 @@ type WidgetScoreboardPanel struct {
 }
 
 type WidgetElectronicQueuePanel struct {
-	Start       string
-	Stop        string
-	Pause       string
-	Resume      string
-	SearchLabel string
-	AddField    string
+	Start                           string
+	Stop                            string
+	Pause                           string
+	Resume                          string
+	SearchLabel                     string
+	AddField                        string
+	AddQueueButton                  string
+	ImportQueueTitle                string
+	ImportQueueFileButton           string
+	ImportQueueManualButton         string
+	ImportQueueSoon                 string
+	ImportQueueTemplate             string
+	ImportQueueTemplateSuccessTitle string
+	ImportQueueTemplateSuccessMsg   string
+	ImportQueueTemplateError        string
+	ImportQueueDescription          string
+	ImportQueueInvalidJSON          string
+	ImportQueueEmpty                string
+	ImportQueueInvalidItem          string
+	ImportQueueMissingMatchId       string
+	ImportQueueNoParticipants       string
+	ImportQueueError                string
+	ImportQueueImporting            string
+	ImportQueueNoPlatformHint       string
+	ImportBracketTitle              string
+	ImportBracketUrlLabel           string
+	ImportBracketUrlPlaceholder     string
+	ImportBracketUrlRequired        string
+	ImportBracketSubmit             string
+	ImportBracketLoading            string
+	ImportBracketNoMatches          string
+	ImportBracketError              string
+	ImportBracketChallongeOwnedOnly string
+	ImportBracketChallongeNote      string
+	PlatformMismatchMessage         string
+	ValidationUrlBracket            ValidationUrlBracket
 
 	PickParticipantButton      string
 	PickParticipantOrLabel     string
@@ -543,6 +710,8 @@ type IntegrationsPanel struct {
 	ClientSettings        string
 	DeliveryMethodLabel   string
 	TourneyLabel          string
+	ErrorFillParams       string
+	OkButtonLabel         string
 }
 
 type SettingsPanel struct {
@@ -651,6 +820,7 @@ type SettingsPanel struct {
 	HotkeyPagePause                 string
 	HotkeyPageStop                  string
 	HotkeyNextMode                  string
+	HotkeyNextPlayerFilter          string
 	HotkeyNextGame                  string
 	HotkeyScaleUp                   string
 	HotkeyScaleDown                 string
@@ -664,6 +834,7 @@ type SettingsPanel struct {
 	HotkeyOpenHelp                  string
 	HotkeyWidgetNextTheme           string
 	HotkeyWidgetNextSlot            string
+	HotkeyNotificationNextSlot      string
 	HotkeyBracketClearBackground    string
 	HotkeyBracketHideStages         string
 	HotkeyBracketAutoRefresh        string
@@ -704,8 +875,16 @@ type SettingsPanel struct {
 	HotkeyRecording                 string
 	HotkeyAlreadyUsed               string
 
-	LogsTitle        string
-	OpenLogsFolder   string
-	ExportCurrentLog string
-	NoLogs           string
+	LogsTitle                      string
+	OpenLogsFolder                 string
+	ExportCurrentLog               string
+	ExportLogsBySourceTitle        string
+	ExportNotificationsLog         string
+	ExportDataStorageLog           string
+	ExportBracketWidgetLog         string
+	ExportScoreboardWidgetLog      string
+	ExportElectronicQueueWidgetLog string
+	NothingToExportTitle           string
+	NothingToExportMessage         string
+	NoLogs                         string
 }

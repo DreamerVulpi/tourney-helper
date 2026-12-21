@@ -24,21 +24,31 @@ type ParticipantStatsFixture struct {
 	GameName      string
 	GameID        string
 	Rating        int
+	TeamID        *int
 }
 
 type ParticipantAccountFixture struct {
 	ParticipantID int
 	PlatformName  string
 	PlatformID    string
-	DmChannelID   *string
+	ContactData   *string
 	PlatformLogin string
 	IsFound       bool
+}
+
+type TeamFixture struct {
+	Name     string
+	Tag      string
+	PathLogo string
+	Rating   int
+	Temp     int
 }
 
 type SentSetFixture struct {
 	SetID              int64
 	TournamentPlatform string
-	MessengerPlatform  string
+	DeliveryMethod     string
+	DeliveryRef        string
 	TournamentSlug     string
 	State              int
 	SentAtP1           *time.Time
@@ -85,17 +95,51 @@ func InsertParticipantStats(
 			participant_id,
 			game_name,
 			game_id,
-			rating
+			rating,
+			team_id
 		)
-		VALUES($1,$2,$3,$4)
+		VALUES($1,$2,$3,$4,$5)
 	`,
 		f.ParticipantID,
 		f.GameName,
 		f.GameID,
 		f.Rating,
+		f.TeamID,
 	)
 
 	RequireNoError(t, err)
+}
+
+func InsertTeam(
+	t *testing.T,
+	db *sql.DB,
+	f TeamFixture,
+) int {
+	t.Helper()
+
+	var id int
+
+	err := db.QueryRow(`
+		INSERT INTO teams(
+			name,
+			tag,
+			path_logo,
+			rating,
+			temp
+		)
+		VALUES($1,$2,$3,$4,$5)
+		RETURNING id
+	`,
+		f.Name,
+		f.Tag,
+		f.PathLogo,
+		f.Rating,
+		f.Temp,
+	).Scan(&id)
+
+	RequireNoError(t, err)
+
+	return id
 }
 
 func InsertParticipantBan(
@@ -142,7 +186,7 @@ func InsertParticipantAccount(
 			participant_id,
 			platform_name,
 			platform_id,
-			dm_channel_id,
+			contact_data,
 			platform_login,
 			is_found
 		)
@@ -152,7 +196,7 @@ func InsertParticipantAccount(
 		f.ParticipantID,
 		f.PlatformName,
 		f.PlatformID,
-		f.DmChannelID,
+		f.ContactData,
 		f.PlatformLogin,
 		f.IsFound,
 	).Scan(&id)
@@ -175,18 +219,20 @@ func InsertSentSet(
 		INSERT INTO sent_sets(
 			set_id,
 			tournament_platform,
-			messenger_platform,
+			delivery_method,
+			delivery_ref,
 			tournament_slug,
 			state,
 			sent_at_p1,
 			sent_at_p2
 		)
-		VALUES($1,$2,$3,$4,$5,$6,$7)
+		VALUES($1,$2,$3,$4,$5,$6,$7,$8)
 		RETURNING set_id
 	`,
 		f.SetID,
 		f.TournamentPlatform,
-		f.MessengerPlatform,
+		f.DeliveryMethod,
+		f.DeliveryRef,
 		f.TournamentSlug,
 		f.State,
 		f.SentAtP1,

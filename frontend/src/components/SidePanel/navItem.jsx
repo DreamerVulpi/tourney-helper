@@ -14,6 +14,7 @@ export function NavItem({
   status = SERVICE_STATUS.OFF,
   showStatus = true,
   iconOnly = false,
+  dataHint,
 }) {
   const statusClasses = {
     [SERVICE_STATUS.OFF]: "bg-gray-400",
@@ -38,6 +39,7 @@ export function NavItem({
   return (
     <button
       type="button"
+      data-hint={dataHint}
       onClick={handleClick}
       disabled={disabled}
       title={disabled && lockTooltip ? lockTooltip : undefined}

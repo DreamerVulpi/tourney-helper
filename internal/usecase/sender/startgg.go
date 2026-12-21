@@ -31,7 +31,7 @@ type StartggSetAdapter struct {
 	sender.StartggSetAdapter
 }
 
-func NewStartggAdapter(client *startgg.Client, messengerName string, url string, debug bool, game string, contacts map[string]sender.Participant) *StartggSetAdapter {
+func NewStartggAdapter(client *startgg.Client, messengerName string, url string, debug bool, game string, contacts map[string]sender.Participant, gameProvider func() string) *StartggSetAdapter {
 	return &StartggSetAdapter{
 		StartggSetAdapter: sender.StartggSetAdapter{
 			Client:        client,
@@ -40,6 +40,7 @@ func NewStartggAdapter(client *startgg.Client, messengerName string, url string,
 			DebugMode:     debug,
 			Contacts:      contacts,
 			Game:          game,
+			GameProvider:  gameProvider,
 		},
 	}
 }
@@ -134,6 +135,18 @@ func LoadCSV(path string) (map[string]sender.Participant, error) {
 
 func (s *StartggSetAdapter) GetPlatformTournamentName() string {
 	return "Startgg"
+}
+
+func (s *StartggSetAdapter) GetTournamentName(ctx context.Context, slug string) (string, error) {
+	parts := strings.Split(slug, "/")
+	if len(parts) < 2 {
+		return "", fmt.Errorf("GetTournamentName | Startgg | incorrect slug")
+	}
+	tournament, err := s.Client.GetTournament(parts[1])
+	if err != nil {
+		return "", fmt.Errorf("GetTournamentName | Startgg | %w", err)
+	}
+	return tournament.Name, nil
 }
 
 func (s *StartggSetAdapter) GetTournamentSlug() (string, error) {
@@ -253,18 +266,26 @@ func (s *StartggSetAdapter) ConvertContacts(data entityStartgg.Participant) send
 		p.MessengerLogin = "N/D"
 	}
 
-	gameLower := strings.ToLower(s.Game)
-	if strings.Contains(gameLower, "tekken") {
-		p.GameID = data.ConnectedAccounts.Tekken.TekkenID
-		p.GameName = "Tekken8"
-	} else if strings.Contains(gameLower, "sf6") || strings.Contains(gameLower, "street") {
-		p.GameID = data.ConnectedAccounts.SF6.GameID
-		p.GameName = "SF6"
+	game := s.Game
+	if s.GameProvider != nil {
+		game = s.GameProvider()
+	}
+
+	noGame := sender.IsNoGame(game)
+	gameLower := strings.ToLower(game)
+	if !noGame {
+		if strings.Contains(gameLower, "tekken") {
+			p.GameID = data.ConnectedAccounts.Tekken.TekkenID
+			p.GameName = "Tekken8"
+		} else if strings.Contains(gameLower, "sf6") || strings.Contains(gameLower, "street") {
+			p.GameID = data.ConnectedAccounts.SF6.GameID
+			p.GameName = "SF6"
+		}
 	}
 
 	if p.GameID == "" || p.MessengerLogin == "" || p.GameNickname == "" || p.MessengerID == "" {
 		if val, ok := s.Contacts[strings.ToLower(data.GamerTag)]; ok {
-			if p.GameID == "" {
+			if p.GameID == "" && !noGame {
 				p.GameID = val.GameID
 				p.GameName = val.GameName
 			}
@@ -280,6 +301,10 @@ func (s *StartggSetAdapter) ConvertContacts(data entityStartgg.Participant) send
 		}
 	}
 
+	if noGame {
+		p.GameID = "N/D"
+		p.GameName = "N/D"
+	}
 	if p.GameID == "" {
 		p.GameID = "N/D"
 	}

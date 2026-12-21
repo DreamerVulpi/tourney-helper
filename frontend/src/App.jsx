@@ -36,6 +36,7 @@ import SettingsPanel from "./pages/SettingsPanel.jsx";
 import { useToolsLocked } from "./hooks/App/useToolsLocked.jsx";
 import WindowTitleBar from "./components/WindowTitleBar.jsx";
 import PanelPasswordsModal from "./components/modals/PanelPasswordsModal.jsx";
+import LogToasts from "./components/LogToasts.jsx";
 
 const App = () => {
   // ---- UI ----
@@ -59,7 +60,15 @@ const App = () => {
     debouncedSaveTools,
   } = useAutoSave();
 
-  const { updateConfig, selectWidgetSlot, renameWidgetSlot, resetWidgetSlot } = useConfigUpdater({
+  const {
+    updateConfig,
+    selectWidgetSlot,
+    renameWidgetSlot,
+    resetWidgetSlot,
+    selectNotificationSlot,
+    renameNotificationSlot,
+    resetNotificationSlot,
+  } = useConfigUpdater({
     isLoaded,
     debouncedSaveSettings,
     debouncedSaveWidgets,
@@ -133,7 +142,7 @@ const App = () => {
   // Detail description components for Light/Dark themes 
   const themeClasses = useThemeClasses(getThemeClasses);
   // State for modal "Monitoring"
-  const [report, setReport] = useState({isOpen: false});
+  const [report, setReport] = useState({ isOpen: false, hidden: false });
 
 
   // Status of projects
@@ -336,12 +345,17 @@ const App = () => {
                     setIsProcessing={setIsProcessing}
                     report={report}
                     setReport={setReport}
+                    selectNotificationSlot={selectNotificationSlot}
+                    renameNotificationSlot={renameNotificationSlot}
+                    resetNotificationSlot={resetNotificationSlot}
                   />
                 )}
 
                 {activeTab === "dbPlayers" && (
                   <DatabasePanel
                     locale={locale.DatabasePanel}
+                    scoreboardLocale={locale.WidgetScoreboardPanel}
+                    updateConfig={updateConfig}
                   />
                 )}
                 <div
@@ -446,6 +460,9 @@ const App = () => {
         themeClasses={themeClasses}
         onClose={closePendingPanelPasswords}
       />
+      {locale && (
+        <LogToasts enabled={hideLogsWindow} locale={locale.LogPanel} />
+      )}
       </div>
   );
 };

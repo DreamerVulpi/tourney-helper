@@ -11,7 +11,6 @@ import {
   Square,
   Play,
   List,
-  Wallpaper,
   GitGraph,
   ZoomIn,
   Layers,
@@ -21,6 +20,7 @@ import {
   Loader2,
   AlertCircle,
   RefreshCw,
+  Hash,
   Link2,
   Boxes,
   Pencil,
@@ -39,8 +39,10 @@ import { useGetListThemes } from "../hooks/WidgetBracketPanel/useGetListThemes.j
 import { EmptyState } from "../components/ui/EmptyState.jsx";
 import { CopyButton } from "../components/ui/CopyButton.jsx";
 import { HelpHint } from "../components/ui/HelpHint.jsx";
+import { StartHint } from "../components/ui/StartHint.jsx";
 import PromptModal from "../components/modals/PromptModal.jsx";
 import ConfirmModal from "../components/modals/ConfirmModal.jsx";
+import { MessageBox } from "../components/modals/MessageBox.jsx";
 import { ValidateTournamentURL, ParseTournamentURLForWidget, OpenURL } from "../../wailsjs/go/application/App.js"
 import { debounce } from "../utils/debounce.jsx";
 import { UrlValidationMessage } from "../hooks/App/useValidationUrl.jsx";
@@ -67,6 +69,7 @@ const buildBracketURL = (
     hideStages,
     bracketMode,
     autoRefresh,
+    showMatchIdentifier,
     preview = false,
     cacheBust = false,
   },
@@ -82,6 +85,7 @@ const buildBracketURL = (
   params.set("hideRounds", hideStages ? "1" : "0");
   params.set("bracketMode", bracketMode || "all");
   params.set("autoRefresh", autoRefresh ? "1" : "0");
+  params.set("showMatchIdentifier", showMatchIdentifier ? "1" : "0");
 
   if (cacheBust) params.set("_ts", String(Date.now()));
 
@@ -146,11 +150,15 @@ const WidgetBracketPanel = ({
   const [playerPathActive, setPlayerPathActive] = useState(false);
   const [slotRename, setSlotRename] = useState({ open: false, index: null });
   const [slotReset, setSlotReset] = useState({ open: false, index: null });
+  const [platformMismatchOpen, setPlatformMismatchOpen] = useState(false);
+  const [startHint, setStartHint] = useState(null);
+  const closeStartHint = useCallback(() => setStartHint(null), []);
 
-  const clearBackground = bracket?.clearBackground ?? false;
+  const clearBackground = true;
   const hideStages      = bracket?.hideStages      ?? false;
   const bracketMode     = bracket?.bracketMode     ?? "all";
   const autoRefresh     = bracket?.autoRefresh     ?? false;
+  const showMatchIdentifier = bracket?.showMatchIdentifier ?? false;
 
   const settings = useAppStore((s) => s.settings);
   const rawBracketWidgetLanguage = String(
@@ -162,8 +170,23 @@ const WidgetBracketPanel = ({
   const widgetLang = bracketWidgetLanguage || lang;
   const selections = settings?.integrationsSelections || {};
   const authorizations = useAppStore((s) => s.authorizations);
+  const hasAuthorizedTournamentClient = useMemo(
+    () =>
+      ["startgg", "challonge"].some((platform) =>
+        (authorizations?.[platform]?.slots || []).some(
+          (slot) => slot?.status === "authorized",
+        ),
+      ),
+    [authorizations],
+  );
 
   const bracketRef = selections?.widgetBracket?.tourney?.[0] ?? null;
+  const bracketPlatform = bracketRef?.split(":")[0] || "startgg";
+  const isChallonge = bracketPlatform === "challonge";
+  const isPlatformMismatch =
+    urlValidation.valid === true &&
+    !!urlValidation.platform &&
+    urlValidation.platform !== bracketPlatform;
 
   const handleWidgetBracketToggle = useStartToggle(
     isWidgetBracketRunning,
@@ -173,6 +196,14 @@ const WidgetBracketPanel = ({
     setStatusWidgetBracket,
     { ref: bracketRef, authorizations, widgets },
   );
+
+  const requestWidgetBracketToggle = useCallback(() => {
+    if (!isWidgetBracketRunning && isPlatformMismatch) {
+      setPlatformMismatchOpen(true);
+      return;
+    }
+    handleWidgetBracketToggle();
+  }, [handleWidgetBracketToggle, isPlatformMismatch, isWidgetBracketRunning]);
 
   const handleRenameSlot = useCallback(
     (newName) => {
@@ -205,7 +236,7 @@ const WidgetBracketPanel = ({
     }
 
     try {
-      const id = await ParseTournamentURLForWidget("startgg", rawUrl);
+      const id = await ParseTournamentURLForWidget(bracketPlatform, rawUrl);
       updateConfig("widgets", {
         bracket: { urlToTournament: rawUrl, bracketId: id },
       });
@@ -215,7 +246,7 @@ const WidgetBracketPanel = ({
       });
     }
   }, 300),
-  [updateConfig],
+  [updateConfig, bracketPlatform],
 );
 
   const debouncedValidateUrl = useMemo(
@@ -254,12 +285,13 @@ const WidgetBracketPanel = ({
       return;
     }
 
-    if (lastValidatedUrlRef.current === urlToTournament) return;
-    lastValidatedUrlRef.current = urlToTournament;
+    const validationKey = `${bracketPlatform}|${urlToTournament}`;
+    if (lastValidatedUrlRef.current === validationKey) return;
+    lastValidatedUrlRef.current = validationKey;
 
     debouncedValidateUrl(urlToTournament);
     debouncedParseGridId(urlToTournament);
-  }, [urlToTournament]);
+  }, [urlToTournament, bracketPlatform, debouncedValidateUrl, debouncedParseGridId]);
 
   const handleTournamentUrlChange = useCallback(
     (value) => {
@@ -281,12 +313,6 @@ const WidgetBracketPanel = ({
 
   // ---------- Обработчики тумблеров ----------
   // Обновляем флаги в App через setBracketFlags (functional update)
-  const handleClearBackgroundChange = useCallback((value) => {
-    updateConfig("widgets", {
-      bracket: { clearBackground: value },
-    });
-  }, [updateConfig]);
-
   const handleHideStagesChange = useCallback((value) => {
     updateConfig("widgets", {
       bracket: { hideStages: value },
@@ -315,6 +341,12 @@ const WidgetBracketPanel = ({
   const handleAutoRefreshChange = useCallback((value) => {
     updateConfig("widgets", {
       bracket: { autoRefresh: value },
+    });
+  }, [updateConfig]);
+
+  const handleShowMatchIdentifierChange = useCallback((value) => {
+    updateConfig("widgets", {
+      bracket: { showMatchIdentifier: value },
     });
   }, [updateConfig]);
 
@@ -353,6 +385,7 @@ const WidgetBracketPanel = ({
           hideStages,
           bracketMode,
           autoRefresh,
+          showMatchIdentifier,
           preview: true,
           cacheBust: true,
       }));
@@ -383,6 +416,7 @@ const WidgetBracketPanel = ({
                       hideRounds: hideStages,
                       bracketMode: bracketMode,
                       autoRefresh: autoRefresh,
+                      showMatchIdentifier: showMatchIdentifier,
                       lang: widgetLang,
                   },
               },
@@ -398,6 +432,7 @@ const WidgetBracketPanel = ({
       hideStages,
       bracketMode,
       autoRefresh,
+      showMatchIdentifier,
       widgetLang,
       isWidgetBracketRunning,
       iframeSrc,
@@ -451,6 +486,52 @@ const WidgetBracketPanel = ({
 
   const isClientAuthorized = selectedClient?.status === "authorized";
 
+  const showStartHint = useCallback(() => {
+    if (isProcessing || isWidgetBracketRunning) return;
+
+    if (!bracketRef) {
+      if (!hasAuthorizedTournamentClient) {
+        setStartHint({
+          target: "integrations",
+          position: "right",
+          message: locale.StartHintAuthorizeClient,
+        });
+      } else {
+        setStartHint({
+          target: "bracket-oauth-client",
+          position: "below",
+          message: locale.StartHintSelectClient,
+        });
+      }
+      return;
+    }
+
+    if (!isClientAuthorized) {
+      setStartHint({
+        target: "integrations",
+        position: "right",
+        message: locale.StartHintAuthorizeClient,
+      });
+      return;
+    }
+
+    if (urlValidation.valid !== true) {
+      setStartHint({
+        target: "bracket-url",
+        position: "left",
+        message: locale.StartHintEnterLink,
+      });
+    }
+  }, [
+    bracketRef,
+    hasAuthorizedTournamentClient,
+    isClientAuthorized,
+    isProcessing,
+    isWidgetBracketRunning,
+    locale,
+    urlValidation.valid,
+  ]);
+
   const isStartDisabled =
     isProcessing ||
     isWidgetBracketRunning ||
@@ -464,16 +545,16 @@ const WidgetBracketPanel = ({
 
   useHotkeyAction("pageStart", () => {
     if (isStartDisabled) return;
-    handleWidgetBracketToggle();
+    requestWidgetBracketToggle();
   }, isHotkeyPageActive);
 
   useHotkeyAction("pageStop", () => {
     if (!isWidgetBracketRunning || isStopDisabled) return;
-    handleWidgetBracketToggle();
+    requestWidgetBracketToggle();
   }, isHotkeyPageActive);
 
   useHotkeyAction("widgetNextTheme", () => {
-    if (themeOptions.length === 0) return;
+    if (isChallonge || themeOptions.length === 0) return;
     const currentIndex = themeOptions.findIndex(
       (option) => option.value === themeBracket,
     );
@@ -488,6 +569,7 @@ const WidgetBracketPanel = ({
   }, isHotkeyPageActive);
 
   useHotkeyAction("nextMode", () => {
+    if (isChallonge) return;
     const modes = ["all", "winners", "losers"];
     const currentIndex = modes.indexOf(bracketMode);
     handleBracketModeChange(modes[(currentIndex + 1) % modes.length]);
@@ -501,15 +583,13 @@ const WidgetBracketPanel = ({
     handleScaleChange(clampScale(readyScale - 0.05));
   }, isHotkeyPageActive);
 
-  useHotkeyAction("bracketClearBackground", () => {
-    handleClearBackgroundChange(!clearBackground);
-  });
-
   useHotkeyAction("bracketHideStages", () => {
+    if (isChallonge) return;
     handleHideStagesChange(!hideStages);
   });
 
   useHotkeyAction("bracketAutoRefresh", () => {
+    if (isChallonge) return;
     handleAutoRefreshChange(!autoRefresh);
   });
 
@@ -579,31 +659,33 @@ const WidgetBracketPanel = ({
                     />
 
                     {/* Плавающая панель сверху */}
-                    <div className="absolute top-4 right-4 z-10 flex flex-col gap-2 w-80">
-                        <ToggleSwitch
-                            solid={true}
-                            disabled={playerPathActive}
-                            label={
-                                <>
-                                    {locale.BracketDisplayMode}
-                                    <HotkeyHint
-                                        actionId="nextMode"
-                                        hint={locale.BracketDisplayModeHint}
-                                        themeClasses={themeClasses}
-                                    />
-                                </>
-                            }
-                            value={bracketMode}
-                            options={[
-                                { value: "all", label: locale.AllMode, icon: Layers },
-                                { value: "winners", label: locale.WinnersMode, icon: GitBranch },
-                                { value: "losers", label: locale.LosersMode, icon: GitGraph },
-                            ]}
-                            color="amber"
-                            themeClasses={themeClasses}
-                            onChange={handleBracketModeChange}
-                        />
-                    </div>
+                    {!isChallonge && (
+                      <div className="absolute top-4 right-4 z-10 flex flex-col gap-2 w-80">
+                          <ToggleSwitch
+                              solid={true}
+                              disabled={playerPathActive}
+                              label={
+                                  <>
+                                      {locale.BracketDisplayMode}
+                                      <HotkeyHint
+                                          actionId="nextMode"
+                                          hint={locale.BracketDisplayModeHint}
+                                          themeClasses={themeClasses}
+                                      />
+                                  </>
+                              }
+                              value={bracketMode}
+                              options={[
+                                  { value: "all", label: locale.AllMode, icon: Layers },
+                                  { value: "winners", label: locale.WinnersMode, icon: GitBranch },
+                                  { value: "losers", label: locale.LosersMode, icon: GitGraph },
+                              ]}
+                              color="amber"
+                              themeClasses={themeClasses}
+                              onChange={handleBracketModeChange}
+                          />
+                      </div>
+                    )}
 
                     <div className="absolute bottom-4 left-3 z-10 flex w-72 flex-col gap-2">
                       {isWidgetBracketRunning && settingsPanelUrl && (
@@ -770,6 +852,7 @@ const WidgetBracketPanel = ({
                 <Field
                     label={locale.UrlToBracketLabel + "*"}
                     witdh="320"
+                    dataHint="bracket-url"
                     icon={Globe}
                     onChange={handleTournamentUrlChange}
                     value={urlToTournament}
@@ -780,76 +863,89 @@ const WidgetBracketPanel = ({
                     theme={theme}
                     locale={locale.ValidationUrlBracket}
                 />
+                {isChallonge && (
+                  <MessageBox
+                    icon={AlertCircle}
+                    iconColor="text-amber-500"
+                    borderClass="bg-amber-500/10 border-amber-500/20"
+                    textClass={theme === "dark" ? "text-slate-300" : "text-slate-600"}
+                  >
+                    {locale.ChallongeEmbedNotice}
+                  </MessageBox>
+                )}
             </div>
-            <Field
-              variant="select"
-              label={
-                <>
-                  {locale.ListOfThemes}
-                  <HotkeyHint
-                    actionId="widgetNextTheme"
-                    hint={locale.ThemeHint}
-                    themeClasses={themeClasses}
-                  />
-                </>
-              }
-              icon={Paintbrush}
-              onChange={handleThemeBracketChange}
-              value={themeBracket}
-              themeClasses={themeClasses}
-              items={themeOptions}
-            />
-            <ToggleSwitch
-              label={
-                <>
-                  {locale.ClearBackground}
-                  <HotkeyHint
-                    actionId="bracketClearBackground"
-                    hint={locale.ClearBackgroundHint}
-                    themeClasses={themeClasses}
-                  />
-                </>
-              }
-              icon={Wallpaper}
-              checked={clearBackground}
-              color="amber"
-              themeClasses={themeClasses}
-              onChange={handleClearBackgroundChange}
-            />
-            <ToggleSwitch
-              label={
-                <>
-                  {locale.HideTheStages}
-                  <HotkeyHint
-                    actionId="bracketHideStages"
-                    hint={locale.HideStagesHint}
-                    themeClasses={themeClasses}
-                  />
-                </>
-              }
-              icon={List}
-              checked={hideStages}
-              color="amber"
-              themeClasses={themeClasses}
-              onChange={handleHideStagesChange}
-            />
-            <ToggleSwitch
-              label={
-                <>
-                  {locale.AutoRefresh}
-                  <HotkeyHint
-                    actionId="bracketAutoRefresh"
-                    hint={locale.AutoRefreshHint}
-                    themeClasses={themeClasses}
-                  />
-                </>
-              }
-              icon={RefreshCw}
-              checked={autoRefresh}
-              color="amber"
-              themeClasses={themeClasses}
-              onChange={handleAutoRefreshChange}
-            />
+            {!isChallonge && (
+              <>
+                <Field
+                  variant="select"
+                  label={
+                    <>
+                      {locale.ListOfThemes}
+                      <HotkeyHint
+                        actionId="widgetNextTheme"
+                        hint={locale.ThemeHint}
+                        themeClasses={themeClasses}
+                      />
+                    </>
+                  }
+                  icon={Paintbrush}
+                  onChange={handleThemeBracketChange}
+                  value={themeBracket}
+                  themeClasses={themeClasses}
+                  items={themeOptions}
+                />
+                <ToggleSwitch
+                  label={
+                    <>
+                      {locale.HideTheStages}
+                      <HotkeyHint
+                        actionId="bracketHideStages"
+                        hint={locale.HideStagesHint}
+                        themeClasses={themeClasses}
+                      />
+                    </>
+                  }
+                  icon={List}
+                  checked={hideStages}
+                  color="amber"
+                  themeClasses={themeClasses}
+                  onChange={handleHideStagesChange}
+                />
+                <ToggleSwitch
+                  label={
+                    <>
+                      {locale.AutoRefresh}
+                      <HotkeyHint
+                        actionId="bracketAutoRefresh"
+                        hint={locale.AutoRefreshHint}
+                        themeClasses={themeClasses}
+                      />
+                    </>
+                  }
+                  icon={RefreshCw}
+                  checked={autoRefresh}
+                  color="amber"
+                  themeClasses={themeClasses}
+                  onChange={handleAutoRefreshChange}
+                />
+                <ToggleSwitch
+                  label={
+                    <>
+                      {locale.MatchIdentifier}
+                      <HelpHint
+                        hint={locale.MatchIdentifierHint}
+                        themeClasses={themeClasses}
+                      />
+                    </>
+                  }
+                  icon={Hash}
+                  checked={showMatchIdentifier}
+                  color="amber"
+                  themeClasses={themeClasses}
+                  onChange={handleShowMatchIdentifierChange}
+                />
+              </>
+            )}
           </div>
           <ButtonFooter
             absolute={false}
@@ -859,9 +955,10 @@ const WidgetBracketPanel = ({
                 icon={isWidgetBracketRunning ? Square : Play}
                 loading={isProcessing}
                 disabled={isWidgetBracketRunning ? isStopDisabled : isStartDisabled}
+                onDisabledClick={!isWidgetBracketRunning && !isProcessing ? showStartHint : undefined}
                 className={getButtonStyle}
                 iconClassName="fill-white"
-                onClick={handleWidgetBracketToggle}
+                onClick={requestWidgetBracketToggle}
             >
                 {isWidgetBracketRunning ? locale.Stop : locale.Start}
             </ActionButton>
@@ -890,6 +987,26 @@ const WidgetBracketPanel = ({
         resetLabel={locale.ResetSlotNameButton}
         icon={Pencil}
         iconColor="amber"
+        theme={theme}
+        themeClasses={themeClasses}
+      />
+
+      <StartHint hint={startHint} onClose={closeStartHint} theme={theme} />
+
+      <ConfirmModal
+        isOpen={platformMismatchOpen}
+        onClose={() => setPlatformMismatchOpen(false)}
+        onConfirm={() => setPlatformMismatchOpen(false)}
+        title={locale.PlatformMismatchTitle}
+        message={locale.PlatformMismatchMessage}
+        confirmLabel={locale.OkButtonLabel}
+        icon={AlertCircle}
+        iconColor="amber"
+        iconColorClass="text-amber-500"
+        borderClass={theme === "dark" ? "bg-amber-500/10 border-amber-500/20" : "bg-amber-50 border-amber-200"}
+        textClass={theme === "dark" ? "text-amber-300" : "text-amber-700"}
+        confirmTone="amber"
+        danger={false}
         theme={theme}
         themeClasses={themeClasses}
       />

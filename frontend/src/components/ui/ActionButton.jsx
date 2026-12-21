@@ -14,14 +14,17 @@ export const ActionButton = React.memo(function ActionButton({
   title,
 
   onClick,
+  onDisabledClick,
 }) {
   const isDisabled = disabled || loading;
+  const disabledClickable = isDisabled && typeof onDisabledClick === "function";
 
   return (
     <button
       type="button"
-      disabled={isDisabled}
-      onClick={onClick}
+      disabled={isDisabled && !disabledClickable}
+      aria-disabled={isDisabled}
+      onClick={disabledClickable ? onDisabledClick : onClick}
       title={title}
       aria-label={title}
       className={`

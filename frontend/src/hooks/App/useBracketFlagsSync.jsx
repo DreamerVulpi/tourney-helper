@@ -21,10 +21,11 @@ export function useBracketFlagsSync() {
       : programLang;
 
     const flags = {
-      transparent: !!bracket.clearBackground,
+      transparent: true,
       hideRounds:  !!bracket.hideStages,
       bracketMode: bracket.bracketMode || "all",
       autoRefresh: !!bracket.autoRefresh,
+      showMatchIdentifier: !!bracket.showMatchIdentifier,
       bracketId:   bracket.bracketId || "",
       theme:       bracket.theme || "",
       lang:        widgetLang || "",

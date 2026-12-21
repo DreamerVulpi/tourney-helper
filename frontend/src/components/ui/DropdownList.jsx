@@ -156,7 +156,7 @@ export function DropdownList({
 
         <ChevronDown
           size={iconSize}
-          className={`opacity-60 shrink-0 transition-transform ${
+          className={`opacity-60 shrink-0 translate-x-0.5 transition-transform ${
             isOpen ? "rotate-180" : ""
           }`}
         />

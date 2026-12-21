@@ -8,6 +8,8 @@ import (
 	"io"
 	"log"
 	"net/http"
+
+	infraChallonge "github.com/dreamervulpi/tourney-helper/internal/infrastructure/challonge"
 )
 
 func (ac *AuthClient) GetDiscordMe(ctx context.Context) (*Identity, error) {
@@ -53,8 +55,6 @@ func (ac *AuthClient) GetChallongeMe(ctx context.Context) (*Identity, error) {
 
 	req.Header.Set("Content-Type", "application/vnd.api+json")
 	req.Header.Set("Accept", "application/json")
-
-	req.Header.Set("Authorization", "Bearer OauthTokenGoesInPlaceOfThis")
 	req.Header.Set("Authorization-Type", "v2")
 
 	resp, err := ac.HTTPClient.Do(req)
@@ -64,7 +64,12 @@ func (ac *AuthClient) GetChallongeMe(ctx context.Context) (*Identity, error) {
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("getChallongeMe | challonge API error: status %d", resp.StatusCode)
+		body, _ := io.ReadAll(resp.Body)
+		return nil, infraChallonge.NewAPIError(
+			resp.StatusCode,
+			body,
+			infraChallonge.ParseRetryAfter(resp.Header.Get("Retry-After")),
+		)
 	}
 
 	var response struct {

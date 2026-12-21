@@ -2,7 +2,8 @@ import { Copy, Check } from "lucide-react";
 import { useClipboard } from "../../hooks/useClipboard.jsx";
 
 export function CopyButton({
-  text,
+  text = "",
+  resolveText,
   timeout = 2000,
   className = "",
   paddingClass = "p-1.5",
@@ -11,9 +12,15 @@ export function CopyButton({
 }) {
   const { copied, copy } = useClipboard(timeout);
 
+  const handleCopy = async () => {
+    const value = resolveText ? await resolveText() : text;
+    if (!value) return;
+    await copy(value);
+  };
+
   return (
     <button
-      onClick={() => copy(text)}
+      onClick={handleCopy}
       className={`
         inline-flex
         items-center

@@ -23,6 +23,7 @@ export function Modal({
   offset = 8,
   placement = "top",
   portal = false,
+  fill = false,
   cardClassName = "",
 }) {
   if (!isOpen) return null;
@@ -49,6 +50,7 @@ export function Modal({
       offset={offset}
       placement={placement}
       portal={portal}
+      fill={fill}
       closeOnOverlay={closeOnOverlay}
     >
       <div
@@ -99,9 +101,11 @@ export function Modal({
         </div>
 
         {/* Footer */}
-        <div className={`p-6 border-t ${themeClasses.divider}`}>
-          {footer}
-        </div>
+        {footer && (
+          <div className={`p-6 border-t ${themeClasses.divider}`}>
+            {footer}
+          </div>
+        )}
       </div>
     </ModalContainer>
   );

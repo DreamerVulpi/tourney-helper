@@ -236,13 +236,13 @@ func normalizeElectronicQueueEntryForMode(entry entityWidgets.ElectronicQueueEnt
 func electronicQueueListSelection(mode string) string {
 	switch mode {
 	case electronicQueueModeOffline:
-		return `id, COALESCE(strftime('%H:%M', created_at, 'localtime'), '') AS created_time, table_id, match_id, start_at, format, participants, status, results, '[0,0,0,0,0]' AS trial_flags, broadcast, COALESCE(strftime('%s', completed_at), 0) AS completed_epoch, 0 AS position`
+		return `id, COALESCE(strftime('%H:%M', created_at, 'localtime'), '') AS created_time, table_id, match_id, start_at, format, participants, status, results, '[0,0,0,0,0]' AS trial_flags, broadcast, COALESCE(strftime('%s', completed_at), 0) AS completed_epoch, position`
 	case electronicQueueModeDuels:
 		return `id, COALESCE(strftime('%H:%M', created_at, 'localtime'), '') AS created_time, '' AS table_id, '' AS match_id, '' AS start_at, format, participants, status, results, '[0,0,0,0,0]' AS trial_flags, broadcast, COALESCE(strftime('%s', completed_at), 0) AS completed_epoch, position`
 	case electronicQueueModeTrial:
 		return `id, COALESCE(strftime('%H:%M', created_at, 'localtime'), '') AS created_time, '' AS table_id, '' AS match_id, '' AS start_at, format, participants, status, '["",""]' AS results, trial_flags, broadcast, COALESCE(strftime('%s', completed_at), 0) AS completed_epoch, 0 AS position`
 	default:
-		return `id, COALESCE(strftime('%H:%M', created_at, 'localtime'), '') AS created_time, '' AS table_id, match_id, '' AS start_at, format, participants, status, results, '[0,0,0,0,0]' AS trial_flags, broadcast, COALESCE(strftime('%s', completed_at), 0) AS completed_epoch, 0 AS position`
+		return `id, COALESCE(strftime('%H:%M', created_at, 'localtime'), '') AS created_time, '' AS table_id, match_id, '' AS start_at, format, participants, status, results, '[0,0,0,0,0]' AS trial_flags, broadcast, COALESCE(strftime('%s', completed_at), 0) AS completed_epoch, position`
 	}
 }
 
@@ -263,7 +263,9 @@ func (db *Database) ListElectronicQueue(ctx context.Context, mode string) ([]ent
 			END,
 			created_at DESC,
 			id DESC`
-	if mode == electronicQueueModeDuels {
+	if mode == electronicQueueModeDuels ||
+		mode == electronicQueueModeOnline ||
+		mode == electronicQueueModeOffline {
 		orderBy = `position ASC, created_at DESC, id DESC`
 	}
 
@@ -359,10 +361,16 @@ func (db *Database) AddElectronicQueueEntry(ctx context.Context, mode string, en
 
 	switch mode {
 	case electronicQueueModeOffline:
+		var position int
+		if err := db.Conn.QueryRowContext(ctx, fmt.Sprintf(`
+			SELECT COALESCE(MAX(position), 0) + 1 FROM %s
+		`, table)).Scan(&position); err != nil {
+			return entityWidgets.ElectronicQueueEntry{}, fmt.Errorf("db | failed to compute offline position: %w", err)
+		}
 		res, err = db.Conn.ExecContext(ctx, fmt.Sprintf(`
-			INSERT INTO %s (table_id, match_id, start_at, format, participants, status, results, broadcast, completed_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, %s, CURRENT_TIMESTAMP)
-		`, table, completedExpr), entry.TableID, entry.MatchID, entry.StartAt, entry.Format, participants, entry.Status, results, entry.Broadcast, entry.Status)
+			INSERT INTO %s (table_id, match_id, start_at, format, participants, status, results, broadcast, position, completed_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, %s, CURRENT_TIMESTAMP)
+		`, table, completedExpr), entry.TableID, entry.MatchID, entry.StartAt, entry.Format, participants, entry.Status, results, entry.Broadcast, position, entry.Status)
 	case electronicQueueModeDuels:
 		var position int
 		if err := db.Conn.QueryRowContext(ctx, fmt.Sprintf(`
@@ -380,10 +388,16 @@ func (db *Database) AddElectronicQueueEntry(ctx context.Context, mode string, en
 			VALUES (?, ?, ?, ?, ?, %s, CURRENT_TIMESTAMP)
 		`, table, completedExpr), entry.Format, participants, entry.Status, trialFlags, entry.Broadcast, entry.Status)
 	default:
+		var position int
+		if err := db.Conn.QueryRowContext(ctx, fmt.Sprintf(`
+			SELECT COALESCE(MAX(position), 0) + 1 FROM %s
+		`, table)).Scan(&position); err != nil {
+			return entityWidgets.ElectronicQueueEntry{}, fmt.Errorf("db | failed to compute online position: %w", err)
+		}
 		res, err = db.Conn.ExecContext(ctx, fmt.Sprintf(`
-			INSERT INTO %s (match_id, format, participants, status, results, broadcast, completed_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, %s, CURRENT_TIMESTAMP)
-		`, table, completedExpr), entry.MatchID, entry.Format, participants, entry.Status, results, entry.Broadcast, entry.Status)
+			INSERT INTO %s (match_id, format, participants, status, results, broadcast, position, completed_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, %s, CURRENT_TIMESTAMP)
+		`, table, completedExpr), entry.MatchID, entry.Format, participants, entry.Status, results, entry.Broadcast, position, entry.Status)
 	}
 	if err != nil {
 		return entityWidgets.ElectronicQueueEntry{}, fmt.Errorf("db | failed to add electronic queue row: %w", err)
@@ -679,10 +693,16 @@ func (db *Database) DeleteElectronicQueueEntry(ctx context.Context, mode string,
 // ReorderElectronicQueueEntries persists a manual order for duels entries.
 func (db *Database) ReorderElectronicQueueEntries(ctx context.Context, mode string, ids []int) error {
 	mode = normalizeElectronicQueueMode(mode)
-	if mode != electronicQueueModeDuels || len(ids) == 0 {
+	if len(ids) == 0 {
+		return nil
+	}
+	switch mode {
+	case electronicQueueModeDuels, electronicQueueModeOnline, electronicQueueModeOffline:
+	default:
 		return nil
 	}
 
+	table := electronicQueueTableName(mode)
 	tx, err := db.Conn.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("db | failed to begin queue reorder: %w", err)
@@ -690,11 +710,11 @@ func (db *Database) ReorderElectronicQueueEntries(ctx context.Context, mode stri
 	defer tx.Rollback()
 
 	for index, id := range ids {
-		if _, err := tx.ExecContext(ctx, `
-			UPDATE electronic_queue_duels
+		if _, err := tx.ExecContext(ctx, fmt.Sprintf(`
+			UPDATE %s
 			SET position = ?, updated_at = CURRENT_TIMESTAMP
 			WHERE id = ?
-		`, index+1, id); err != nil {
+		`, table), index+1, id); err != nil {
 			return fmt.Errorf("db | failed to reorder queue entry: %w", err)
 		}
 	}

@@ -16,6 +16,7 @@ func TestSentSet_Add(t *testing.T) {
 		100,
 		"startgg",
 		"discord",
+		"discord:0",
 		"test-tournament",
 		&state,
 		nil,
@@ -30,7 +31,7 @@ func TestSentSet_Add(t *testing.T) {
 		id,
 	)
 
-	set, err := repository.Get(ctx, id)
+	set, err := repository.Get(ctx, id, "startgg", "discord:0")
 
 	testutil.RequireNoError(t, err)
 
@@ -43,7 +44,7 @@ func TestSentSet_Add(t *testing.T) {
 	testutil.RequireEqual(
 		t,
 		"discord",
-		set.MessengerPlatform,
+		set.DeliveryMethod,
 	)
 }
 
@@ -56,7 +57,8 @@ func TestSentSet_Add_UpdateConflict(t *testing.T) {
 		testutil.SentSetFixture{
 			SetID:              100,
 			TournamentPlatform: "startgg",
-			MessengerPlatform:  "discord",
+			DeliveryMethod:     "discord",
+			DeliveryRef:        "discord:0",
 			TournamentSlug:     "old",
 			State:              1,
 		},
@@ -69,6 +71,7 @@ func TestSentSet_Add_UpdateConflict(t *testing.T) {
 		100,
 		"startgg",
 		"discord",
+		"discord:0",
 		"new",
 		&state,
 		nil,
@@ -77,7 +80,7 @@ func TestSentSet_Add_UpdateConflict(t *testing.T) {
 
 	testutil.RequireNoError(t, err)
 
-	set, err := repository.Get(ctx, 100)
+	set, err := repository.Get(ctx, 100, "startgg", "discord:0")
 
 	testutil.RequireNoError(t, err)
 

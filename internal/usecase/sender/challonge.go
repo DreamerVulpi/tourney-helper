@@ -2,14 +2,13 @@ package sender
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"strconv"
-
-	"fmt"
+	"strings"
 
 	entityChallonge "github.com/dreamervulpi/tourney-helper/internal/entity/challonge"
 	"github.com/dreamervulpi/tourney-helper/internal/entity/sender"
-	entitySender "github.com/dreamervulpi/tourney-helper/internal/entity/sender"
 	"github.com/dreamervulpi/tourney-helper/internal/infrastructure/challonge"
 )
 
@@ -17,103 +16,226 @@ type ChallongeMatchAdapter struct {
 	sender.ChallongeMatchAdapter
 }
 
-// TODO: Check empty fields
-func NewChallongeAdapter(client *challonge.Client, url string, debug bool, contacts map[string]sender.Participant) ChallongeMatchAdapter {
+func NewChallongeAdapter(
+	client sender.ChallongeClient,
+	messengerName string,
+	url string,
+	debug bool,
+	game string,
+	contacts map[string]sender.Participant,
+	gameProvider func() string,
+) ChallongeMatchAdapter {
 	return ChallongeMatchAdapter{
 		ChallongeMatchAdapter: sender.ChallongeMatchAdapter{
 			Client:          client,
 			UrlToTournament: url,
+			MessengerName:   messengerName,
 			DebugMode:       debug,
+			Game:            game,
+			GameProvider:    gameProvider,
+			Contacts:        contacts,
 		},
 	}
 }
 
 func (c ChallongeMatchAdapter) GetPlatformTournamentName() string {
-	return "challonge"
+	return "Challonge"
 }
 
 func (c ChallongeMatchAdapter) GetTournamentSlug() (string, error) {
-	return c.UrlToTournament, nil
+	slug := challonge.ExtractSlug(c.UrlToTournament)
+	if slug == "" {
+		return "", fmt.Errorf("GetTournamentSlug | Challonge | empty tournament slug")
+	}
+	return slug, nil
 }
 
-func (c ChallongeMatchAdapter) GetSetsData(ctx context.Context, slug string) ([]entitySender.SetData, error) {
-	// TODO: Complete method
+func (c ChallongeMatchAdapter) GetTournamentName(ctx context.Context, slug string) (string, error) {
+	slug = c.slugOrURL(slug)
+	tournament, err := c.Client.GetTournament(ctx, slug)
+	if err != nil {
+		return "", fmt.Errorf("GetTournamentName | Challonge | %w", err)
+	}
+	return tournament.Name, nil
+}
 
-	tournament, err := c.Client.GetTournament(ctx, c.UrlToTournament)
+func (c ChallongeMatchAdapter) GetSetsData(ctx context.Context, slug string) ([]sender.SetData, error) {
+	slug = c.slugOrURL(slug)
+
+	states := []entityChallonge.State{entityChallonge.Open}
+	if c.DebugMode {
+		states = []entityChallonge.State{
+			entityChallonge.Open,
+			entityChallonge.Pending,
+			entityChallonge.Complete,
+		}
+	}
+
+	matches, err := c.Client.GetMatches(ctx, slug, states)
+	if err != nil {
+		return nil, fmt.Errorf("GetSetsData | Challonge | get matches: %w", err)
+	}
+	if len(matches) == 0 {
+		return nil, nil
+	}
+
+	tournament, err := c.Client.GetTournament(ctx, slug)
 	if err != nil {
 		return nil, fmt.Errorf("GetSetsData | Challonge | get tournament error: %w", err)
 	}
 
-	states := []entityChallonge.State{entityChallonge.Open}
-	if c.DebugMode {
-		states = []entityChallonge.State{entityChallonge.Open, entityChallonge.Pending, entityChallonge.Complete}
-	}
-
-	matches, err := c.Client.GetMatches(ctx, c.UrlToTournament, states)
+	participants, err := c.Client.ListParticipants(ctx, slug)
 	if err != nil {
-		return nil, fmt.Errorf("GetSetsData | Challonge | Can't get data of sets: %v", err)
+		return nil, fmt.Errorf("GetSetsData | Challonge | get participants: %w", err)
 	}
 
-	var matchesData []entitySender.SetData
+	participantsByID := make(map[string]entityChallonge.ParticipantOutput, len(participants))
+	for _, participant := range participants {
+		participantsByID[participant.ID] = participant
+	}
 
+	sets := make([]sender.SetData, 0, len(matches))
 	for _, match := range matches {
 		if ctx.Err() != nil {
-			break
+			return nil, ctx.Err()
 		}
 
-		// TODO: ConvertData for ChallongeContacts
-		rawP1, err := c.Client.GetParticipant(ctx, c.UrlToTournament, match.PointsByParticipant[0].ParticipantID)
-		if err != nil {
-			log.Printf("GetSetsData | Challonge | Can't get data of player 1 (%v) from match (%v): %v\n", match.PointsByParticipant[0].ParticipantID, match.Identifier, err)
-		}
-		rawP2, err := c.Client.GetParticipant(ctx, c.UrlToTournament, match.PointsByParticipant[1].ParticipantID)
-		if err != nil {
-			log.Printf("GetSetsData | Challonge | Can't get data of player 1 (%v) from match (%v): %v\n", match.PointsByParticipant[0].ParticipantID, match.Identifier, err)
+		participantIDs := matchParticipantIDs(match)
+		if len(participantIDs) < 2 {
+			log.Printf("GetSetsData | Challonge | skip match %s: not enough participants", match.ID)
+			continue
 		}
 
-		p1 := c.ConvertContacts(rawP1)
-		p2 := c.ConvertContacts(rawP2)
-
-		// TODO: isFinals | how get data about rounds? all
-		isFinals := false
-
-		var matchID int64
-		convertedMatchID, err := strconv.ParseInt(match.ID, 10, 64)
-		if err != nil || convertedMatchID <= 0 {
-			log.Printf("GetSetsData | Challonge | Can't convert match id type string (%v) to int64: %v\n", match.ID, err)
-			matchID = 0
-		} else {
-			matchID = convertedMatchID
+		rawP1, ok := participantsByID[participantIDs[0]]
+		if !ok {
+			log.Printf("GetSetsData | Challonge | skip match %s: participant %s not found", match.ID, participantIDs[0])
+			continue
 		}
-		set := entitySender.SetData{
+		rawP2, ok := participantsByID[participantIDs[1]]
+		if !ok {
+			log.Printf("GetSetsData | Challonge | skip match %s: participant %s not found", match.ID, participantIDs[1])
+			continue
+		}
+
+		matchID, err := strconv.ParseInt(match.ID, 10, 64)
+		if err != nil || matchID <= 0 {
+			log.Printf("GetSetsData | Challonge | skip match %s: invalid id: %v", match.ID, err)
+			continue
+		}
+
+		sets = append(sets, sender.SetData{
 			TournamentName: tournament.Name,
 			SetID:          matchID,
-			// TODO: StreamName, StreamSourse
 			RoundNum:       match.Round,
 			PhaseGroupId:   0,
-			IsFinals:       isFinals,
-			ContactPlayer1: p1,
-			ContactPlayer2: p2,
-			FullInviteLink: fmt.Sprintf("https://challonge.com/en/matches/%v/chat.html", matchID),
-		}
-		matchesData = append(matchesData, set)
+			IsFinals:       false,
+			ContactPlayer1: c.ConvertContacts(rawP1),
+			ContactPlayer2: c.ConvertContacts(rawP2),
+			FullInviteLink: fmt.Sprintf("https://challonge.com/%s", slug),
+			State:          challongeMatchState(match.State),
+		})
 	}
 
-	return matchesData, nil
+	return sets, nil
 }
 
-func (c *ChallongeMatchAdapter) ConvertContacts(data entityChallonge.ParticipantOutput) entitySender.Participant {
-	p := entitySender.Participant{
-		MessengerLogin: "N/D",
-		GameID:         "N/D",
-		GameNickname:   "N/D",
+func (c ChallongeMatchAdapter) ConvertContacts(data entityChallonge.ParticipantOutput) sender.Participant {
+	name := strings.TrimSpace(data.Name)
+	if name == "" {
+		name = strings.TrimSpace(data.Username)
+	}
+	if name == "" {
+		name = "N/D"
 	}
 
-	if len(data.Name) != 0 {
-		p.GameNickname = data.Name
-	} else if len(data.Username) != 0 {
-		p.GameNickname = data.Username
+	login := strings.TrimSpace(data.Username)
+	if login == "" {
+		login = name
 	}
 
-	return p
+	participant := sender.Participant{
+		MessengerLogin:          "N/D",
+		MessengerName:           c.MessengerName,
+		TournamentPlatformName:  "Challonge",
+		TournamentPlatformID:    data.ID,
+		TournamentPlatformLogin: login,
+		GameName:                c.gameName(),
+		GameNickname:            name,
+		GameID:                  "N/D",
+	}
+
+	if contact, ok := c.contact(data); ok {
+		participant.MessengerID = contact.MessengerID
+		participant.MessengerLogin = contact.MessengerLogin
+		participant.MessengerName = contact.MessengerName
+		if contact.GameID != "" {
+			participant.GameID = contact.GameID
+		}
+	}
+
+	return participant
+}
+
+func (c ChallongeMatchAdapter) contact(data entityChallonge.ParticipantOutput) (sender.Participant, bool) {
+	if len(c.Contacts) == 0 {
+		return sender.Participant{}, false
+	}
+	for _, key := range []string{data.Name, data.Username} {
+		key = strings.TrimSpace(key)
+		if key == "" {
+			continue
+		}
+		if contact, ok := c.Contacts[key]; ok {
+			return contact, true
+		}
+	}
+	return sender.Participant{}, false
+}
+
+func (c ChallongeMatchAdapter) gameName() string {
+	value := strings.TrimSpace(c.Game)
+	if c.GameProvider != nil {
+		if current := strings.TrimSpace(c.GameProvider()); current != "" {
+			value = current
+		}
+	}
+	if sender.IsNoGame(value) {
+		return "N/D"
+	}
+	return value
+}
+
+func (c ChallongeMatchAdapter) slugOrURL(slug string) string {
+	slug = strings.TrimSpace(slug)
+	if slug != "" {
+		return challonge.ExtractSlug(slug)
+	}
+	return challonge.ExtractSlug(c.UrlToTournament)
+}
+
+func matchParticipantIDs(match entityChallonge.MatchOutput) []string {
+	if match.Relationships.Player1 != nil && match.Relationships.Player1.Data != nil &&
+		match.Relationships.Player2 != nil && match.Relationships.Player2.Data != nil {
+		return []string{
+			match.Relationships.Player1.Data.ID,
+			match.Relationships.Player2.Data.ID,
+		}
+	}
+
+	ids := make([]string, 0, len(match.PointsByParticipant))
+	for _, point := range match.PointsByParticipant {
+		ids = append(ids, strconv.FormatInt(point.ParticipantID, 10))
+	}
+	return ids
+}
+
+func challongeMatchState(state entityChallonge.State) int {
+	switch state {
+	case entityChallonge.Pending, entityChallonge.Open:
+		return 1
+	case entityChallonge.Complete:
+		return 3
+	default:
+		return 0
+	}
 }

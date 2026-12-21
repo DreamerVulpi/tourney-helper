@@ -15,7 +15,7 @@ func TestSentSet_Delete(t *testing.T) {
 		testutil.SentSetFixture{
 			SetID:              400,
 			TournamentPlatform: "startgg",
-			MessengerPlatform:  "discord",
+			DeliveryMethod:     "discord",
 			TournamentSlug:     "cup",
 			State:              1,
 		},

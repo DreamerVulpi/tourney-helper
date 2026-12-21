@@ -27,6 +27,7 @@ type StartggSetAdapter struct {
 	DebugMode     bool
 	Slug          string
 	Game          string
+	GameProvider  func() string
 	TestUser      Participant
 	Contacts      map[string]Participant
 

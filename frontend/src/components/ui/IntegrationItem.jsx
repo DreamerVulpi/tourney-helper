@@ -1,4 +1,5 @@
 import React from "react";
+import PlatformChip from "./PlatformChip.jsx";
 
 const IntegrationItem = ({ item }) => {
   return (
@@ -8,7 +9,13 @@ const IntegrationItem = ({ item }) => {
       }`}
     >
       <div className="flex min-w-0 flex-1 flex-col leading-tight">
-        <span className="truncate">{item.label}</span>
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate">{item.clientName || item.label}</span>
+          <PlatformChip
+            platform={item.platformId}
+            kind={item.category === "delivery" ? "delivery" : "tournament"}
+          />
+        </span>
         {item.usedIn && (
           <span className="truncate text-[8px] font-black uppercase italic text-red-500/90">
             {item.usedIn}

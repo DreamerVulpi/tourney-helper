@@ -22,28 +22,29 @@ type ModelMatches struct {
 
 type MatchOutput struct {
 	ID                  string             `json:"-"`
-	Identifier          string             `json:"identifier"`
-	PointsByParticipant []PointRecord      `json:"pointsByParticipant"`
-	Round               int                `json:"round"`
-	ScoreInSets         [][]int            `json:"scoreInSets"`
-	Scores              string             `json:"scores"`
 	State               State              `json:"state"`
-	SuggestedPlayOrder  int64              `json:"suggestedPlayOrder"`
+	Round               int                `json:"round"`
+	Identifier          string             `json:"identifier"`
+	SuggestedPlayOrder  int64              `json:"suggested_play_order"`
+	Scores              string             `json:"scores"`
+	ScoreInSets         [][]int            `json:"score_in_sets"`
+	PointsByParticipant []PointRecord      `json:"points_by_participant"`
 	Timestamps          Timestamps         `json:"timestamps"`
-	WinnerID            int64              `json:"winners"`
+	WinnerID            int64              `json:"winner_id"`
+	Tie                 bool               `json:"tie"`
 	Relationships       MatchRelationships `json:"-"`
 }
 
 type Timestamps struct {
-	StartedAt  string `json:"startedAt"`
-	CreatedAt  string `json:"createdAt"`
-	UpdatedAt  string `json:"updatedAt"`
-	UnderwayAt string `json:"underwayAt"`
+	StartedAt  string `json:"started_at"`
+	CreatedAt  string `json:"created_at"`
+	UpdatedAt  string `json:"updated_at"`
+	UnderwayAt string `json:"underway_at"`
 }
 
 type PointRecord struct {
-	ParticipantID string `json:"participantId"`
-	Scores        []int  `json:"scores"`
+	ParticipantID int64 `json:"participant_id"`
+	Scores        []int `json:"scores"`
 }
 
 type MatchRelationships struct {

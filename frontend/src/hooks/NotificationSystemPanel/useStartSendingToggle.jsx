@@ -13,10 +13,10 @@ export function useStartSendingToggle(
   setStatusNotificationSystem,
   {
     tourneyClient,
-    deliveryClient,
-    authorizations,    
+    deliveryClients,
+    authorizations,
     notificationSystem,
-    settings,          
+    settings,
   },
 ) {
   
@@ -26,7 +26,7 @@ export function useStartSendingToggle(
 
     if (isStartedSending) {
       try {
-        setReport({ isOpen: false });
+        setReport({ isOpen: false, hidden: false });
         await StopSendNotifications();
         setIsStartedSending(false);
         setStatusNotificationSystem(SERVICE_STATUS.OFF);
@@ -43,9 +43,13 @@ export function useStartSendingToggle(
       setStatusNotificationSystem(SERVICE_STATUS.STARTING);
       console.log("[useStartSendingToggle] notificationSystem:", notificationSystem);
       console.log("[useStartSendingToggle] settings:", settings);
+      const deliveryRefs = deliveryClients.map((client) => ({
+        platform: client.platform,
+        slot: client.slotIndex,
+      }));
+
       await StartSendNotifications(
-        deliveryClient.platform,    // messenger: "discord" | "telegram"
-        deliveryClient.slotIndex,   // messengerSlot
+        deliveryRefs,               // delivery methods (platform + slot)
         tourneyClient.platform,     // tournamentPlatform: "startgg" | "challonge"
         tourneyClient.slotIndex,    // tourneySlot
         authorizations,             // cfgAuthorizations
@@ -53,7 +57,7 @@ export function useStartSendingToggle(
         settings,                   // SettingsApplicationCfg
       );
 
-      setReport({ isOpen: true });
+      setReport({ isOpen: true, hidden: false });
       setIsStartedSending(true);
       setStatusNotificationSystem(SERVICE_STATUS.RUNNING);
     } catch (err) {

@@ -2,6 +2,7 @@ package discord
 
 import (
 	"github.com/bwmarrin/discordgo"
+	"github.com/dreamervulpi/tourney-helper/config"
 )
 
 // Response for instant command
@@ -25,6 +26,11 @@ func (h *Handler) responseEmbedMsgFollowup(i *discordgo.InteractionCreate, embed
 func (h *Handler) configResponseMsg(language string) responseLocale {
 	local := h.typeLocale(language)
 
+	var stream config.StreamLobby
+	if h.Runtime != nil {
+		stream = h.Runtime.Get().Stream
+	}
+
 	var result responseLocale
 	result.errorMsg = local.ErrorMessage
 	result.vdMsg = local.ViewDataMessage
@@ -34,18 +40,18 @@ func (h *Handler) configResponseMsg(language string) responseLocale {
 	result.contactMsg = local.ContactMessage
 
 	rulesCrossplatform := local.InviteMessage.CrossplatformStatusTrue
-	if !h.params.streamLobby.Crossplatform {
+	if !stream.Crossplatform {
 		rulesCrossplatform = local.InviteMessage.CrossplatformStatusFalse
 	}
 
 	streamCrossplatform := local.StreamLobbyMessage.CrossplatformStatusTrue
-	if !h.params.streamLobby.Crossplatform {
+	if !stream.Crossplatform {
 		streamCrossplatform = local.StreamLobbyMessage.CrossplatformStatusFalse
 	}
 
-	result.area = fieldArea(local, h.params.streamLobby.Area)
-	result.conn = fieldConnection(local, h.params.streamLobby.Conn)
-	result.lang = fieldLanguage(local, h.params.streamLobby.Language)
+	result.area = fieldArea(local, stream.Area)
+	result.conn = fieldConnection(local, stream.Conn)
+	result.lang = fieldLanguage(local, stream.Language)
 	result.crossplayLobby = streamCrossplatform
 	result.crossplayRules = rulesCrossplatform
 

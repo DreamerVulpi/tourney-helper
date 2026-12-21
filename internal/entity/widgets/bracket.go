@@ -31,6 +31,7 @@ type Slot struct {
 
 type Set struct {
 	Id            string
+	Identifier    string
 	State         int
 	Stream        string
 	FullRoundText string
@@ -47,6 +48,11 @@ type Bracket struct {
 	Label            string
 	Sets             []Set
 	PreviousBrackets []ProgressionTarget
+
+	// EmbedURL is used by external bracket embeds (for example Challonge).
+	EmbedURL string
+	// Rounds contains round numbers exposed by the external bracket.
+	Rounds []int
 }
 
 type PlayerView struct {
@@ -60,6 +66,7 @@ type PlayerView struct {
 
 type SetView struct {
 	Id            string       `json:"id"`
+	Identifier    string       `json:"identifier"`
 	State         int          `json:"state"`
 	Stream        string       `json:"stream"`
 	Position      int          `json:"position"`

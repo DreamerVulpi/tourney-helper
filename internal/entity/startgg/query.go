@@ -52,6 +52,7 @@ const (
 				}
 				nodes {
 					id
+					identifier
 					state
 					stream {
 						streamSource

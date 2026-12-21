@@ -250,10 +250,11 @@ const ElectronicQueueEntryModal = ({
 
     if (!name || !pickerTarget) return;
 
+    const teamTag = String(player?.teamTag || "").trim();
     update(
       pickerTarget === 2
-        ? { participantName2: name }
-        : { participantName1: name },
+        ? { participantName2: name, teamTag2: teamTag }
+        : { participantName1: name, teamTag1: teamTag },
     );
     setPickerTarget(null);
   };

@@ -15,14 +15,15 @@ import {
   Trash2,
 } from "lucide-react";
 import { Field } from "../components/ui/Field.jsx";
+import { HelpHint } from "../components/ui/HelpHint.jsx";
 import { PlatformBtn } from "../components/ui/PlatformButton.jsx";
 import { useAppStore } from "../store/useAppStore";
 import { useThemeClasses } from "../hooks/App/useThemeClasses";
+import { useLockedOAuthClients } from "../hooks/App/useLockedOAuthClients.jsx";
 import { getThemeClasses } from "../utils/themeClasses";
 import PanelTemplate from "../components/layout/PanelTemplate";
 import { useTournamentPlatform } from "../hooks/useTournamentPlatform.jsx";
 import { useMessengerAuth } from "../hooks/useMessengerAuth.jsx";
-import { locales } from "../utils/listLocales.js";
 import { updatePlatformSlot, isSlotOccupied } from "../utils/authorizations";
 import {
   AUTH_STATUS,
@@ -32,9 +33,13 @@ import {
   needsReauth,
 } from "../utils/authStatus";
 import { EmptyState } from "../components/ui/EmptyState.jsx";
-import { DeleteClientToken } from "../../wailsjs/go/application/App";
+import {
+  DeleteClientToken,
+  SendTelegramDebugTest,
+} from "../../wailsjs/go/application/App";
 import { TabbedSection } from "../components/ui/tabbedSection.jsx";
 import ConfirmModal from "../components/modals/ConfirmModal.jsx";
+import { ValidationModal } from "../components/ValidationModal.jsx";
 
 // ============================================================
 // Компонент слота
@@ -48,6 +53,7 @@ const SlotCard = ({
   onNameChange,
   locale,
   themeClasses,
+  locked = false,
 }) => {
   const isOccupied = isSlotOccupied(client);
   const status = client?.status || AUTH_STATUS.UNKNOWN;
@@ -98,11 +104,12 @@ const SlotCard = ({
         <button
           onClick={(e) => {
             e.stopPropagation();
-            onRemove();
+            if (!locked) onRemove();
           }}
-          className={`absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-red-500 text-white flex items-center justify-center transition-opacity z-10 ${
-            isActive ? "opacity-100" : "opacity-0 group-hover/slot:opacity-100"
-          }`}
+          disabled={locked}
+          className={`absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full text-white flex items-center justify-center transition-opacity z-10 ${
+            locked ? "bg-slate-600 cursor-not-allowed opacity-70" : "bg-red-500"
+          } ${isActive ? "opacity-100" : "opacity-0 group-hover/slot:opacity-100"}`}
         >
           <X size={10} />
         </button>
@@ -115,7 +122,8 @@ const SlotCard = ({
               type="text"
               value={client.name || ""}
               maxLength={17}
-              autoFocus
+              autoFocus={!locked}
+              disabled={locked}
               onClick={(e) => e.stopPropagation()}
               onChange={(e) => onNameChange(e.target.value.slice(0, 17))}
               placeholder={`Client #${index + 1}`}
@@ -125,6 +133,7 @@ const SlotCard = ({
                 border border-blue-500/40 rounded
                 focus:border-blue-500 focus:outline-none
                 placeholder:text-slate-500
+                disabled:cursor-not-allowed disabled:opacity-60
               `}
             />
           ) : (
@@ -166,6 +175,11 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [slotToDelete, setSlotToDelete] = useState(null);
   const [pendingAction, setPendingAction] = useState(null);
+  const [telegramTest, setTelegramTest] = useState({
+    loading: false,
+    ok: null,
+    message: "",
+  });
 
   const activeAuthorizationSettings = useAppStore(
     (s) => s.activeAuthorizationSettings
@@ -179,6 +193,7 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
 
   const activeSlotIndex = useAppStore((s) => s.activeSlotIndex);
   const setActiveSlotIndex = useAppStore((s) => s.setActiveSlotIndex);
+  const lockedOAuthClients = useLockedOAuthClients();
 
   const setCategorySelectionIntegration = useAppStore((s) => s.setCategorySelectionIntegration);
   const setActiveCategoryIntegration = useAppStore((s) => s.setActiveCategoryIntegration)
@@ -206,6 +221,12 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
   // ============================================================
   const themeClasses = useThemeClasses(getThemeClasses);
 
+  const currentSlotKey =
+    activeAuthorizationSettings && activeSlotIndex !== null
+      ? `${activeAuthorizationSettings}:${Number(activeSlotIndex)}`
+      : "";
+  const currentSlotLocked = currentSlotKey ? lockedOAuthClients.has(currentSlotKey) : false;
+
   // ============================================================
   // Хелперы для работы со слотами
   // ============================================================
@@ -227,7 +248,7 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
   // Обновление поля в текущем слоте
   // ============================================================
   const patchSlot = (patch) => {
-    if (activeSlotIndex === null) return;
+    if (activeSlotIndex === null || currentSlotLocked) return;
 
     const invalidates = ["clientID", "secretClient", "token", "guildID"].some(
       (k) => k in patch
@@ -270,13 +291,6 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
     isOpen: false,
     message: "",
   });
-
-  const handleDefaultLocaleChange = useCallback(
-    (value) => {
-      patchRoles({ default: value });
-    },
-    [activeAuthorizationSettings, activeSlotIndex, authorizations]
-  );
 
   const TOURNAMENT_IDS = ["startgg", "challonge"];
   const MESSENGER_IDS = ["discord", "telegram"];
@@ -328,13 +342,15 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
     });
   };
   const handleSlotRemoveClick = (index) => {
+    if (lockedOAuthClients.has(`${activeAuthorizationSettings}:${Number(index)}`)) return;
     setSlotToDelete(index);
     setDeleteConfirmOpen(true);
   };
 
   const confirmSlotRemove = async () => {
     if (slotToDelete === null) return;
-    
+    if (lockedOAuthClients.has(`${activeAuthorizationSettings}:${Number(slotToDelete)}`)) return;
+
     const index = slotToDelete;
     setPendingAction("delete");
 
@@ -406,6 +422,7 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
     getSlots(id).filter(isSlotOccupied).length;
 
   const handleSlotNameChange = (index, value) => {
+    if (lockedOAuthClients.has(`${activeAuthorizationSettings}:${Number(index)}`)) return;
     updateConfig("authorizations", {
       [activeAuthorizationSettings]: updatePlatformSlot(
         getPlatform(activeAuthorizationSettings),
@@ -413,6 +430,28 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
         { name: value.slice(0, 17) }
       ),
     });
+  };
+
+  const handleTelegramTest = async () => {
+    if (activeSlotIndex === null || currentSlotLocked) return;
+
+    debouncedSaveAuthorizations?.flush?.();
+    setTelegramTest({ loading: true, ok: null, message: "" });
+
+    try {
+      await SendTelegramDebugTest(activeSlotIndex);
+      setTelegramTest({
+        loading: false,
+        ok: true,
+        message: locale.Platform.TestMessageSuccess,
+      });
+    } catch (err) {
+      setTelegramTest({
+        loading: false,
+        ok: false,
+        message: `${locale.Platform.TestMessageError}: ${err?.message || err}`,
+      });
+    }
   };
 
   const CATEGORY_TABS = [
@@ -462,6 +501,7 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
 
   const currentStatus = getCurrentSlot()?.status;
   const isAuthorizeDisabled =
+    currentSlotLocked ||
     currentStatus === AUTH_STATUS.PENDING ||
     currentStatus === AUTH_STATUS.AUTHORIZED;
 
@@ -529,8 +569,15 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
                     onClick={() => handlePlatformClick("startgg")}
                     themeClasses={themeClasses}
                   />
-                  <PlatformBtn label="Challonge (WIP)" themeClasses={themeClasses} locked />
-                  <PlatformBtn label="Toornament (WIP)" themeClasses={themeClasses} locked />
+                  <PlatformBtn
+                    label="Challonge"
+                    authorizedCount={getAuthorizedCount("challonge")}
+                    reauthCount={getReauthCount("challonge")}
+                    slotsCount={getOccupiedCount("challonge")}
+                    active={activeAuthorizationSettings === "challonge"}
+                    onClick={() => handlePlatformClick("challonge")}
+                    themeClasses={themeClasses}
+                  />
                 </>
               )}
 
@@ -545,8 +592,15 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
                     authorizedCount={getAuthorizedCount("discord")}
                     reauthCount={getReauthCount("discord")}
                   />
-                  <PlatformBtn label="Telegram (WIP)" themeClasses={themeClasses} locked />
-                  <PlatformBtn label="E-mail (WIP)"   themeClasses={themeClasses} locked />
+                  <PlatformBtn
+                    label="Telegram"
+                    active={activeAuthorizationSettings === "telegram"}
+                    onClick={() => handlePlatformClick("telegram")}
+                    themeClasses={themeClasses}
+                    slotsCount={getOccupiedCount("telegram")}
+                    authorizedCount={getAuthorizedCount("telegram")}
+                    reauthCount={getReauthCount("telegram")}
+                  />
                 </>
               )}
             </div>
@@ -589,6 +643,7 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
                       index={index}
                       isActive={activeSlotIndex === index}
                       client={client}
+                      locked={lockedOAuthClients.has(`${activeAuthorizationSettings}:${Number(index)}`)}
                       onSelect={() => handleSlotSelect(index)}
                       onRemove={() => handleSlotRemoveClick(index)}
                       onNameChange={(value) => handleSlotNameChange(index, value)}
@@ -599,7 +654,7 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
                 </div>
 
                 {activeSlotIndex !== null && (
-                  <div className="flex-1 min-h-0 custom-scrollbar pt-3 pr-2 space-y-3 animate-fadeIn">
+                  <div className={`flex-1 min-h-0 custom-scrollbar pt-3 pr-2 space-y-3 animate-fadeIn${currentSlotLocked ? " pointer-events-none opacity-60" : ""}`}>
                     <div className="flex items-center gap-2">
                       <span className="text-[9px] font-black uppercase text-blue-400 italic">
                         {locale.ClientSettings} #{activeSlotIndex + 1}
@@ -607,7 +662,7 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
                       <div className="flex-1 h-px bg-slate-700/50" />
                     </div>
 
-                    {/* --- START.GG / CHALLONGE / TOORNAMENT --- */}
+                    {/* --- START.GG / CHALLONGE --- */}
                     {(activeAuthorizationSettings === "startgg" ||
                       activeAuthorizationSettings === "challonge") && (
                       <div className="flex flex-col min-h-0 gap-3">
@@ -662,42 +717,36 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
                       </div>
                     )}
 
-                    {/* --- DISCORD / TELEGRAM --- */}
-                    {(activeAuthorizationSettings === "discord" ||
-                      activeAuthorizationSettings === "telegram") && (
+                    {/* --- DISCORD --- */}
+                    {activeAuthorizationSettings === "discord" && (
                       <>
-                        {activeAuthorizationSettings === "discord" && (
-                          <Field
-                            label={locale.Platform.RedirectURL}
-                            variant="copy"
-                            value={`${oauthCallbackBaseUrl}/discord/callback`}
-                            icon={HardDriveDownload}
-                            themeClasses={themeClasses}
-                          />
-                        )}
+                        <Field
+                          label={locale.Platform.RedirectURL}
+                          variant="copy"
+                          value={`${oauthCallbackBaseUrl}/discord/callback`}
+                          icon={HardDriveDownload}
+                          themeClasses={themeClasses}
+                        />
 
-                        <div className="grid grid-cols-2 gap-2">
-                          <Field
-                            label={locale.Platform.TokenBot + "*"}
-                            icon={Key}
-                            variant="password"
-                            value={getCurrentSlot()?.token || ""}
-                            onChange={(v) => {
-                              invalidateAuth();
-                              patchSlot({ token: v });
-                            }}
-                            themeClasses={themeClasses}
-                          />
-                          <Field
-                            label={locale.Platform.DefaultLocale}
-                            variant="select"
-                            value={getCurrentSlot()?.roles?.default || "en"}
-                            icon={Languages}
-                            onChange={handleDefaultLocaleChange}
-                            items={locales}
-                            themeClasses={themeClasses}
-                          />
-                        </div>
+                        <Field
+                          label={
+                            <>
+                              {locale.Platform.TokenBot + "*"}
+                              <HelpHint
+                                hint={locale.Platform.TokenBotHint}
+                                themeClasses={themeClasses}
+                              />
+                            </>
+                          }
+                          icon={Key}
+                          variant="password"
+                          value={getCurrentSlot()?.token || ""}
+                          onChange={(v) => {
+                            invalidateAuth();
+                            patchSlot({ token: v });
+                          }}
+                          themeClasses={themeClasses}
+                        />
 
                         <div className="grid grid-cols-2 gap-2">
                           <Field
@@ -758,6 +807,94 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
                           <button
                             onClick={() => authorizeMessengerSlot(activeAuthorizationSettings, activeSlotIndex)}
                             disabled={
+                              currentSlotLocked ||
+                              getCurrentSlot()?.status === AUTH_STATUS.PENDING
+                            }
+                            className={`px-4 py-2 rounded-lg text-xs font-black uppercase italic transition-colors ${
+                              isAuthorizeDisabled
+                                ? "bg-slate-700 text-slate-500 cursor-not-allowed"
+                                : "bg-blue-600 hover:bg-blue-500 text-white"
+                            }`}
+                          >
+                            {getCurrentSlot()?.status === AUTH_STATUS.PENDING
+                              ? locale.AuthorizeButtonLabel
+                              : locale.SignInButtonLabel}
+                          </button>
+                        </div>
+                      </>
+                    )}
+
+                    {/* --- TELEGRAM --- */}
+                    {activeAuthorizationSettings === "telegram" && (
+                      <>
+                        <Field
+                          label={locale.Platform.TokenBot + "*"}
+                          icon={Key}
+                          variant="password"
+                          value={getCurrentSlot()?.token || ""}
+                          onChange={(v) => {
+                            invalidateAuth();
+                            patchSlot({ token: v });
+                          }}
+                          themeClasses={themeClasses}
+                        />
+
+                        <div className="grid grid-cols-2 gap-2">
+                          <Field
+                            label="GROUP CHAT ID*"
+                            icon={Server}
+                            value={getCurrentSlot()?.chatID || ""}
+                            onChange={(v) => patchSlot({ chatID: v })}
+                            themeClasses={themeClasses}
+                          />
+                          <Field
+                            label={locale.Platform.DebugUserID}
+                            icon={Key}
+                            value={getCurrentSlot()?.debugUserID || ""}
+                            onChange={(v) => patchSlot({ debugUserID: v })}
+                            labelHint={locale.Platform.DebugUserIDHint}
+                            themeClasses={themeClasses}
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2 items-end">
+                          <Field
+                            label="LOG CHANNEL ID"
+                            icon={ScrollText}
+                            value={getCurrentSlot()?.debugChannelID || ""}
+                            onChange={(v) => patchSlot({ debugChannelID: v })}
+                            themeClasses={themeClasses}
+                          />
+                          <div className="flex flex-col gap-1">
+                            <button
+                              type="button"
+                              onClick={handleTelegramTest}
+                              disabled={telegramTest.loading}
+                              className={`px-3 py-2 rounded-lg text-[10px] font-black uppercase italic transition-colors ${
+                                telegramTest.loading
+                                  ? "bg-slate-700 text-slate-500 cursor-not-allowed"
+                                  : "bg-emerald-600 hover:bg-emerald-500 text-white"
+                              }`}
+                            >
+                              {locale.Platform.TestMessageButton}
+                            </button>
+                            {telegramTest.message && (
+                              <span
+                                className={`text-[9px] font-bold leading-tight ${
+                                  telegramTest.ok ? "text-emerald-500" : "text-red-500"
+                                }`}
+                              >
+                                {telegramTest.message}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex justify-end pt-2">
+                          <button
+                            onClick={() => authorizeMessengerSlot(activeAuthorizationSettings, activeSlotIndex)}
+                            disabled={
+                              currentSlotLocked ||
                               getCurrentSlot()?.status === AUTH_STATUS.PENDING
                             }
                             className={`px-4 py-2 rounded-lg text-xs font-black uppercase italic transition-colors ${
@@ -806,6 +943,13 @@ const IntegrationsPanel = ({ locale, updateConfig, debouncedSaveAuthorizations }
         theme={useAppStore.getState().theme}
         themeClasses={themeClasses}
     />
+      <ValidationModal
+        isOpen={validationAlert.isOpen}
+        onClose={() => setValidationAlert({ isOpen: false, message: "" })}
+        message={validationAlert.message}
+        locale={locale}
+        themeClasses={themeClasses}
+      />
     </PanelTemplate>
   );
 };

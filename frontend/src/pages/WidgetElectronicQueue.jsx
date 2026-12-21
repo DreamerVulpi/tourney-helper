@@ -28,6 +28,7 @@ import {
   Volume2,
   VolumeX,
   X,
+  FileUp,
   GripVertical,
 } from "lucide-react";
 
@@ -43,6 +44,9 @@ import { ToggleSwitch } from "../components/ui/ToggleSwitch.jsx";
 import ConfirmModal from "../components/modals/ConfirmModal.jsx";
 import ElectronicQueueEntryModal from "../components/modals/ElectronicQueueEntryModal.jsx";
 import ElectronicQueueModeSettingsModal from "../components/modals/ElectronicQueueModeSettingsModal.jsx";
+import ElectronicQueueImportModal from "../components/modals/ElectronicQueueImportModal.jsx";
+import { SuccessModal } from "../components/modals/SuccessModal.jsx";
+import TournamentBracketImportModal from "../components/modals/TournamentBracketImportModal.jsx";
 import ElectronicQueueTrialDefinitionModal from "../components/modals/ElectronicQueueTrialDefinitionModal.jsx";
 import ResultsExportModal from "../components/modals/ResultsExportModal.jsx";
 import { ValidationModal } from "../components/ValidationModal.jsx";
@@ -52,6 +56,7 @@ import { useThemeClasses } from "../hooks/App/useThemeClasses";
 import { useHotkeyAction } from "../hooks/App/useHotkeys.jsx";
 import { comboFromEvent, normalizeHotkey, resolveHotkeys } from "../utils/hotkeys.js";
 import { useAppStore } from "../store/useAppStore";
+import { parseIntegrationValue } from "../utils/integrations.js";
 import { getLaunchButtonStyle, getThemeClasses } from "../utils/themeClasses";
 import {
   FORMAT_OPTIONS,
@@ -66,10 +71,12 @@ import {
   DeleteElectronicQueueTrialDefinition,
   EditElectronicQueueEntry,
   EditElectronicQueueTrialDefinition,
+  ExportElectronicQueueImportTemplate,
   ExportElectronicQueueLobbyResults,
   ExportElectronicQueueMatchmakingResults,
   ExportElectronicQueueResults,
   FinishElectronicQueueLobbyMatch,
+  LoadTournamentBracketMatchesForQueue,
   MergeElectronicQueueDuelsEntries,
   GetElectronicQueueEntries,
   GetElectronicQueueLobbyData,
@@ -162,7 +169,7 @@ const countEntryParticipants = (entry) => {
   return (hasFirst ? 1 : 0) + (hasSecond ? 1 : 0);
 };
 
-const resolveDuelDropZone = (event, target, source) => {
+const resolveDuelDropZone = (event, target, source, allowMerge = false) => {
   const rect = event.currentTarget?.getBoundingClientRect?.();
   const ratio =
     rect && rect.height > 0
@@ -172,7 +179,7 @@ const resolveDuelDropZone = (event, target, source) => {
   const sourceCount = countEntryParticipants(source);
   const targetCount = countEntryParticipants(target);
 
-  if (inCenter) {
+  if (allowMerge && inCenter) {
     if (sourceCount === 1 && targetCount === 1) return "merge";
     if (sourceCount === 1 && targetCount === 2) return "invalid";
   }
@@ -813,6 +820,15 @@ const WidgetElectronicQueue = ({
   );
   const widgets = useAppStore((s) => s.widgets);
   const settings = useAppStore((s) => s.settings);
+  const tournamentRef =
+    settings?.integrationsSelections?.widgetElectronicQueue?.tourney?.[0] ?? "";
+  const tournamentSelection = parseIntegrationValue(tournamentRef);
+  const tournamentPlatformId = tournamentSelection.platformId;
+  const tournamentSlotIndex = tournamentSelection.slotIndex;
+  const tournamentPlatformSelected =
+    Boolean(tournamentPlatformId) &&
+    Number.isFinite(tournamentSlotIndex) &&
+    tournamentSlotIndex >= 0;
   const storedHotkeys = useAppStore(
     (s) => s.settings?.Hotkeys ?? s.settings?.hotkeys,
   );
@@ -901,6 +917,8 @@ const WidgetElectronicQueue = ({
   const [clearLoading, setClearLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [errorOpen, setErrorOpen] = useState(false);
+  const [templateSuccessOpen, setTemplateSuccessOpen] = useState(false);
+  const [templateSuccessMessage, setTemplateSuccessMessage] = useState("");
 
   const [paused, setPaused] = useState(false);
   const pauseWriteRef = useRef(false);
@@ -908,6 +926,8 @@ const WidgetElectronicQueue = ({
   const [trialSummarizing, setTrialSummarizing] = useState(false);
   const [resultsExport, setResultsExport] = useState({ open: false, path: "" });
   const [modeSettingsOpen, setModeSettingsOpen] = useState(false);
+  const [queueImportOpen, setQueueImportOpen] = useState(false);
+  const [platformImportOpen, setPlatformImportOpen] = useState(false);
   const [lobbyData, setLobbyData] = useState(() => normalizeLobbyData(null));
   const [lobbyLoading, setLobbyLoading] = useState(false);
   const [lobbyBusy, setLobbyBusy] = useState(false);
@@ -1879,7 +1899,12 @@ const WidgetElectronicQueue = ({
     (event, entry) => {
       event.preventDefault();
       const source = entries.find((item) => item.id === duelDragId);
-      const zone = resolveDuelDropZone(event, entry, source);
+      const zone = resolveDuelDropZone(
+        event,
+        entry,
+        source,
+        mode === "lobby",
+      );
       if (event.dataTransfer) {
         event.dataTransfer.dropEffect = zone === "invalid" ? "none" : "move";
       }
@@ -1888,7 +1913,7 @@ const WidgetElectronicQueue = ({
         setDuelDropHint({ id: entry.id, zone });
       }
     },
-    [duelDragId, entries],
+    [duelDragId, entries, mode],
   );
 
   const handleDuelDragEnd = useCallback(() => {
@@ -1902,7 +1927,12 @@ const WidgetElectronicQueue = ({
       event.preventDefault();
       const sourceId = duelDragId;
       const source = entries.find((item) => item.id === sourceId);
-      const zone = resolveDuelDropZone(event, target, source);
+      const zone = resolveDuelDropZone(
+        event,
+        target,
+        source,
+        mode === "lobby",
+      );
       setDuelDragId(null);
       setDuelDragOverId(null);
       setDuelDropHint(null);
@@ -1943,7 +1973,7 @@ const WidgetElectronicQueue = ({
 
       try {
         await ReorderElectronicQueueEntries(
-          "lobby",
+          mode,
           ordered.map((entry) => entry.id),
         );
         await loadEntries();
@@ -1952,7 +1982,7 @@ const WidgetElectronicQueue = ({
         loadEntries();
       }
     },
-    [duelDragId, entries, loadEntries, showError],
+    [duelDragId, entries, loadEntries, mode, showError],
   );
 
   const handleLobbyStart = useCallback(async () => {
@@ -2017,6 +2047,79 @@ const WidgetElectronicQueue = ({
     locale.NotEnoughPlayersError,
     showError,
   ]);
+
+  const handleImportQueue = useCallback(
+    async (items) => {
+      const list = Array.isArray(items) ? items : [];
+      for (const entry of list) {
+        await AddElectronicQueueEntry(mode, entry);
+      }
+      await loadEntries();
+    },
+    [loadEntries, mode],
+  );
+
+  const handleOpenPlatformImport = useCallback(() => {
+    if (!tournamentPlatformSelected) return;
+    setQueueImportOpen(false);
+    setPlatformImportOpen(true);
+  }, [tournamentPlatformSelected]);
+
+  const handleExportQueueTemplate = useCallback(async () => {
+    const path = await ExportElectronicQueueImportTemplate();
+    if (!path) return;
+    setTemplateSuccessMessage(
+      `${locale.ImportQueueTemplateSuccessMsg}
+${path}`,
+    );
+    setTemplateSuccessOpen(true);
+  }, [locale.ImportQueueTemplateSuccessMsg]);
+
+  const handlePlatformImportSubmit = useCallback(
+    async (rawURL) => {
+      const items = await LoadTournamentBracketMatchesForQueue(
+        tournamentPlatformId,
+        tournamentSlotIndex,
+        rawURL,
+      );
+      if (!Array.isArray(items) || items.length === 0) {
+        return { warning: locale.ImportBracketNoMatches };
+      }
+      for (const entry of items) {
+        await AddElectronicQueueEntry(mode, entry);
+      }
+      await loadEntries();
+      return { ok: true };
+    },
+    [
+      loadEntries,
+      locale.ImportBracketNoMatches,
+      mode,
+      tournamentPlatformId,
+      tournamentSlotIndex,
+    ],
+  );
+
+  const handlePlatformImportError = useCallback(
+    (message) => {
+      const text = String(message ?? "");
+      if (
+        text.toLowerCase().includes("only owned tournaments") &&
+        locale.ImportBracketChallongeOwnedOnly
+      ) {
+        showError(locale.ImportBracketChallongeOwnedOnly);
+        return;
+      }
+      showError(
+        String(locale.ImportBracketError ?? "%v").replace("%v", text),
+      );
+    },
+    [
+      locale.ImportBracketChallongeOwnedOnly,
+      locale.ImportBracketError,
+      showError,
+    ],
+  );
 
   const handleDeleteLobbyPlayer = useCallback(async () => {
     if (!lobbyDeleteTarget?.id) return;
@@ -2213,9 +2316,13 @@ const WidgetElectronicQueue = ({
   const handleBroadcastToggle = useCallback(
     async (entry) => {
       if (!entry?.id) return;
+      if (entry.status === "done" && !entry.broadcast) return;
 
       const previous = entry;
-      const updated = { ...entry, broadcast: !entry.broadcast };
+      const updated = {
+        ...entry,
+        broadcast: entry.status === "done" ? false : !entry.broadcast,
+      };
       setEntries((prev) =>
         prev.map((item) => (item.id === entry.id ? updated : item)),
       );
@@ -2469,7 +2576,11 @@ const WidgetElectronicQueue = ({
           String(b.createdAt).localeCompare(String(a.createdAt)) ||
           Number(b.id) - Number(a.id),
       );
-    } else if (mode === "lobby") {
+    } else if (
+      mode === "lobby" ||
+      mode === "online" ||
+      mode === "offline"
+    ) {
       list.sort(
         (a, b) =>
           (Number(a.position) || 0) - (Number(b.position) || 0) ||
@@ -2664,6 +2775,12 @@ const WidgetElectronicQueue = ({
 
             return (
               <div className="flex min-w-0 flex-nowrap items-center justify-center gap-1.5 whitespace-nowrap text-[11px] font-bold leading-snug">
+                <span
+                  className="cursor-grab text-slate-500"
+                  title={locale.Options}
+                >
+                  <GripVertical size={13} />
+                </span>
                 <QueueScoreControl
                   value={entry.result1}
                   max={targetWins}
@@ -2802,11 +2919,14 @@ const WidgetElectronicQueue = ({
             <IconAction
               icon={<Radio size={13} />}
               label={locale.BroadcastLabel}
+              disabled={entry.status === "done" && !entry.broadcast}
               onClick={() => handleBroadcastToggle(entry)}
               className={
                 entry.broadcast
-                  ? "border-purple-400/40 bg-purple-600/25 text-purple-300"
-                  : "border-purple-500/20 bg-purple-500/10 text-purple-400 hover:bg-purple-500/20"
+                  ? "border-purple-500 bg-purple-600 text-white hover:bg-purple-500"
+                  : theme === "dark"
+                    ? "border-purple-500/30 bg-purple-500/10 text-purple-300 hover:bg-purple-500/20"
+                    : "border-purple-300 bg-purple-50 text-purple-700 hover:bg-purple-100"
               }
             />
             <IconAction
@@ -3975,15 +4095,27 @@ const WidgetElectronicQueue = ({
                       ? locale.OfflineQueueTitle
                       : locale.DuelsQueueTitle}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setClearTarget("modeQueue")}
-                  disabled={entries.length === 0}
-                  className="flex h-8 items-center gap-2 whitespace-nowrap rounded-lg border border-red-500/30 bg-red-600/10 px-3 text-[10px] font-black uppercase italic text-red-500 transition-colors hover:bg-red-600 hover:text-white disabled:opacity-40"
-                >
-                  <Trash2 size={14} />
-                  {locale.ClearQueue}
-                </button>
+                <div className="flex items-center gap-2">
+                  {(mode === "online" || mode === "offline") && (
+                    <button
+                      type="button"
+                      onClick={() => setQueueImportOpen(true)}
+                      className="flex h-8 items-center gap-2 whitespace-nowrap rounded-lg border border-blue-500/30 bg-blue-600/10 px-3 text-[10px] font-black uppercase italic text-blue-500 transition-colors hover:bg-blue-600 hover:text-white"
+                    >
+                      <FileUp size={14} />
+                      {locale.AddQueueButton}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setClearTarget("modeQueue")}
+                    disabled={entries.length === 0}
+                    className="flex h-8 items-center gap-2 whitespace-nowrap rounded-lg border border-red-500/30 bg-red-600/10 px-3 text-[10px] font-black uppercase italic text-red-500 transition-colors hover:bg-red-600 hover:text-white disabled:opacity-40"
+                  >
+                    <Trash2 size={14} />
+                    {locale.ClearQueue}
+                  </button>
+                </div>
               </div>
 
               {/* Header table */}
@@ -4012,7 +4144,9 @@ const WidgetElectronicQueue = ({
                     locale={emptyTableLocale}
                     loading={loading}
                     rowProps={
-                      mode === "lobby"
+                      mode === "lobby" ||
+                      mode === "online" ||
+                      mode === "offline"
                         ? (entry) => ({
                             draggable: true,
                             onDragStart: (event) =>
@@ -4208,6 +4342,28 @@ const WidgetElectronicQueue = ({
         onImportParticipants={handleImportParticipants}
       />
 
+      <ElectronicQueueImportModal
+        isOpen={queueImportOpen}
+        onClose={() => setQueueImportOpen(false)}
+        onImport={handleImportQueue}
+        onPlatformImport={handleOpenPlatformImport}
+        onExportTemplate={handleExportQueueTemplate}
+        platformId={tournamentPlatformId}
+        platformSelected={tournamentPlatformSelected}
+        locale={locale}
+        themeClasses={themeClasses}
+      />
+
+      <TournamentBracketImportModal
+        isOpen={platformImportOpen}
+        onClose={() => setPlatformImportOpen(false)}
+        onSubmit={handlePlatformImportSubmit}
+        onError={handlePlatformImportError}
+        platformId={tournamentPlatformId}
+        locale={locale}
+        themeClasses={themeClasses}
+      />
+
       <ElectronicQueueModeSettingsModal
         isOpen={modeSettingsOpen}
         onClose={() => setModeSettingsOpen(false)}
@@ -4308,6 +4464,15 @@ const WidgetElectronicQueue = ({
         iconColorClass="text-red-500"
         danger
         theme={theme}
+        themeClasses={themeClasses}
+      />
+
+      <SuccessModal
+        isOpen={templateSuccessOpen}
+        onClose={() => setTemplateSuccessOpen(false)}
+        title={locale.ImportQueueTemplateSuccessTitle}
+        message={templateSuccessMessage}
+        locale={locale}
         themeClasses={themeClasses}
       />
 

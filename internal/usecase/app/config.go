@@ -51,6 +51,9 @@ func (a *App) LoadSettingsApp() (config.SettingsApplicationCfg, error) {
 	if cfg.IntegrationsSelections.WidgetBracket == nil {
 		cfg.IntegrationsSelections.WidgetBracket = make(map[string][]string)
 	}
+	if cfg.IntegrationsSelections.WidgetElectronicQueue == nil {
+		cfg.IntegrationsSelections.WidgetElectronicQueue = make(map[string][]string)
+	}
 	if cfg.UiScale <= 0 {
 		cfg.UiScale = 1
 	}
@@ -98,9 +101,35 @@ func (a *App) LoadToolsCfg() (config.ToolsCfg, error) {
 			"The tools configuration could not be loaded. It has been recreated")
 		return nullCfg, nil
 	}
+	auths, authErr := config.LoadAuthorizations(a.ActiveProfile)
+	if authErr != nil {
+		auths = config.NewEmptyAuthorizations()
+	}
+	a.ensureNotificationDefaultLocale(&cfg, auths)
 	logger.Log(entityLogger.Success,
 		"The tools configuration has been successfully loaded")
 	return cfg, nil
+}
+
+func notificationDefaultLocaleFallback(auths config.AuthorizationsCfg) string {
+	if cred, _, ok := auths.Discord.GetActiveSlotWithIndex(); ok {
+		if value := strings.TrimSpace(cred.Roles.Default); value != "" {
+			return value
+		}
+	}
+	return "en"
+}
+
+func (a *App) ensureNotificationDefaultLocale(cfg *config.ToolsCfg, auths config.AuthorizationsCfg) bool {
+	if !cfg.EnsureNotificationDefaultLocale(notificationDefaultLocaleFallback(auths)) {
+		return false
+	}
+	if err := config.SaveTools(a.ActiveProfile, *cfg); err != nil {
+		logger.Log(entityLogger.Warning,
+			"failed to save migrated notification default locale: "+err.Error())
+		return false
+	}
+	return true
 }
 
 func (a *App) SaveToolsCfg(cfg config.ToolsCfg) error {

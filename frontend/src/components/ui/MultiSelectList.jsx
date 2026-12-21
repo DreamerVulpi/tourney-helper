@@ -21,6 +21,7 @@ export function MultiSelectList({
   disabled = false,
   locale = "No items",
   renderItem,
+  renderSelected,
 
   // --- rename ---
   onRename,
@@ -155,8 +156,8 @@ export function MultiSelectList({
     onChange(Array.from(set));
   };
 
-  const selectedLabels = items
-    .filter((i) => selectedValues.includes(i.value))
+  const selectedItems = items.filter((i) => selectedValues.includes(i.value));
+  const selectedLabels = selectedItems
     .map((i) => {
       const label = i.shortLabel ?? i.label;
       return i.needsReauth ? `⚠ ${label}` : label;
@@ -218,6 +219,11 @@ export function MultiSelectList({
       return;
     }
     openDelayed();
+  };
+
+  const closeMenu = () => {
+    setOpen(false);
+    setQuery("");
   };
 
   const searchHeight = searchable ? 36 : 0;
@@ -288,8 +294,10 @@ export function MultiSelectList({
           `}
         >
           {Icon && <Icon size={iconSize} className="text-blue-600 shrink-0" />}
-          <span className="truncate flex-1">
-            {selectedLabels || placeholder}
+          <span className="flex min-w-0 flex-1 items-center overflow-hidden">
+            {selectedItems.length > 0 && renderSelected
+              ? renderSelected(selectedItems)
+              : <span className="block truncate">{selectedLabels || placeholder}</span>}
           </span>
 
           {canRename && currentValue && !disabled && (
@@ -311,7 +319,7 @@ export function MultiSelectList({
 
           <ChevronDown
             size={14}
-            className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
+            className={`shrink-0 translate-x-0.5 transition-transform ${open ? "rotate-180" : ""}`}
           />
         </button>
       )}
@@ -403,7 +411,12 @@ export function MultiSelectList({
                       )}
 
                       {renderItem ? (
-                        renderItem(item, { checked, single, disabled: isDisabled })
+                        renderItem(item, {
+                          checked,
+                          single,
+                          disabled: isDisabled,
+                          closeMenu,
+                        })
                       ) : (
                         <span className="truncate">{item.shortLabel ?? item.label}</span>
                       )}

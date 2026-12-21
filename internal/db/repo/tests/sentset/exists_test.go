@@ -15,7 +15,7 @@ func TestSentSet_Exists(t *testing.T) {
 		testutil.SentSetFixture{
 			SetID:              100,
 			TournamentPlatform: "startgg",
-			MessengerPlatform:  "discord",
+			DeliveryMethod:     "discord",
 			TournamentSlug:     "my-tournament",
 			State:              1,
 		},

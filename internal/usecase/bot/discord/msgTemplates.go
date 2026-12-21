@@ -3,30 +3,20 @@ package discord
 import (
 	"fmt"
 	"log"
-	"strings"
 	"time"
 
 	"github.com/bwmarrin/discordgo"
+	"github.com/dreamervulpi/tourney-helper/config"
 	"github.com/dreamervulpi/tourney-helper/internal/entity/db"
 	entityLocale "github.com/dreamervulpi/tourney-helper/internal/entity/locale/bot"
 	entityLogger "github.com/dreamervulpi/tourney-helper/internal/entity/logger"
 	entitySender "github.com/dreamervulpi/tourney-helper/internal/entity/sender"
+	"github.com/dreamervulpi/tourney-helper/internal/usecase/bot/common"
 	"github.com/dreamervulpi/tourney-helper/internal/usecase/logger"
 )
 
 func formatDisplay(local entityLocale.Lang, raw string) string {
-	value := strings.ToUpper(strings.TrimSpace(raw))
-	if value == "" {
-		value = "FT2"
-	}
-
-	if strings.HasPrefix(value, "BO") {
-		return fmt.Sprintf(local.InviteMessage.BO, strings.TrimPrefix(value, "BO"))
-	}
-
-	number := strings.TrimPrefix(value, "FT")
-	return fmt.Sprintf(local.InviteMessage.FT, number) +
-		fmt.Sprintf(local.InviteMessage.FormatDescription, number)
+	return common.FormatDisplay(local, raw)
 }
 
 const (
@@ -99,123 +89,214 @@ func (h *Handler) msgContactData(nickname, gameName string, listContacts db.Part
 	return embed, nil
 }
 
+func effectiveInvitationStructure(cfg config.NotificationSystem) config.InvitationStructure {
+	structure := cfg.InvitationStructure
+	structure.EnsureInvitationStructure()
+	return structure
+}
+
+func sectionHeader(sectionID string, stream bool, local entityLocale.Lang) string {
+	switch sectionID {
+	case "contact":
+		return local.InviteMessage.MessageHeader
+	case "settings":
+		if stream {
+			return local.StreamLobbyMessage.ParamsHeader
+		}
+		return local.InviteMessage.SettingsHeader
+	default:
+		return ""
+	}
+}
+
+func buildDiscordField(
+	id string,
+	stream bool,
+	opponent entitySender.Participant,
+	set entitySender.SetData,
+	cfg config.NotificationSystem,
+	local entityLocale.Lang,
+	format config.MatchFormat,
+	discordDisplay string,
+) (*discordgo.MessageEmbedField, bool) {
+	noData := local.ErrorMessage.NoData
+
+	switch id {
+	case "nickname":
+		value := opponent.GameNickname
+		if value == "" || value == "N/D" {
+			value = noData
+		}
+		return &discordgo.MessageEmbedField{Name: local.InviteMessage.Nickname, Value: fmt.Sprintf("```%v```", value), Inline: true}, true
+	case "game_id":
+		value := opponent.GameID
+		if value == "" || value == "N/D" {
+			value = noData
+		}
+		return &discordgo.MessageEmbedField{Name: local.InviteMessage.GameID, Value: fmt.Sprintf("```%v```", value), Inline: true}, true
+	case "messenger":
+		return &discordgo.MessageEmbedField{Name: local.InviteMessage.Discord, Value: discordDisplay, Inline: true}, true
+	case "checkin":
+		name := local.InviteMessage.CheckIn
+		if stream {
+			name = local.StreamLobbyMessage.MessageHeader
+		}
+		return &discordgo.MessageEmbedField{Name: name, Value: set.FullInviteLink}, true
+	case "format":
+		return &discordgo.MessageEmbedField{Name: local.InviteMessage.StandardFormat, Value: formatDisplay(local, string(format)), Inline: true}, true
+	case "stage":
+		return &discordgo.MessageEmbedField{Name: local.InviteMessage.Stage, Value: fieldStage(local, cfg.Rules.Stage), Inline: true}, true
+	case "rounds":
+		return &discordgo.MessageEmbedField{Name: local.InviteMessage.Rounds, Value: fmt.Sprintf("%v", cfg.Rules.Rounds), Inline: true}, true
+	case "duration":
+		return &discordgo.MessageEmbedField{Name: local.InviteMessage.Duration, Value: fmt.Sprintf(local.InviteMessage.DurationCount, cfg.Rules.Duration), Inline: true}, true
+	case "crossplay":
+		name := local.InviteMessage.Crossplatform
+		if stream {
+			name = local.StreamLobbyMessage.Crossplatform
+		}
+		return &discordgo.MessageEmbedField{Name: name, Value: fieldCrossplay(local, cfg.Stream.Crossplatform), Inline: true}, true
+	case "stream_link":
+		var streamURL string
+		if set.StreamSourse == "TWITCH" {
+			streamURL = "https://www.twitch.tv/" + set.StreamName
+		}
+		if set.StreamSourse == "YOUTUBE" {
+			streamURL = "https://www.youtube.com/@" + set.StreamName
+		}
+		if streamURL == "" {
+			streamURL = noData
+		}
+		return &discordgo.MessageEmbedField{Name: local.StreamLobbyMessage.StreamLink, Value: streamURL}, true
+	case "region":
+		return &discordgo.MessageEmbedField{Name: local.StreamLobbyMessage.Area, Value: fieldArea(local, cfg.Stream.Area), Inline: true}, true
+	case "connection":
+		return &discordgo.MessageEmbedField{Name: local.StreamLobbyMessage.TypeConnection, Value: fieldConnection(local, cfg.Stream.Conn), Inline: true}, true
+	case "crossplatform":
+		return &discordgo.MessageEmbedField{Name: local.StreamLobbyMessage.Crossplatform, Value: fieldCrossplay(local, cfg.Stream.Crossplatform), Inline: true}, true
+	case "passcode":
+		return &discordgo.MessageEmbedField{Name: local.StreamLobbyMessage.Passcode, Value: fmt.Sprintf(local.StreamLobbyMessage.PasscodeTemplate, cfg.Stream.Passcode), Inline: true}, true
+	case "lobby_link":
+		if cfg.Stream.LinkToLobby == "" {
+			return nil, false
+		}
+		return &discordgo.MessageEmbedField{Name: local.StreamLobbyMessage.LinkToLobby, Value: cfg.Stream.LinkToLobby}, true
+	default:
+		return nil, false
+	}
+}
+
+func (s *DiscordSender) buildDiscordFields(
+	opponent entitySender.Participant,
+	set entitySender.SetData,
+	cfg config.NotificationSystem,
+	structure config.InvitationStructure,
+	local entityLocale.Lang,
+	format config.MatchFormat,
+	stream bool,
+	discordDisplay string,
+) []*discordgo.MessageEmbedField {
+	var fields []*discordgo.MessageEmbedField
+
+	for _, section := range structure.Sections {
+		if !section.Visible {
+			continue
+		}
+
+		variant := section.Normal
+		if stream {
+			variant = section.Stream
+		}
+
+		var sectionFields []*discordgo.MessageEmbedField
+		for _, field := range variant {
+			if !field.Visible {
+				continue
+			}
+			if built, ok := buildDiscordField(field.ID, stream, opponent, set, cfg, local, format, discordDisplay); ok {
+				sectionFields = append(sectionFields, built)
+			}
+		}
+
+		if len(sectionFields) == 0 {
+			continue
+		}
+		if header := sectionHeader(section.ID, stream, local); header != "" {
+			fields = append(fields, &discordgo.MessageEmbedField{Name: header})
+		}
+		fields = append(fields, sectionFields...)
+	}
+
+	return fields
+}
+
 func (s *DiscordSender) prepareMsgSetData(opponent entitySender.Participant, set entitySender.SetData, local entityLocale.Lang) (*discordgo.MessageEmbed, error) {
-	format := s.params.rulesMatches.StandardFormat
+	cfg := s.cfg()
+	structure := effectiveInvitationStructure(cfg)
+	stream := len(set.StreamSourse) > 0
+	format := cfg.Rules.StandardFormat
 	embedColor := ColorDefault
 
 	if set.IsFinals {
-		format = s.params.rulesMatches.FinalsFormat
+		format = cfg.Rules.FinalsFormat
 		embedColor = ColorFinal
 	}
-
-	if len(set.StreamSourse) > 0 {
+	if stream {
 		embedColor = ColorStream
 	}
 
-	var message *discordgo.MessageEmbed
-	gameNickname := opponent.GameNickname
-	if len(gameNickname) == 0 || gameNickname == "N/D" {
-		gameNickname = local.ErrorMessage.NoData
-	}
-
-	gameID := opponent.GameID
-	if len(gameID) == 0 || gameID == "N/D" {
-		gameID = local.ErrorMessage.NoData
+	title := ""
+	description := ""
+	if stream {
+		title = fmt.Sprintf(local.StreamLobbyMessage.Title, set.TournamentName)
+		description = local.StreamLobbyMessage.Description
+	} else {
+		title = fmt.Sprintf(local.InviteMessage.Title, set.TournamentName)
+		description = local.InviteMessage.Description
 	}
 
 	rawID := opponent.MessengerID
 	login := opponent.MessengerLogin
-
 	var discordDisplay string
 	if len(rawID) == 5 && len(login) == 0 {
 		discordDisplay = local.ErrorMessage.NoData
+	} else if len(rawID) > 0 && rawID != "000000000000000000" && rawID != "N/D" {
+		discordDisplay = fmt.Sprintf("<@%v>", rawID)
+	} else if len(login) > 3 {
+		discordDisplay = login
 	} else {
-		if len(rawID) > 0 && rawID != "000000000000000000" && rawID != "N/D" {
-			discordDisplay = fmt.Sprintf("<@%v>", rawID)
-		} else {
-			if len(login) > 3 {
-				discordDisplay = login
-			} else {
-				discordDisplay = local.ErrorMessage.NoData
-			}
-		}
+		discordDisplay = local.ErrorMessage.NoData
 	}
 
-	if len(set.StreamSourse) == 0 {
-		fields := []*discordgo.MessageEmbedField{
-			{Name: local.InviteMessage.MessageHeader},
-			{Name: local.InviteMessage.Nickname, Value: fmt.Sprintf("```%v```", gameNickname), Inline: true},
-			{Name: local.InviteMessage.GameID, Value: fmt.Sprintf("```%v```", gameID), Inline: true},
-			{Name: local.InviteMessage.Discord, Value: discordDisplay, Inline: true},
-			{Name: local.InviteMessage.CheckIn, Value: set.FullInviteLink},
-			{Name: local.InviteMessage.SettingsHeader},
-			{Name: local.InviteMessage.StandardFormat, Value: formatDisplay(local, string(format)), Inline: true},
-			{Name: local.InviteMessage.Stage, Value: fieldStage(local, s.params.rulesMatches.Stage), Inline: true},
-			{Name: local.InviteMessage.Rounds, Value: fmt.Sprintf("%v", s.params.rulesMatches.Rounds), Inline: true},
-			{Name: local.InviteMessage.Duration, Value: fmt.Sprintf(local.InviteMessage.DurationCount, s.params.rulesMatches.Duration), Inline: true},
-			{Name: local.InviteMessage.Crossplatform, Value: fieldCrossplay(local, s.params.streamLobby.Crossplatform), Inline: true},
-		}
-		message = msgEmbed(fmt.Sprintf(local.InviteMessage.Title, set.TournamentName), fields, embedColor, &s.params)
-		message.Description = local.InviteMessage.Description
-	} else {
-		var stream string
-		if set.StreamSourse == "TWITCH" {
-			stream = "https://www.twitch.tv/" + set.StreamName
-		}
-		if set.StreamSourse == "YOUTUBE" {
-			stream = "https://www.youtube.com/@" + set.StreamName
-		}
-
-		fields := []*discordgo.MessageEmbedField{
-			{Name: local.StreamLobbyMessage.YourOpponent, Value: opponent.GameNickname},
-			{Name: local.StreamLobbyMessage.StreamLink, Value: stream},
-			{Name: local.StreamLobbyMessage.MessageHeader, Value: set.FullInviteLink},
-			{Name: local.StreamLobbyMessage.ParamsHeader},
-			{Name: local.InviteMessage.StandardFormat, Value: formatDisplay(local, string(format)), Inline: true},
-			{Name: local.StreamLobbyMessage.Area, Value: fieldArea(local, s.params.streamLobby.Area), Inline: true},
-			{Name: local.StreamLobbyMessage.Language, Value: fieldLanguage(local, s.params.streamLobby.Language), Inline: true},
-			{Name: local.StreamLobbyMessage.TypeConnection, Value: fieldConnection(local, s.params.streamLobby.Conn), Inline: true},
-			{Name: local.StreamLobbyMessage.Crossplatform, Value: fieldCrossplay(local, s.params.streamLobby.Crossplatform), Inline: true},
-			{Name: local.StreamLobbyMessage.Passcode, Value: fmt.Sprintf(local.StreamLobbyMessage.PasscodeTemplate, s.params.streamLobby.Passcode), Inline: true},
-		}
-
-		linkToLobby := s.params.tournament.Stream.LinkToLobby
-		if linkToLobby != "" {
-			fields = append(fields, &discordgo.MessageEmbedField{
-				Name: local.StreamLobbyMessage.LinkToLobby, Value: linkToLobby,
-			})
-		}
-
-		message = msgEmbed(fmt.Sprintf(local.StreamLobbyMessage.Title, set.TournamentName), fields, embedColor, &s.params)
-		message.Description = local.StreamLobbyMessage.Description
-	}
+	fields := s.buildDiscordFields(opponent, set, cfg, structure, local, format, stream, discordDisplay)
+	message := msgEmbed(title, fields, embedColor, cfg, true)
+	message.Description = description
 	return message, nil
 }
-
-func (s *DiscordSender) btnSupport(donName, donURL, donEmoji, subName, subURL, subEmoji string) []discordgo.MessageComponent {
-	return []discordgo.MessageComponent{
-		discordgo.ActionsRow{
-			Components: []discordgo.MessageComponent{
-				discordgo.Button{
-					Label: "GitHub",
-					Style: discordgo.LinkButton,
-					URL:   "https://github.com/DreamerVulpi/tourney-helper",
-					Emoji: &discordgo.ComponentEmoji{Name: "📦"},
-				},
-				discordgo.Button{
-					Label: donName,
-					Style: discordgo.LinkButton,
-					URL:   donURL,
-					Emoji: &discordgo.ComponentEmoji{Name: donEmoji},
-				},
-				discordgo.Button{
-					Label: subName,
-					Style: discordgo.LinkButton,
-					URL:   subURL,
-					Emoji: &discordgo.ComponentEmoji{Name: subEmoji},
-				},
-			},
+func (s *DiscordSender) btnSupport(donName, donURL, donEmoji string, declineToken string, declineLabel string) []discordgo.MessageComponent {
+	buttons := []discordgo.MessageComponent{
+		discordgo.Button{
+			Label: "GitHub",
+			Style: discordgo.LinkButton,
+			URL:   "https://github.com/DreamerVulpi/tourney-helper",
+			Emoji: &discordgo.ComponentEmoji{Name: "📦"},
 		},
+		discordgo.Button{
+			Label: donName,
+			Style: discordgo.LinkButton,
+			URL:   donURL,
+			Emoji: &discordgo.ComponentEmoji{Name: donEmoji},
+		},
+	}
+	if declineToken != "" {
+		buttons = append(buttons, discordgo.Button{
+			Label:    declineLabel,
+			Style:    discordgo.DangerButton,
+			CustomID: "decline:" + declineToken,
+		})
+	}
+	return []discordgo.MessageComponent{
+		discordgo.ActionsRow{Components: buttons},
 	}
 }
 
@@ -282,12 +363,12 @@ func (_ *Handler) typeLocale(language string) entityLocale.Lang {
 	return local
 }
 
-func msgEmbed(title string, fields []*discordgo.MessageEmbedField, color int, cfg *params) *discordgo.MessageEmbed {
+func msgEmbed(title string, fields []*discordgo.MessageEmbedField, color int, cfg config.NotificationSystem, showLogo bool) *discordgo.MessageEmbed {
 	defaultLogo := "https://raw.githubusercontent.com/DreamerVulpi/tourney-helper/main/branding/icons/256.png"
 
 	var urlToLogo string
-	if len(cfg.tournament.Logo.Img) != 0 {
-		urlToLogo = cfg.tournament.Logo.Img
+	if len(cfg.Logo.Img) != 0 {
+		urlToLogo = cfg.Logo.Img
 	} else {
 		urlToLogo = defaultLogo
 	}
@@ -300,15 +381,16 @@ func msgEmbed(title string, fields []*discordgo.MessageEmbedField, color int, cf
 			URL:     "https://github.com/DreamerVulpi/tourney-helper",
 			Name:    "TourneyHelper",
 		},
-		Thumbnail: &discordgo.MessageEmbedThumbnail{
-			URL: urlToLogo,
-		},
 		Fields:    fields,
 		Timestamp: time.Now().Format(time.RFC3339),
 		Footer: &discordgo.MessageEmbedFooter{
 			Text:    "by DreamerVulpi | https://www.twitch.tv/dreamervulpi",
 			IconURL: defaultLogo,
 		},
+	}
+
+	if showLogo {
+		embed.Thumbnail = &discordgo.MessageEmbedThumbnail{URL: urlToLogo}
 	}
 
 	return embed
@@ -338,16 +420,15 @@ func (s *DiscordSender) logMsgToDiscord(success bool, errStr string, set entityS
 		})
 	}
 
-	logEmbed := msgEmbed(fmt.Sprintf(local.LogMessage.Title, set.TournamentName), logFields, color, &s.params)
+	logEmbed := msgEmbed(fmt.Sprintf(local.LogMessage.Title, set.TournamentName), logFields, color, s.cfg(), true)
 	_, err := s.session.ChannelMessageSendComplex(s.params.debugChannelID, &discordgo.MessageSend{
 		Embed: logEmbed,
 		Components: s.btnSupport(
 			local.DonateField.Name,
 			local.DonateField.URL,
 			local.DonateField.Emoji,
-			local.SubscribeField.Name,
-			local.SubscribeField.URL,
-			local.SubscribeField.Emoji,
+			"",
+			"",
 		),
 	})
 	if err != nil {

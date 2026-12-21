@@ -27,7 +27,7 @@ const (
 	discordTokenURL   = "https://discord.com/api/oauth2/token"
 	challongeAuthURL  = "https://api.challonge.com/oauth/authorize"
 	challongeTokenURL = "https://api.challonge.com/oauth/token"
-	challongeUserURL  = "https://api.challonge.com/v2/me.json"
+	challongeUserURL  = "https://api.challonge.com/v2.1/me.json"
 )
 
 var ErrTokenNotFound = errors.New("token file not found")
@@ -84,10 +84,10 @@ func GetDiscordOauth2(clientID, clientSecret, redirectURL string) *oauth2.Config
 	}
 }
 
-func GetChallongeOauth2(redirectURL string) *oauth2.Config {
+func GetChallongeOauth2(clientID, clientSecret, redirectURL string) *oauth2.Config {
 	return &oauth2.Config{
-		ClientID:     os.Getenv("CHALLONGE_CLIENT_ID"),
-		ClientSecret: os.Getenv("CHALLONGE_CLIENT_SECRET"),
+		ClientID:     clientID,
+		ClientSecret: clientSecret,
 		RedirectURL:  redirectURL,
 		Endpoint: oauth2.Endpoint{
 			AuthURL:  challongeAuthURL,

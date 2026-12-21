@@ -13,6 +13,9 @@ function TableBodyBase({
   dense = false,
   rowProps,
   emptyPaddingClass = "p-12",
+  isRowExpanded,
+  renderRowExpansion,
+  expandedRowClassName,
 }) {
   const totalSize = columns.reduce(
     (sum, column) => sum + column.size,
@@ -27,38 +30,73 @@ function TableBodyBase({
   return (
     <tbody>
       {players.length > 0 ? (
-        players.map((player, index) => (
-          <tr
-            key={getRowKey(player, index)}
-            {...(rowProps ? rowProps(player, index) : {})}
-            onClick={onRowClick ? () => onRowClick(player) : undefined}
-            className={`
-              hover:bg-blue-600/5
-              transition-colors
-              align-middle
-              ${onRowClick ? "cursor-pointer" : ""}
-              ${rowClassName ? rowClassName(player) : ""}
-              ${
-                index !== players.length - 1
-                  ? "border-b border-white/5"
-                  : ""
-              }
-            `}
-          >
-            {columns.map((column) => (
-              <td
-                key={column.key}
-                className={`${dense ? "p-0.5" : "p-1"} ${column.tdClassName || ""}`}
-                style={{
-                  width: `${(column.size / totalSize) * 100}%`,
-                  ...(column.tdStyle || {}),
-                }}
+        players.map((player, index) => {
+          const expanded =
+            typeof isRowExpanded === "function" && isRowExpanded(player);
+
+          return (
+            <React.Fragment key={getRowKey(player, index)}>
+              <tr
+                {...(rowProps ? rowProps(player, index) : {})}
+                onClick={
+                  onRowClick
+                    ? (event) => {
+                        if (
+                          event.target.closest?.(
+                            "button, a, input, select, textarea, [data-row-click-ignore]",
+                          )
+                        ) {
+                          return;
+                        }
+                        onRowClick(player);
+                      }
+                    : undefined
+                }
+                className={`
+                  hover:bg-blue-600/5
+                  transition-colors
+                  align-middle
+                  ${onRowClick ? "cursor-pointer" : ""}
+                  ${rowClassName ? rowClassName(player) : ""}
+                  ${
+                    index !== players.length - 1 && !expanded
+                      ? "border-b border-white/5"
+                      : ""
+                  }
+                `}
               >
-                {column.render(player)}
-              </td>
-            ))}
-          </tr>
-        ))
+                {columns.map((column) => {
+                  const extraTdClass =
+                    typeof column.tdClassName === "function"
+                      ? column.tdClassName(player)
+                      : column.tdClassName;
+                  return (
+                    <td
+                      key={column.key}
+                      className={`${dense ? "p-0.5" : "p-1"} ${extraTdClass || ""}`}
+                      style={{
+                        width: `${(column.size / totalSize) * 100}%`,
+                        ...(column.tdStyle || {}),
+                      }}
+                    >
+                      {column.render(player)}
+                    </td>
+                  );
+                })}
+              </tr>
+              {expanded && renderRowExpansion ? (
+                <tr className={expandedRowClassName || ""}>
+                  <td
+                    colSpan={columns.length}
+                    className="border-b border-white/5 px-3 pb-3 pt-0"
+                  >
+                    {renderRowExpansion(player)}
+                  </td>
+                </tr>
+              ) : null}
+            </React.Fragment>
+          );
+        })
       ) : (
         <tr>
             <td

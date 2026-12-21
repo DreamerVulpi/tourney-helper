@@ -20,3 +20,7 @@ type BotHandler interface {
 	) error
 	Stop() error
 }
+
+type MailingStopNotifier interface {
+	NotifyMailingStopped(ctx context.Context)
+}

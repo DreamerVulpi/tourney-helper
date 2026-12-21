@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Challonge bracket</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: transparent;
+    color: #e2e8f0;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  #challonge-frame {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: transparent;
+  }
+  .error {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    box-sizing: border-box;
+    text-align: center;
+  }
+  .error-card {
+    max-width: 520px;
+  }
+  .error h1 {
+    margin: 0 0 12px;
+    font-size: 20px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .error p {
+    margin: 0 0 20px;
+    color: #94a3b8;
+    line-height: 1.5;
+  }
+  .error button {
+    border: 0;
+    border-radius: 10px;
+    padding: 10px 18px;
+    cursor: pointer;
+    color: #fff;
+    background: #2563eb;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+{{if .HasError}}
+  <div class="error">
+    <div class="error-card">
+      <h1>{{.ErrorTitle}}</h1>
+      <p>{{.ErrorDescription}}</p>
+      <button type="button" onclick="location.reload()">{{.RetryLabel}}</button>
+    </div>
+  </div>
+{{else}}
+  <iframe id="challonge-frame" src="{{.EmbedURL}}" allowtransparency="true" scrolling="auto"></iframe>
+  <script>
+    (function () {
+      const iframe = document.getElementById("challonge-frame");
+      const challongeOrigin = "https://challonge.com";
+      const allRounds = {{.AllRoundsJSON}};
+      const winnersRounds = {{.WinnersRoundsJSON}};
+      const losersRounds = {{.LosersRoundsJSON}};
+      const theme = {{.ThemeJSON}};
+      const bracketId = (() => {
+        const parts = location.pathname.split('/').filter(Boolean);
+        return parts[parts.length - 1] || '';
+      })();
+
+      let mounted = false;
+      let mode = new URLSearchParams(location.search).get("bracketMode") || "all";
+      let pendingScale = 1;
+
+      function readBracketScales() {
+        try {
+          const stored = localStorage.getItem("bracket:scales");
+          if (!stored) return {};
+          const parsed = JSON.parse(stored);
+          return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+            ? parsed
+            : {};
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function getSavedBracketScale() {
+        const value = Number(readBracketScales()[bracketId]);
+        return Number.isFinite(value) && value > 0 ? value : null;
+      }
+
+      function saveBracketScale(scale) {
+        if (!bracketId) return;
+        const value = Number(scale);
+        if (!Number.isFinite(value) || value <= 0) return;
+
+        const scales = readBracketScales();
+        scales[bracketId] = value;
+        try {
+          localStorage.setItem("bracket:scales", JSON.stringify(scales));
+        } catch (e) {}
+      }
+
+      function readScaleRevisions() {
+        try {
+          const stored = localStorage.getItem("bracket:scaleRevisions");
+          if (!stored) return {};
+          const parsed = JSON.parse(stored);
+          return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+            ? parsed
+            : {};
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function getLastScaleRevision() {
+        const value = Number(readScaleRevisions()[bracketId]);
+        return Number.isFinite(value) && value > 0 ? value : 0;
+      }
+
+      function setLastScaleRevision(revision) {
+        const revisions = readScaleRevisions();
+        revisions[bracketId] = Number(revision) || 0;
+        try {
+          localStorage.setItem("bracket:scaleRevisions", JSON.stringify(revisions));
+        } catch (e) {}
+      }
+
+      const savedScale = getSavedBracketScale();
+      if (savedScale !== null) pendingScale = savedScale;
+
+      function post(action, parameters) {
+        if (!iframe.contentWindow) return;
+        iframe.contentWindow.postMessage(
+          { ChallongeJSAPIAction: action, parameters: parameters || {} },
+          challongeOrigin,
+        );
+      }
+
+      function applyTheme() {
+        post("loadTheme", { theme: theme });
+      }
+
+      function applyMode() {
+        let rounds = allRounds;
+        if (mode === "winners") rounds = winnersRounds;
+        if (mode === "losers") rounds = losersRounds;
+        if (!Array.isArray(rounds) || rounds.length === 0) {
+          return;
+        }
+        post("filterRounds", { rounds: rounds });
+      }
+
+      function applyScale(scale) {
+        const value = Number(scale);
+        if (!Number.isFinite(value) || value <= 0) return;
+        post("setZoomScale", { zoomScale: value, animationDuration: 200 });
+      }
+
+      function applyScaleCommand(flags) {
+        const command = flags && flags.scaleCommand;
+        if (!command || !command.bracketId) return;
+        if (String(command.bracketId) !== String(bracketId)) return;
+
+        const revision = Number(command.revision) || 0;
+        if (revision <= getLastScaleRevision()) return;
+
+        const value = Number(command.scale);
+        if (!Number.isFinite(value) || value <= 0) return;
+
+        pendingScale = value;
+        saveBracketScale(value);
+        setLastScaleRevision(revision);
+        if (mounted) applyScale(value);
+      }
+
+      async function pollScaleCommand() {
+        try {
+          const res = await fetch("/widgets/bracket/flags", { cache: "no-store" });
+          if (!res.ok) return;
+          applyScaleCommand(await res.json());
+        } catch (e) {}
+      }
+
+      function onMounted() {
+        mounted = true;
+        applyTheme();
+        applyMode();
+        applyScale(pendingScale);
+      }
+
+      window.addEventListener("message", function (event) {
+        const data = event.data || {};
+
+        if (event.source === window.parent) {
+          if (data.type === "bracket:flags-changed") {
+            const flags = data.flags || {};
+            mode = flags.bracketMode || "all";
+            applyMode();
+          }
+          if (data.type === "bracket:scale-changed") {
+            const value = Number(data.scale);
+            if (Number.isFinite(value) && value > 0) {
+              pendingScale = value;
+              saveBracketScale(value);
+              if (mounted) applyScale(value);
+            }
+          }
+          return;
+        }
+
+        if (event.source !== iframe.contentWindow) return;
+        if (data.ChallongeJSAPIEvent === "bracketMounted") {
+          onMounted();
+        }
+      });
+
+      iframe.addEventListener("load", function () {
+        setTimeout(onMounted, 350);
+      });
+
+      pollScaleCommand();
+      setInterval(pollScaleCommand, 1000);
+    })();
+  </script>
+{{end}}
+</body>
+</html>

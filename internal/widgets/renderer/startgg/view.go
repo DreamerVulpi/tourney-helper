@@ -95,6 +95,7 @@ func formatScore(score int) string {
 func buildSetView(set entity.Set) entity.SetView {
 	view := entity.SetView{
 		Id:            set.Id,
+		Identifier:    set.Identifier,
 		State:         set.State,
 		Stream:        set.Stream,
 		Position:      set.Position,

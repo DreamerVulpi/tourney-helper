@@ -121,6 +121,7 @@ func generateBracket(bracket *entity.Bracket, data []entityStartgg.WidgetSetNode
 	for _, node := range data {
 		set := entity.Set{
 			Id:            startgg.RawMessageToString(node.Id),
+			Identifier:    strings.TrimSpace(node.Identifier),
 			State:         int(node.State),
 			Stream:        node.Stream.StreamSource,
 			FullRoundText: node.FullRoundText,

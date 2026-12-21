@@ -29,8 +29,10 @@ import ProgressModal from "../components/modals/ProgressModal.jsx";
 import { useAuthorizedIntegrations } from "../hooks/App/useAuthorizedIntegrations.jsx";
 import { useScoreboardQueueSync } from "../hooks/App/useScoreboardQueueSync.jsx";
 import { useScoreboardWidgetSync } from "../hooks/App/useScoreboardWidgetSync.jsx";
+import { useLockedOAuthClients } from "../hooks/App/useLockedOAuthClients.jsx";
 import { filterValidSelection, getAllBusyIds, getBusyUsage } from "../utils/integrations";
 import IntegrationItem from "../components/ui/IntegrationItem"
+import PlatformChip from "../components/ui/PlatformChip.jsx"
 
 const HeaderPlate = ({
   locale,
@@ -70,6 +72,7 @@ const HeaderPlate = ({
 
   const tournamentItems = useAuthorizedIntegrations({ category: "tournament" });
   const deliveryItems  = useAuthorizedIntegrations({ category: "delivery"  });
+  const lockedOAuthClients = useLockedOAuthClients();
 
   // Function for change theme & save to configuration of programm
   const changeTheme = createThemeChanger(theme, setTheme, updateConfig);
@@ -134,6 +137,10 @@ const HeaderPlate = ({
 
   return {
     tourney:  buildFor("tourney",  tournamentItems),
+    dbTourney: buildFor(
+      "tourney",
+      tournamentItems.filter((item) => item.platformId !== "challonge"),
+    ),
     delivery: buildFor("delivery", deliveryItems),
   };
 }, [selections, activeTab, tournamentItems, deliveryItems, locale]);
@@ -158,13 +165,77 @@ const HeaderPlate = ({
   });
   useScoreboardWidgetSync();
 
+  const renderSelectedClientItems = (selectedItems) => {
+    const title = selectedItems
+      .map((item) => item.clientName || item.label)
+      .join(", ");
+
+    const isMultiDelivery =
+      selectedItems.length > 1 &&
+      selectedItems.every((item) => item.category === "delivery");
+
+    if (isMultiDelivery) {
+      const first = selectedItems[0];
+      const logos = selectedItems.slice(0, 5);
+      return (
+        <span
+          className="flex w-full min-w-0 items-center justify-between gap-2"
+          title={title}
+        >
+          <span className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
+            <span className="truncate">{first.clientName || first.label}</span>
+            <span className="shrink-0 opacity-40">, ...</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-1">
+            {logos.map((item) => (
+              <PlatformChip
+                key={item.value}
+                platform={item.platformId}
+                kind="delivery"
+                iconOnly
+              />
+            ))}
+          </span>
+        </span>
+      );
+    }
+
+    return (
+      <span
+        className="flex w-full min-w-0 items-center justify-between gap-2"
+        title={title}
+      >
+        <span className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
+          {selectedItems.map((item, index) => (
+            <span
+              key={item.value}
+              className="inline-flex min-w-0 items-center gap-1"
+            >
+              {index > 0 && <span className="opacity-30">,</span>}
+              <span className="truncate">{item.clientName || item.label}</span>
+            </span>
+          ))}
+        </span>
+        <span className="flex shrink-0 items-center gap-1">
+          {selectedItems.map((item) => (
+            <PlatformChip
+              key={item.value}
+              platform={item.platformId}
+              kind={item.category === "delivery" ? "delivery" : "tournament"}
+            />
+          ))}
+        </span>
+      </span>
+    );
+  };
+
   const TAB_CLIENT_CONFIG = useMemo(() => ({
     notifications: [
       {
         fieldKey: "tourney",
         label: locale.MultiSelectClient.TourneyLabel,
         labelWidth: "6rem",
-        width: "22.2rem",
+        width: "23.5rem",
         items: itemsByField.tourney,
         icon: Trophy,
         maxVisible: 2,
@@ -176,11 +247,11 @@ const HeaderPlate = ({
         fieldKey: "delivery",
         label: locale.MultiSelectClient.DeliveryMethodLabel,
         labelWidth: "5rem",
-        width: "21.2rem",
+        width: "22.35rem",
         items: itemsByField.delivery,
         icon: Mail,
-        maxVisible: 2,
-        single: true,
+        maxVisible: 3,
+        single: false,
         hint: locale.MultiSelectClient.DeliveryMethodHint,
         hintActions: ["cycleDeliveryClient", "clearDeliveryClient"],
       },
@@ -191,8 +262,8 @@ const HeaderPlate = ({
         fieldKey: "tourney",
         label: locale.MultiSelectClient.TourneyLabel,
         labelWidth: "6rem",
-        width: "22.2rem",
-        items: itemsByField.tourney,
+        width: "23rem",
+        items: itemsByField.dbTourney,
         icon: Trophy,
         maxVisible: 2,
         single: false,
@@ -206,7 +277,22 @@ const HeaderPlate = ({
         fieldKey: "tourney",
         label: locale.MultiSelectClient.TourneyLabel,
         labelWidth: "6rem",
-        width: "21rem",
+        width: "23.5rem",
+        items: itemsByField.tourney,
+        icon: Trophy,
+        maxVisible: 2,
+        single: true,
+        hint: locale.MultiSelectClient.TourneyHint,
+        hintActions: ["cycleTournamentClient", "clearTournamentClient"],
+      },
+    ],
+
+    widgetElectronicQueue: [
+      {
+        fieldKey: "tourney",
+        label: locale.MultiSelectClient.TourneyLabel,
+        labelWidth: "6rem",
+        width: "24rem",
         items: itemsByField.tourney,
         icon: Trophy,
         maxVisible: 2,
@@ -217,14 +303,25 @@ const HeaderPlate = ({
     ],
   }), [locale, itemsByField]);
 
+  const isFieldLocked = (fieldKey) => {
+    const current = selections?.[activeTab]?.[fieldKey] || [];
+    return current.some((id) => lockedOAuthClients.has(String(id)));
+  };
+
   const cycleSelection = (fieldKey) => {
     const cfg = TAB_CLIENT_CONFIG[activeTab]?.find(
       (item) => item.fieldKey === fieldKey,
     );
     if (!cfg) return;
+    if (integrationsLocked || isFieldLocked(fieldKey)) return;
 
     const current = selections?.[activeTab]?.[fieldKey] || [];
-    const baseItems = fieldKey === "delivery" ? deliveryItems : tournamentItems;
+    const baseItems =
+      fieldKey === "delivery"
+        ? deliveryItems
+        : activeTab === "dbPlayers"
+          ? tournamentItems.filter((item) => item.platformId !== "challonge")
+          : tournamentItems;
     const busy = getAllBusyIds(selections, activeTab, fieldKey);
     const allowed = baseItems.filter((item) => !busy.has(item.id));
     if (allowed.length === 0) return;
@@ -234,12 +331,19 @@ const HeaderPlate = ({
     const next = allowed[(currentIndex + 1) % allowed.length];
     if (!next) return;
 
+    let nextIds = [next.id];
+    if (!cfg.single) {
+      nextIds = current.includes(next.id)
+        ? current.filter((id) => id !== next.id)
+        : [...current, next.id];
+    }
+
     updateConfig("settings", {
       integrationsSelections: {
         ...selections,
         [activeTab]: {
           ...(selections[activeTab] || {}),
-          [fieldKey]: [next.id],
+          [fieldKey]: nextIds,
         },
       },
     });
@@ -250,6 +354,7 @@ const HeaderPlate = ({
       (item) => item.fieldKey === fieldKey,
     );
     if (!cfg) return;
+    if (integrationsLocked || isFieldLocked(fieldKey)) return;
 
     updateConfig("settings", {
       integrationsSelections: {
@@ -283,6 +388,9 @@ const HeaderPlate = ({
           TAB_CLIENT_CONFIG[activeTab] &&
           TAB_CLIENT_CONFIG[activeTab].map((cfg) => {
             const currentValue = selections?.[activeTab]?.[cfg.fieldKey] || [];
+            const fieldLocked =
+              integrationsLocked ||
+              currentValue.some((id) => lockedOAuthClients.has(String(id)));
             return (
               <Field
                 key={cfg.fieldKey}
@@ -307,16 +415,30 @@ const HeaderPlate = ({
                   });
                 }}
                 items={cfg.items}
-                width={cfg.width}
+                width={
+                  cfg.fieldKey === "delivery" && currentValue.length > 1
+                    ? `${19 + (Math.min(currentValue.length, 5) - 1) * 1.35}rem`
+                    : cfg.width
+                }
                 icon={cfg.icon}
                 placeholder={locale.MultiSelectClient.ChooseClient}
                 searchable
                 maxVisible={cfg.maxVisible}
                 single={cfg.single}
-                disabled={integrationsLocked}
+                dataHint={
+                  activeTab === "widgetBracket" && cfg.fieldKey === "tourney"
+                    ? "bracket-oauth-client"
+                    : activeTab === "notifications" && cfg.fieldKey === "tourney"
+                      ? "notifications-oauth-client"
+                      : activeTab === "notifications" && cfg.fieldKey === "delivery"
+                        ? "notifications-delivery-client"
+                        : undefined
+                }
+                disabled={fieldLocked}
                 themeClasses={themeClasses}
                 locale={locale.MultiSelectClient}
                 renderItem={(item) => <IntegrationItem item={item} />}
+                renderSelected={renderSelectedClientItems}
               />
             );
           })}
@@ -326,7 +448,9 @@ const HeaderPlate = ({
               variant="info"
               text={
                 <>
-                  {locale.MultiSelectClient.WidgetHubHint}
+                  {hasRunningWidget && widgetBaseUrl
+                    ? locale.MultiSelectClient.WidgetHubHintActive
+                    : locale.MultiSelectClient.WidgetHubHint}
                   {hasRunningWidget && widgetBaseUrl && (
                     <>
                       {": "}

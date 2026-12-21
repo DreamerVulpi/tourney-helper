@@ -15,7 +15,8 @@ func TestSentSet_Get(t *testing.T) {
 		testutil.SentSetFixture{
 			SetID:              200,
 			TournamentPlatform: "challonge",
-			MessengerPlatform:  "discord",
+			DeliveryMethod:     "discord",
+			DeliveryRef:        "discord:0",
 			TournamentSlug:     "cup",
 			State:              1,
 		},
@@ -24,6 +25,8 @@ func TestSentSet_Get(t *testing.T) {
 	set, err := repository.Get(
 		ctx,
 		200,
+		"challonge",
+		"discord:0",
 	)
 
 	testutil.RequireNoError(t, err)
@@ -47,6 +50,8 @@ func TestSentSet_Get_NotFound(t *testing.T) {
 	_, err := repository.Get(
 		ctx,
 		999,
+		"challonge",
+		"discord:0",
 	)
 
 	testutil.RequireError(

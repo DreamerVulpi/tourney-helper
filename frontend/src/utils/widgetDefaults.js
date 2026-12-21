@@ -65,9 +65,10 @@ export const createDefaultBracketSlot = () => ({
   urlToTournament: "",
   bracketId: "",
   theme: "Default",
-  clearBackground: false,
+  clearBackground: true,
   hideStages: false,
   bracketMode: "all",
   scale: 1.0,
   autoRefresh: false,
+  showMatchIdentifier: false,
 });

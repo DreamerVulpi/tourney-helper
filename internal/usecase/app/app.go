@@ -13,7 +13,9 @@ import (
 	"github.com/dreamervulpi/tourney-helper/internal/auth"
 	"github.com/dreamervulpi/tourney-helper/internal/entity/app"
 	"github.com/dreamervulpi/tourney-helper/internal/entity/bot"
+	entityLogger "github.com/dreamervulpi/tourney-helper/internal/entity/logger"
 	"github.com/dreamervulpi/tourney-helper/internal/usecase/dbManager"
+	"github.com/dreamervulpi/tourney-helper/internal/usecase/logger"
 	"github.com/dreamervulpi/tourney-helper/internal/usecase/sender"
 	"github.com/dreamervulpi/tourney-helper/internal/usecase/update"
 	"github.com/dreamervulpi/tourney-helper/internal/usecase/validator"
@@ -28,6 +30,7 @@ type App struct {
 	DeliveryMethodClient *auth.AuthClient
 	TournamentClient     *auth.AuthClient
 	Db                   *dbManager.Database
+	Declines             *sender.DeclineService
 	Locale               *config.SettingsApplicationCfg
 	logUpdateTimer       *time.Timer
 	OAuthServer          *auth.OAuthCallbackServer
@@ -37,9 +40,10 @@ type App struct {
 	mu               sync.Mutex
 	profileMu        sync.RWMutex
 	switchingProfile bool
-	ns               *sender.NotificationSystem
+	session          *sender.MailingSession
+	runtime          *sender.RuntimeConfig
 	nsCancel         context.CancelFunc
-	activeBot        bot.BotHandler
+	activeBots       []bot.BotHandler
 
 	widgetServerMu               sync.Mutex
 	widgetServerRefs             int
@@ -72,6 +76,10 @@ func NewApp() *App {
 
 func (a *App) Startup(ctx context.Context) {
 	a.ctx = ctx
+
+	logger.SetEmitHook(func(entry entityLogger.LogEntry) {
+		runtime.EventsEmit(ctx, "log:new", entry)
+	})
 
 	go a.CheckUpdate()
 	go a.StartBanCleaner(a.ctx)
@@ -197,6 +205,10 @@ func (a *App) RestoreClientStatuses() (config.AuthorizationsCfg, error) {
 			continue
 		}
 		slot.Status = a.checkChallongeSlot(ctx, *slot, i)
+		if slot.Status == config.AuthStatusAuthorized {
+			now := time.Now()
+			slot.LastAuthAt = &now
+		}
 	}
 
 	// ---------- DISCORD ----------

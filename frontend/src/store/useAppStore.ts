@@ -102,6 +102,7 @@ interface AppState {
 
 const defaultAuthFlags: AuthFlags = {
   startgg: false,
+  challonge: false,
   discord: false,
   telegram: false,
 };
@@ -154,7 +155,7 @@ export const useAppStore = create<AppState>((set) => ({
       logo: { img: "" },
       tournamentSlug: "",
       bracketID: "",
-      game: { name: "tekken" },
+      game: { name: "-" },
     },
   },
   authorizations: {} as Authorizations,

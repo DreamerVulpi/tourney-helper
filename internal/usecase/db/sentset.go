@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+	"time"
 
 	entity "github.com/dreamervulpi/tourney-helper/internal/entity/db"
 )
@@ -23,7 +24,7 @@ func (s *SentSet) IsExists(ctx context.Context, request entity.SentSetCheckReque
 }
 
 func (s *SentSet) AddSentSet(ctx context.Context, request entity.SentSetAddRequest) (entity.SentSetAddResponse, error) {
-	setId, err := s.Repo.Add(ctx, request.SetId, request.TournamentPlatform, request.MessengerPlatform, request.TournamentSlug, request.State, request.SentAtP1, request.SentAtP2)
+	setId, err := s.Repo.Add(ctx, request.SetId, request.TournamentPlatform, request.DeliveryMethod, request.DeliveryRef, request.TournamentSlug, request.State, request.SentAtP1, request.SentAtP2)
 	if err != nil {
 		return entity.SentSetAddResponse{}, err
 	}
@@ -31,12 +32,12 @@ func (s *SentSet) AddSentSet(ctx context.Context, request entity.SentSetAddReque
 }
 
 func (s *SentSet) EditSentSet(ctx context.Context, request entity.SentSetEditRequest) (entity.SentSetEditResponse, error) {
-	_, err := s.Repo.Get(ctx, request.SetId)
+	_, err := s.Repo.Get(ctx, request.SetId, request.TournamentPlatform, request.DeliveryRef)
 	if err != nil {
 		return entity.SentSetEditResponse{}, err
 	}
 
-	err = s.Repo.Edit(ctx, request.SetId, request.TournamentPlatform, request.MessengerPlatform, request.TournamentSlug, request.State, request.SentAtP1, request.SentAtP2)
+	err = s.Repo.Edit(ctx, request.SetId, request.TournamentPlatform, request.DeliveryMethod, request.DeliveryRef, request.TournamentSlug, request.State, request.SentAtP1, request.SentAtP2)
 	if err != nil {
 		return entity.SentSetEditResponse{}, err
 	}
@@ -45,21 +46,55 @@ func (s *SentSet) EditSentSet(ctx context.Context, request entity.SentSetEditReq
 }
 
 func (s *SentSet) DeleteSentSet(ctx context.Context, id int64) (entity.SentSetDeleteResponse, error) {
-	_, err := s.Repo.Get(ctx, id)
-	if err != nil {
-		return entity.SentSetDeleteResponse{}, err
-	}
-
-	err = s.Repo.Del(ctx, id)
-	if err != nil {
+	if err := s.Repo.Del(ctx, id); err != nil {
 		return entity.SentSetDeleteResponse{}, err
 	}
 
 	return entity.SentSetDeleteResponse{}, nil
 }
 
-func (s *SentSet) GetSentSet(ctx context.Context, setId int64) (*entity.SentSetGetResponse, error) {
-	sentSet, err := s.Repo.Get(ctx, setId)
+func (s *SentSet) GetSentSets(ctx context.Context) (entity.SentSetGetListResponse, error) {
+	list, err := s.Repo.GetList(ctx)
+	if err != nil {
+		return entity.SentSetGetListResponse{}, err
+	}
+	return entity.SentSetGetListResponse{List: list}, nil
+}
+
+func (s *SentSet) DeleteSentSetByKey(ctx context.Context, request entity.SentSetDeleteByKeyRequest) (entity.SentSetDeleteResponse, error) {
+	err := s.Repo.DeleteByKey(ctx, request.SetId, request.TournamentPlatform, request.DeliveryRef)
+	if err != nil {
+		return entity.SentSetDeleteResponse{}, err
+	}
+	return entity.SentSetDeleteResponse{}, nil
+}
+
+func (s *SentSet) GetSentSetsByKey(ctx context.Context, tournamentPlatform string, deliveryRef string, setIDs []int64) (map[int64]entity.SentSetGetResponse, error) {
+	list, err := s.Repo.GetListByKey(ctx, tournamentPlatform, deliveryRef, setIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	result := make(map[int64]entity.SentSetGetResponse, len(list))
+	for _, sentSet := range list {
+		result[sentSet.SetId] = entity.SentSetGetResponse{
+			SetId:              sentSet.SetId,
+			TournamentPlatform: sentSet.TournamentPlatform,
+			DeliveryMethod:     sentSet.DeliveryMethod,
+			DeliveryRef:        sentSet.DeliveryRef,
+			TournamentSlug:     sentSet.TournamentSlug,
+			State:              sentSet.State,
+			SentAtP1:           sentSet.SentAtP1,
+			SentAtP2:           sentSet.SentAtP2,
+			DeclinedAtP1:       sentSet.DeclinedAtP1,
+			DeclinedAtP2:       sentSet.DeclinedAtP2,
+		}
+	}
+	return result, nil
+}
+
+func (s *SentSet) GetSentSet(ctx context.Context, setId int64, tournamentPlatform string, deliveryRef string) (*entity.SentSetGetResponse, error) {
+	sentSet, err := s.Repo.Get(ctx, setId, tournamentPlatform, deliveryRef)
 	if err != nil {
 		return nil, err
 	}
@@ -68,11 +103,18 @@ func (s *SentSet) GetSentSet(ctx context.Context, setId int64) (*entity.SentSetG
 	result = entity.SentSetGetResponse{
 		SetId:              sentSet.SetId,
 		TournamentPlatform: sentSet.TournamentPlatform,
-		MessengerPlatform:  sentSet.MessengerPlatform,
+		DeliveryMethod:     sentSet.DeliveryMethod,
+		DeliveryRef:        sentSet.DeliveryRef,
 		TournamentSlug:     sentSet.TournamentSlug,
 		State:              sentSet.State,
 		SentAtP1:           sentSet.SentAtP1,
 		SentAtP2:           sentSet.SentAtP2,
+		DeclinedAtP1:       sentSet.DeclinedAtP1,
+		DeclinedAtP2:       sentSet.DeclinedAtP2,
 	}
 	return &result, err
+}
+
+func (s *SentSet) SetSentSetDeclined(ctx context.Context, setId int64, tournamentPlatform string, deliveryRef string, side int, at time.Time) error {
+	return s.Repo.SetDeclined(ctx, setId, tournamentPlatform, deliveryRef, side, at)
 }

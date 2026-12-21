@@ -4,6 +4,7 @@ import {
   LoadWidgetsCfg,
   LoadAuthorizations,
   RestoreClientStatuses,
+  SaveSettingsApp,
   GetActiveProfileName,
   GetOAuthBaseURL,
   GetWidgetBaseURL,
@@ -14,6 +15,7 @@ import { normalizePreviewResolution } from "../../utils/widgetPreview.js";
 import { DEFAULT_FORMAT_OFFSET, normalizeFormatOffset } from "../../utils/formatOffset.js";
 import { resolveHotkeys } from "../../utils/hotkeys.js";
 import { normalizeFlagCode } from "../../utils/flagCodes.js";
+import { normalizeInvitationStructure } from "../../utils/NotificationSystemPanel.jsx/invitationStructure.js";
 
 const normalizeSide = (side, fallbackName) => ({
   teamTag:    side?.teamTag    ?? "",
@@ -37,11 +39,12 @@ const normalizeBracket = (b) => ({
   urlToTournament: b?.urlToTournament ?? "",
   bracketId:       b?.bracketId       ?? "",
   theme:           b?.theme           ?? "StartGG",
-  clearBackground: b?.clearBackground ?? false,
+  clearBackground: true,
   hideStages:      b?.hideStages      ?? false,
   bracketMode:     b?.bracketMode     ?? "all",
   scale:           typeof b?.scale === "number" && b.scale > 0 ? b.scale : 1.0,
   autoRefresh:     b?.autoRefresh     ?? false,
+  showMatchIdentifier: b?.showMatchIdentifier ?? false,
 });
 
 const normalizeSideGap = (value, seamless) => {
@@ -192,6 +195,31 @@ const normalizeSlotNames = (names) => {
   });
 };
 
+const normalizeNotificationSystemCfg = (ns) => ({
+  urlToTournament: ns?.urlToTournament ?? "",
+  tournamentSlug: ns?.tournamentSlug ?? "",
+  bracketID: ns?.bracketID ?? "",
+  defaultLocale: ns?.defaultLocale ?? "en",
+  rules: {
+    standardFormat: normalizeFormat(ns?.rules?.standardFormat, "FT2"),
+    finalsFormat: normalizeFormat(ns?.rules?.finalsFormat, "FT3"),
+    rounds: Number(ns?.rules?.rounds) || 3,
+    duration: Number(ns?.rules?.duration) || 60,
+    stage: ns?.rules?.stage ?? "Random",
+  },
+  stream: {
+    area: ns?.stream?.area ?? "Any",
+    language: ns?.stream?.language ?? "EN",
+    conn: ns?.stream?.conn ?? "Wired",
+    crossplatform: ns?.stream?.crossplatform ?? false,
+    passcode: ns?.stream?.passcode ?? "0000",
+    linkToLobby: ns?.stream?.linkToLobby ?? "",
+  },
+  logo: { img: ns?.logo?.img ?? "" },
+  game: { name: ns?.game?.name ?? "-" },
+  invitationStructure: normalizeInvitationStructure(ns?.invitationStructure),
+});
+
 export async function hydrateFromBackend({ markLoaded = false } = {}) {
   const store = useAppStore.getState();
 
@@ -278,29 +306,23 @@ export async function hydrateFromBackend({ markLoaded = false } = {}) {
   // 3. Tools
   const tools = await LoadToolsCfg();
   if (tools) {
-    const ns = tools?.notificationSystem ?? {};
+    const activeSlot = clampSlotIndex(tools?.activeNotificationSystemSlot);
+    const notificationSystem = normalizeNotificationSystemCfg(tools?.notificationSystem);
+    const slots = normalizeSlots(
+      tools?.notificationSystemSlots,
+      notificationSystem,
+      normalizeNotificationSystemCfg,
+    );
+    slots[activeSlot] = notificationSystem;
+
     store.setTools((prev) => ({
       ...(prev ?? {}),
-      notificationSystem: {
-        urlToTournament: ns.urlToTournament ?? "",
-        rules: {
-          standardFormat: normalizeFormat(ns.rules?.standardFormat, "FT2"),
-          finalsFormat:   normalizeFormat(ns.rules?.finalsFormat,   "FT3"),
-          rounds:         Number(ns.rules?.rounds)         || 3,
-          duration:       Number(ns.rules?.duration)       || 60,
-          stage:          ns.rules?.stage ?? "Random",
-        },
-        stream: {
-          area:          ns.stream?.area          ?? "Any",
-          language:      ns.stream?.language      ?? "EN",
-          conn:          ns.stream?.conn          ?? "Wired",
-          crossplatform: ns.stream?.crossplatform ?? false,
-          passcode:      ns.stream?.passcode      ?? "0000",
-          linkToLobby:   ns.stream?.linkToLobby   ?? "",
-        },
-        logo: { img: ns.logo?.img ?? "" },
-        game: { name: ns.game?.name ?? "tekken" },
-      },
+      notificationSystem,
+      notificationSystemSlots: slots,
+      notificationSystemSlotNames: normalizeSlotNames(
+        tools?.notificationSystemSlotNames,
+      ),
+      activeNotificationSystemSlot: activeSlot,
     }));
   }
 
@@ -394,10 +416,36 @@ export async function hydrateFromBackend({ markLoaded = false } = {}) {
     useAppStore.getState().authorizations
   );
 
+  const dbTourney = pruned?.dbPlayers?.tourney;
+  const cleanedDbTourney = Array.isArray(dbTourney)
+    ? dbTourney.filter((id) => !String(id).startsWith("challonge:"))
+    : [];
+  const removedChallongeFromDb =
+    Array.isArray(dbTourney) && cleanedDbTourney.length !== dbTourney.length;
+
+  const sanitizedSelections = removedChallongeFromDb
+    ? {
+        ...pruned,
+        dbPlayers: {
+          ...(pruned.dbPlayers || {}),
+          tourney: cleanedDbTourney,
+        },
+      }
+    : pruned;
+
   store.setSettings((prev) => ({
     ...prev,
-    integrationsSelections: pruned,
+    integrationsSelections: sanitizedSelections,
   }));
+
+  if (removedChallongeFromDb && settings) {
+    SaveSettingsApp({
+      ...settings,
+      integrationsSelections: sanitizedSelections,
+    }).catch((err) =>
+      console.warn("Failed to persist sanitized integrations selections:", err),
+    );
+  }
 
   store.setSelectionsHydrated(true);
 }
@@ -415,6 +463,8 @@ function normalizePlatform(platform) {
     secretClient: "",
     token: "",
     guildID: "",
+    chatID: "",
+    debugUserID: "",
     debugChannelID: "",
     roles: { default: "en", ru: "", en: "" },
     status: "unknown",

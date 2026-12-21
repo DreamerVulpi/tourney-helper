@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"strings"
 
 	entityDB "github.com/dreamervulpi/tourney-helper/internal/entity/db"
 	entitySender "github.com/dreamervulpi/tourney-helper/internal/entity/sender"
@@ -163,18 +164,26 @@ func (db *Database) buildDataOfParticipant(participantData entityDB.ParticipantG
 		gameID = apiData.GameID
 	}
 
+	email := apiData.Email
+	if email == "" && strings.EqualFold(apiData.MessengerName, "Email") && messengerData.ContactData != nil {
+		email = *messengerData.ContactData
+	}
+
 	return entitySender.Participant{
 		Id:                      participantData.Id,
 		MessengerID:             messengerID,
 		MessengerLogin:          messengerLogin,
 		MessengerName:           apiData.MessengerName,
+		Email:                   email,
+		Phone:                   apiData.Phone,
 		TournamentPlatformName:  apiData.TournamentPlatformName,
 		TournamentPlatformLogin: tournamentNickname,
 		TournamentPlatformID:    tournamentPlatformID,
 		GameNickname:            gameNickname,
 		GameName:                apiData.GameName,
 		GameID:                  gameID,
-		DmChannelId:             messengerData.DmChannelId,
+		TeamID:                  statsData.TeamId,
+		ContactData:             messengerData.ContactData,
 		Locale:                  participantData.Locale,
 		IsFound:                 messengerData.IsFound || tournamentAccountData.IsFound,
 	}

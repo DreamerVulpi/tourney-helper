@@ -11,7 +11,7 @@ type ParticipantAccountsRepo interface {
 		participantId int,
 		platformName string,
 		platformId string,
-		dmChannelId *string,
+		contactData *string,
 		platformLogin string,
 		isFound bool) (int, error)
 	Edit(
@@ -19,14 +19,22 @@ type ParticipantAccountsRepo interface {
 		participantId int,
 		platformName string,
 		platformId string,
-		dmChannelId *string,
+		contactData *string,
 		platformLogin string,
 		isFound bool) error
-	EditDmChannel(
+	EditContactData(
 		ctx context.Context,
 		participantId int,
 		platformName string,
-		dmChannelId *string) error
+		contactData *string) error
+	Link(
+		ctx context.Context,
+		participantId int,
+		platformName string,
+		platformId string,
+		platformLogin string,
+		contactData *string,
+		isFound bool) error
 	DelByPlatform(
 		ctx context.Context,
 		participantId int,
@@ -37,6 +45,11 @@ type ParticipantAccountsRepo interface {
 		ctx context.Context,
 		platformName string,
 		platformLogin string,
+	) (ParticipantAccount, error)
+	GetByParticipantAndPlatform(
+		ctx context.Context,
+		participantId int,
+		platformName string,
 	) (ParticipantAccount, error)
 	GetByPlatform(
 		ctx context.Context,
@@ -50,7 +63,7 @@ type ParticipantAccount struct {
 	ParticipantId int       `json:"participant_id"`
 	PlatformName  string    `json:"platform_name"`
 	PlatformId    string    `json:"platform_id"`
-	DmChannelId   *string   `json:"dm_channel_id"`
+	ContactData   *string   `json:"contact_data"`
 	PlatformLogin string    `json:"platform_login"`
 	IsFound       bool      `json:"is_found"`
 	UpdatedAt     time.Time `json:"updated_at"`
@@ -60,7 +73,7 @@ type ParticipantAccountAddRequest struct {
 	ParticipantId int     `json:"participant_id"`
 	PlatformName  string  `json:"platform_name"`
 	PlatformId    string  `json:"platform_id"`
-	DmChannelId   *string `json:"dm_channel_id"`
+	ContactData   *string `json:"contact_data"`
 	PlatformLogin string  `json:"platform_login"`
 	IsFound       bool    `json:"is_found"`
 }
@@ -69,15 +82,15 @@ type ParticipantAccountEditRequest struct {
 	ParticipantId int     `json:"participant_id"`
 	PlatformName  string  `json:"platform_name"`
 	PlatformId    string  `json:"platform_id"`
-	DmChannelId   *string `json:"dm_channel_id"`
+	ContactData   *string `json:"contact_data"`
 	PlatformLogin string  `json:"platform_login"`
 	IsFound       bool    `json:"is_found"`
 }
 
-type ParticipantAccoutnEditDMChannelRequest struct {
+type ParticipantAccountEditContactDataRequest struct {
 	ParticipantId int     `json:"participant_id"`
 	PlatformName  string  `json:"platform_name"`
-	DmChannelId   *string `json:"dm_channel_id"`
+	ContactData   *string `json:"contact_data"`
 }
 
 type ParticipantAccountDeleteRequestByPlatform struct {
@@ -107,7 +120,7 @@ type ParticipantAccountGetResponse struct {
 	ParticipantId int       `json:"participant_id"`
 	PlatformName  string    `json:"platform_name"`
 	PlatformId    string    `json:"platform_id"`
-	DmChannelId   *string   `json:"dm_channel_id"`
+	ContactData   *string   `json:"contact_data"`
 	PlatformLogin string    `json:"platform_login"`
 	IsFound       bool      `json:"is_found"`
 	UpdatedAt     time.Time `json:"updated_at"`

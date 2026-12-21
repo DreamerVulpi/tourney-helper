@@ -68,9 +68,26 @@ const (
 // ============================================================
 
 type IntegrationsSelections struct {
-	Notifications map[string][]string `toml:"notifications" json:"notifications"`
-	DbPlayers     map[string][]string `toml:"dbPlayers" json:"dbPlayers"`
-	WidgetBracket map[string][]string `toml:"widgetBracket" json:"widgetBracket"`
+	Notifications         map[string][]string `toml:"notifications" json:"notifications"`
+	DbPlayers             map[string][]string `toml:"dbPlayers" json:"dbPlayers"`
+	WidgetBracket         map[string][]string `toml:"widgetBracket" json:"widgetBracket"`
+	WidgetElectronicQueue map[string][]string `toml:"widgetElectronicQueue" json:"widgetElectronicQueue"`
+}
+
+type DatabaseFilterState struct {
+	Game         string   `toml:"game" json:"game"`
+	Team         string   `toml:"team" json:"team"`
+	TeamType     string   `toml:"teamType" json:"teamType"`
+	Status       int      `toml:"status" json:"status"`
+	Active       string   `toml:"active" json:"active"`
+	SearchFields []string `toml:"searchFields" json:"searchFields"`
+	Integrations []string `toml:"integrations" json:"integrations"`
+}
+
+type DatabaseFilters struct {
+	Players       DatabaseFilterState `toml:"players" json:"players"`
+	Teams         DatabaseFilterState `toml:"teams" json:"teams"`
+	Notifications DatabaseFilterState `toml:"notifications" json:"notifications"`
 }
 
 type SettingsApplicationCfg struct {
@@ -90,6 +107,7 @@ type SettingsApplicationCfg struct {
 	MatchFormatMode        string                 `toml:"matchFormatMode" json:"matchFormatMode"`
 	Hotkeys                map[string]string      `toml:"hotkeys" json:"hotkeys"`
 	IntegrationsSelections IntegrationsSelections `toml:"integrationsSelections" json:"integrationsSelections"`
+	DatabaseFilters        DatabaseFilters        `toml:"databaseFilters" json:"databaseFilters"`
 }
 
 // ============================================================
@@ -97,14 +115,15 @@ type SettingsApplicationCfg struct {
 // ============================================================
 
 type WidgetBracket struct {
-	UrlToTournament string  `toml:"urlToTournament" json:"urlToTournament"`
-	BracketId       string  `toml:"bracketId" json:"bracketId"`
-	Theme           string  `toml:"theme" json:"theme"`
-	ClearBackground bool    `toml:"clearBackground" json:"clearBackground"`
-	HideStages      bool    `toml:"hideStages" json:"hideStages"`
-	BracketMode     string  `toml:"bracketMode" json:"bracketMode"`
-	Scale           float64 `toml:"scale" json:"scale"`
-	AutoRefresh     bool    `toml:"autoRefresh" json:"autoRefresh"`
+	UrlToTournament     string  `toml:"urlToTournament" json:"urlToTournament"`
+	BracketId           string  `toml:"bracketId" json:"bracketId"`
+	Theme               string  `toml:"theme" json:"theme"`
+	ClearBackground     bool    `toml:"clearBackground" json:"clearBackground"`
+	HideStages          bool    `toml:"hideStages" json:"hideStages"`
+	BracketMode         string  `toml:"bracketMode" json:"bracketMode"`
+	Scale               float64 `toml:"scale" json:"scale"`
+	AutoRefresh         bool    `toml:"autoRefresh" json:"autoRefresh"`
+	ShowMatchIdentifier bool    `toml:"showMatchIdentifier" json:"showMatchIdentifier"`
 }
 
 // TODO: Add ShowLogo, ShowFlag
@@ -165,6 +184,7 @@ type WidgetScoreboard struct {
 	SeamlessPlates       bool    `toml:"seamlessPlates,omitempty" json:"seamlessPlates"`
 	AssetsVersion        int64   `toml:"-" json:"assetsVersion"`
 	SyncWithQueue        bool    `toml:"syncWithQueue" json:"syncWithQueue"`
+	SwapSidesSeq         int     `toml:"-" json:"swapSidesSeq"`
 	P1                   Side    `toml:"P1" json:"P1"`
 	P2                   Side    `toml:"P2" json:"P2"`
 }
@@ -237,18 +257,39 @@ type DeliveryClientRef struct {
 // Tools (tools.toml)
 // ============================================================
 
+type InvitationField struct {
+	ID      string `toml:"id" json:"id"`
+	Visible bool   `toml:"visible" json:"visible"`
+}
+
+type InvitationSection struct {
+	ID      string            `toml:"id" json:"id"`
+	Visible bool              `toml:"visible" json:"visible"`
+	Normal  []InvitationField `toml:"normal" json:"normal"`
+	Stream  []InvitationField `toml:"stream" json:"stream"`
+}
+
+type InvitationStructure struct {
+	Sections []InvitationSection `toml:"sections" json:"sections"`
+}
+
 type NotificationSystem struct {
-	UrlToTournament string       `toml:"urlToTournament" json:"urlToTournament"`
-	TournamentSlug  string       `toml:"tournamentSlug" json:"tournamentSlug"`
-	BracketId       string       `toml:"bracketID" json:"bracketID"`
-	Rules           RulesMatches `toml:"rules" json:"rules"`
-	Stream          StreamLobby  `toml:"stream" json:"stream"`
-	Logo            Logo         `toml:"logo" json:"logo"`
-	Game            GameConfig   `toml:"game" json:"game"`
+	UrlToTournament     string              `toml:"urlToTournament" json:"urlToTournament"`
+	TournamentSlug      string              `toml:"tournamentSlug" json:"tournamentSlug"`
+	BracketId           string              `toml:"bracketID" json:"bracketID"`
+	DefaultLocale       string              `toml:"defaultLocale" json:"defaultLocale"`
+	Rules               RulesMatches        `toml:"rules" json:"rules"`
+	Stream              StreamLobby         `toml:"stream" json:"stream"`
+	Logo                Logo                `toml:"logo" json:"logo"`
+	Game                GameConfig          `toml:"game" json:"game"`
+	InvitationStructure InvitationStructure `toml:"invitationStructure" json:"invitationStructure"`
 }
 
 type ToolsCfg struct {
-	NotificationSystem NotificationSystem `toml:"notificationSystem" json:"notificationSystem"`
+	NotificationSystem           NotificationSystem   `toml:"notificationSystem" json:"notificationSystem"`
+	NotificationSystemSlots      []NotificationSystem `toml:"notificationSystemSlots" json:"notificationSystemSlots"`
+	NotificationSystemSlotNames  []string             `toml:"notificationSystemSlotNames" json:"notificationSystemSlotNames"`
+	ActiveNotificationSystemSlot int                  `toml:"activeNotificationSystemSlot" json:"activeNotificationSystemSlot"`
 }
 
 // ============================================================
@@ -266,6 +307,8 @@ type ClientCredentials struct {
 	// Bot-specific
 	Token          string  `toml:"token,omitempty" json:"token,omitempty"`
 	GuildID        string  `toml:"guildID,omitempty" json:"guildID,omitempty"`
+	ChatID         string  `toml:"chatID,omitempty" json:"chatID,omitempty"`
+	DebugUserID    string  `toml:"debugUserID,omitempty" json:"debugUserID,omitempty"`
 	DebugChannelID string  `toml:"debugChannelID,omitempty" json:"debugChannelID,omitempty"`
 	Roles          RolesID `toml:"roles,omitempty" json:"roles,omitempty"`
 

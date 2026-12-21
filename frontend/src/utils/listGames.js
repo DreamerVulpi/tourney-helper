@@ -1,5 +1,9 @@
 export const listGames = [
     {
+        label: "-",
+        value: "-",
+    },
+    {
         label: "Tekken 8",
         value: "tekken",
     },

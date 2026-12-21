@@ -113,6 +113,36 @@ iframe {
   animation: fadeIn 0.2s ease-out;
 }
 
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateX(120%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes toastOut {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(120%);
+  }
+}
+
+.toast-in {
+  animation: toastIn 0.3s ease-out both;
+}
+
+.toast-out {
+  animation: toastOut 0.3s ease-in both;
+}
+
 .window-titlebar {
   --wails-draggable: drag; 
 }
@@ -152,4 +182,20 @@ iframe {
     background: transparent;
     border: 0;
     opacity: 0;
+}
+
+.start-hint-target {
+    outline: 2px solid #f59e0b;
+    outline-offset: 4px;
+    border-radius: 12px;
+    animation: start-hint-pulse 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes start-hint-pulse {
+    from {
+        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45);
+    }
+    to {
+        box-shadow: 0 0 0 8px rgba(245, 158, 11, 0);
+    }
 }

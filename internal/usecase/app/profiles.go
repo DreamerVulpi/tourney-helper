@@ -28,6 +28,12 @@ func (a *App) emitProfileChanged() {
 	}
 }
 
+func (a *App) emitParticipantsChanged() {
+	if a.ctx != nil {
+		wruntime.EventsEmit(a.ctx, "db:participants-changed")
+	}
+}
+
 func (a *App) RenameProfile(oldName, newName string) error {
 	a.profileMu.Lock()
 	defer a.profileMu.Unlock()
@@ -188,12 +194,17 @@ func (a *App) LoadProfile() error {
 	}
 
 	newDb := dbManager.Database{
-		Conn:        conn,
-		Participant: usecaseDB.Participant{Repo: &repo.Participants{Conn: conn}},
-		Accounts:    usecaseDB.ParticipantAccounts{Repo: &repo.ParticipantAccounts{Conn: conn}},
-		Stats:       usecaseDB.ParticipantStats{Repo: &repo.ParticipantStats{Conn: conn}},
-		Bans:        usecaseDB.ParticipantBans{Repo: &repo.ParticipantBans{Conn: conn}},
-		SentSets:    usecaseDB.SentSet{Repo: &repo.SentSet{Conn: conn}},
+		Conn:                  conn,
+		Participant:           usecaseDB.Participant{Repo: &repo.Participants{Conn: conn}},
+		Accounts:              usecaseDB.ParticipantAccounts{Repo: &repo.ParticipantAccounts{Conn: conn}},
+		Stats:                 usecaseDB.ParticipantStats{Repo: &repo.ParticipantStats{Conn: conn}},
+		Bans:                  usecaseDB.ParticipantBans{Repo: &repo.ParticipantBans{Conn: conn}},
+		SentSets:              usecaseDB.SentSet{Repo: &repo.SentSet{Conn: conn}},
+		Teams:                 usecaseDB.Teams{Repo: &repo.Teams{Conn: conn}},
+		Monitoring:            usecaseDB.Monitoring{Repo: &repo.Monitoring{Conn: conn}},
+		Declines:              usecaseDB.ParticipationDeclines{Repo: &repo.ParticipationDeclines{Conn: conn}},
+		DebugDeclines:         usecaseDB.DebugParticipationDeclines{Repo: &repo.DebugParticipationDeclines{Conn: conn}},
+		OnParticipantsChanged: a.emitParticipantsChanged,
 	}
 
 	if a.Db != nil && a.Db.Conn != nil {
@@ -260,13 +271,14 @@ func (a *App) LoadProfile() error {
 		logger.Log(entityLogger.Warning, "tools configs not loaded, using defaults values: "+err.Error())
 		toolsCfg = config.NewDefaultTools()
 	}
-	a.NotificationSystemCfg = &toolsCfg.NotificationSystem
 
 	authorizationsCfg, err := config.LoadAuthorizations(a.ActiveProfile)
 	if err != nil {
 		logger.Log(entityLogger.Warning, "authorizations not loaded, using defaults values: "+err.Error())
 		authorizationsCfg = config.NewEmptyAuthorizations()
 	}
+	a.ensureNotificationDefaultLocale(&toolsCfg, authorizationsCfg)
+	a.NotificationSystemCfg = &toolsCfg.NotificationSystem
 	a.AuthorizationsCfg = authorizationsCfg
 	return nil
 }

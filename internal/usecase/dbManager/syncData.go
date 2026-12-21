@@ -2,6 +2,9 @@ package dbManager
 
 import (
 	"context"
+	"database/sql"
+	"errors"
+	"strings"
 
 	entityDB "github.com/dreamervulpi/tourney-helper/internal/entity/db"
 	entitySender "github.com/dreamervulpi/tourney-helper/internal/entity/sender"
@@ -51,7 +54,7 @@ func (db *Database) syncMessengerAccount(ctx context.Context, api, database enti
 		ParticipantId: database.Id,
 		PlatformName:  database.MessengerName,
 		PlatformId:    database.MessengerID,
-		DmChannelId:   database.DmChannelId,
+		ContactData:   database.ContactData,
 		PlatformLogin: database.MessengerLogin,
 		IsFound:       database.IsFound,
 	}
@@ -81,10 +84,30 @@ func (db *Database) syncTournamentAccount(ctx context.Context, api, database ent
 		ParticipantId: database.Id,
 		PlatformName:  database.TournamentPlatformName,
 		PlatformId:    database.TournamentPlatformID,
-		DmChannelId:   database.DmChannelId,
+		ContactData:   database.ContactData,
 		PlatformLogin: database.TournamentPlatformLogin,
 		IsFound:       database.IsFound,
 	}
+
+	if database.TournamentPlatformName != "" && database.TournamentPlatformID != "" && database.TournamentPlatformID != "N/D" {
+		_, err := db.Accounts.GetParticipantAccountByParticipantAndPlatform(ctx,
+			database.Id, database.TournamentPlatformName)
+		if errors.Is(err, sql.ErrNoRows) {
+			_, addErr := db.Accounts.AddParticipantAccount(ctx, entityDB.ParticipantAccountAddRequest{
+				ParticipantId: database.Id,
+				PlatformName:  database.TournamentPlatformName,
+				PlatformId:    database.TournamentPlatformID,
+				ContactData:   database.ContactData,
+				PlatformLogin: database.TournamentPlatformLogin,
+				IsFound:       database.IsFound,
+			})
+			return addErr
+		}
+		if err != nil {
+			return err
+		}
+	}
+
 	needUpdate := false
 
 	if shouldReplace(api.TournamentPlatformID, database.TournamentPlatformID) {
@@ -107,11 +130,16 @@ func (db *Database) syncTournamentAccount(ctx context.Context, api, database ent
 	return nil
 }
 func (db *Database) syncStats(ctx context.Context, api, database entitySender.Participant) error {
+	if entitySender.IsNoGame(api.GameName) || entitySender.IsNoGame(api.GameID) {
+		return nil
+	}
+
 	request := entityDB.ParticipantStatEditRequest{
 		ParticipantId: database.Id,
 		GameName:      database.GameName,
 		GameId:        database.GameID,
 		Rating:        database.Rating,
+		TeamId:        database.TeamID,
 	}
 	needUpdate := false
 
@@ -133,6 +161,8 @@ func (db *Database) SyncParticipant(ctx context.Context, api, database entitySen
 	errParticipant := db.syncParticipant(ctx, api, database)
 	errMessenger := db.syncMessengerAccount(ctx, api, database)
 	errTournamentAccount := db.syncTournamentAccount(ctx, api, database)
+	errEmail := db.syncEmailAccount(ctx, api, database)
+	errPhone := db.syncPhoneAccount(ctx, api, database)
 	errStats := db.syncStats(ctx, api, database)
 
 	if errParticipant != nil {
@@ -147,6 +177,14 @@ func (db *Database) SyncParticipant(ctx context.Context, api, database entitySen
 		return entitySender.Participant{}, errTournamentAccount
 	}
 
+	if errEmail != nil {
+		return entitySender.Participant{}, errEmail
+	}
+
+	if errPhone != nil {
+		return entitySender.Participant{}, errPhone
+	}
+
 	if errStats != nil {
 		return entitySender.Participant{}, errStats
 	}
@@ -157,4 +195,38 @@ func (db *Database) SyncParticipant(ctx context.Context, api, database entitySen
 	}
 
 	return updated, nil
+}
+
+func (db *Database) syncEmailAccount(ctx context.Context, api, database entitySender.Participant) error {
+	email := strings.TrimSpace(api.Email)
+	if email == "" {
+		return nil
+	}
+
+	_, err := db.Accounts.AddParticipantAccount(ctx, entityDB.ParticipantAccountAddRequest{
+		ParticipantId: database.Id,
+		PlatformName:  "Email",
+		PlatformId:    "",
+		ContactData:   &email,
+		PlatformLogin: "",
+		IsFound:       true,
+	})
+	return err
+}
+
+func (db *Database) syncPhoneAccount(ctx context.Context, api, database entitySender.Participant) error {
+	phone := strings.TrimSpace(api.Phone)
+	if phone == "" {
+		return nil
+	}
+
+	_, err := db.Accounts.AddParticipantAccount(ctx, entityDB.ParticipantAccountAddRequest{
+		ParticipantId: database.Id,
+		PlatformName:  "phone",
+		PlatformId:    "",
+		ContactData:   &phone,
+		PlatformLogin: "",
+		IsFound:       true,
+	})
+	return err
 }

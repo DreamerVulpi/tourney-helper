@@ -14,6 +14,23 @@ func (c *Collector) EstimateRemaining(remainingMessages int64) time.Duration {
 	return time.Duration(remainingMessages) * c.averageDuration(&c.totals.MessageDuration)
 }
 
+// EstimateRemainingWithParallelism estimates the remaining time assuming the
+// messages are sent by `parallelism` workers.
+func (c *Collector) EstimateRemainingWithParallelism(remainingMessages int64, parallelism int) time.Duration {
+	if remainingMessages <= 0 {
+		return 0
+	}
+	if parallelism < 1 {
+		parallelism = 1
+	}
+	if int64(parallelism) > remainingMessages {
+		parallelism = int(remainingMessages)
+	}
+
+	total := time.Duration(remainingMessages) * c.averageDuration(&c.totals.MessageDuration)
+	return total / time.Duration(parallelism)
+}
+
 func (c *Collector) averageDuration(d *metrics.Duration) time.Duration {
 	count := d.Count.Load()
 

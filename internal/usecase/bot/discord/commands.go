@@ -2,6 +2,7 @@ package discord
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/bwmarrin/discordgo"
 	"github.com/dreamervulpi/tourney-helper/config"
@@ -98,8 +99,16 @@ func (h *Handler) InitCommands(
 		s *discordgo.Session,
 		i *discordgo.InteractionCreate,
 	) {
-		if h, ok := commandHandlers[i.ApplicationCommandData().Name]; ok {
-			h(i)
+		switch i.Type {
+		case discordgo.InteractionApplicationCommand:
+			if h, ok := commandHandlers[i.ApplicationCommandData().Name]; ok {
+				h(i)
+			}
+		case discordgo.InteractionMessageComponent:
+			customID := i.MessageComponentData().CustomID
+			if strings.HasPrefix(customID, "decline:") {
+				h.handleDeclineComponent(i, strings.TrimPrefix(customID, "decline:"))
+			}
 		}
 	})
 

@@ -159,6 +159,7 @@
         {{ range .Sets }}
         {
             id: "{{ .Id | js }}",
+            identifier: "{{ .Identifier | js }}",
             section: "{{ .Section }}",
             round: {{ .Round }},
             state: {{ .State }},
@@ -524,6 +525,17 @@
         return playersDiv;
     }
 
+    function buildMatchIdentifier(setData) {
+        const value = String(setData.identifier || '').trim();
+        if (!value) return null;
+
+        const badge = document.createElement('div');
+        badge.className = 'set-identifier';
+        badge.textContent = value;
+        badge.title = value;
+        return badge;
+    }
+
     function createSetElement(setData) {
         const wrapper = document.createElement('div');
         wrapper.className = 'set-wrapper';
@@ -536,6 +548,9 @@
         div.id = `set-${setData.id}`;
         div.dataset.setId = setData.id;
         div.dataset.state = setData.state;
+
+        const identifier = buildMatchIdentifier(setData);
+        if (identifier) div.appendChild(identifier);
 
         div.appendChild(buildPlayersDiv(setData, null));
 
@@ -680,10 +695,6 @@
 
         allSets.forEach(setData => {
             const players = setData.players || [];
-
-            // Бай/пустой слот — не считаем полноценным боем.
-            const filled = players.filter(p => p.nickname && p.nickname.trim());
-            if (filled.length < 2) return;
 
             players.forEach(player => {
                 const name = String(player.nickname || '').trim().toLowerCase();
@@ -849,6 +860,10 @@
         const set = document.createElement('div');
         set.className = 'set';
         set.dataset.state = setData.state;
+
+        const identifier = buildMatchIdentifier(setData);
+        if (identifier) set.appendChild(identifier);
+
         set.appendChild(buildPlayersDiv(setData, targetPlayerId));
 
         card.append(head, set);
@@ -1502,10 +1517,12 @@
         const viewW    = wrapper.clientWidth;
         const viewH    = wrapper.clientHeight;
 
+        const showIdentifier = document.documentElement.classList.contains('show-match-identifier');
+        const identifierGutter = showIdentifier ? MATCH_IDENTIFIER_GUTTER * scale : 0;
         const left = contentW < viewW ? (viewW - contentW) / 2 : 0;
         const top  = contentH < viewH ? (viewH - contentH) / 2 : 0;
 
-        viewport.style.left = `${left}px`;
+        viewport.style.left = `${Math.max(left, identifierGutter)}px`;
         viewport.style.top  = `${top}px`;
 
         if (!recenterScroll) return;
@@ -1528,7 +1545,11 @@
         if (svg) svg.innerHTML = '';
     }
 
-    function init() {
+    function init({ preserveScroll = false } = {}) {
+        const wrapper = document.querySelector('.bracket-wrapper');
+        const savedScrollLeft = preserveScroll ? wrapper?.scrollLeft : null;
+        const savedScrollTop = preserveScroll ? wrapper?.scrollTop : null;
+
         // init() вызывается повторно (загрузка, auto-refresh, смена режима),
         // поэтому чистим контейнеры, чтобы не дублировать ноды.
         clearLayout();
@@ -1613,7 +1634,12 @@
             content.style.height = `${Math.max(totalHeight, 1)}px`;
         }
 
-        layoutViewport(true);
+        layoutViewport(!preserveScroll);
+
+        if (preserveScroll && wrapper) {
+            wrapper.scrollLeft = savedScrollLeft;
+            wrapper.scrollTop = savedScrollTop;
+        }
 
         // Рисуем сразу по готовому layout, затем перерисовываем после
         // кадров и с небольшой задержкой: смена режима/секций может менять
@@ -1631,7 +1657,7 @@
 
     // Полная пересборка разметки (нужна при смене режима отображения,
     // потому что меняются смещения и размеры секций).
-    function rebuildLayout() {
+    function rebuildLayout({ preserveScroll = false } = {}) {
         ['winners-section', 'final-section', 'losers-section'].forEach(id => {
             const el = document.getElementById(id);
             if (el) {
@@ -1640,7 +1666,7 @@
             }
         });
 
-        init();
+        init({ preserveScroll });
     }
 
     // ============================================================
@@ -1742,6 +1768,7 @@
     const ZOOM_MIN = 0.5;
     const ZOOM_MAX = 2.0;
     const ZOOM_STEP = 0.1;
+    const MATCH_IDENTIFIER_GUTTER = 28;
 
     let currentScale = 1.0;
 
@@ -1815,6 +1842,47 @@
         // точное выравнивание после любых изменений layout.
         layoutViewport(true);
         requestAnimationFrame(renderConnections);
+    }
+
+    function readScaleRevisions() {
+        try {
+            const stored = localStorage.getItem('bracket:scaleRevisions');
+            if (!stored) return {};
+            const parsed = JSON.parse(stored);
+            return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+                ? parsed
+                : {};
+        } catch (e) {
+            return {};
+        }
+    }
+
+    function getLastScaleRevision(bracketId) {
+        const value = Number(readScaleRevisions()[bracketId]);
+        return Number.isFinite(value) && value > 0 ? value : 0;
+    }
+
+    function setLastScaleRevision(bracketId, revision) {
+        if (!bracketId) return;
+        const revisions = readScaleRevisions();
+        revisions[bracketId] = Number(revision) || 0;
+        try {
+            localStorage.setItem('bracket:scaleRevisions', JSON.stringify(revisions));
+        } catch (e) {}
+    }
+
+    function applyScaleCommand(flags) {
+        const command = flags && flags.scaleCommand;
+        if (!command || !command.bracketId) return;
+
+        const bracketId = getCurrentBracketId();
+        if (String(command.bracketId) !== String(bracketId)) return;
+
+        const revision = Number(command.revision) || 0;
+        if (revision <= getLastScaleRevision(bracketId)) return;
+
+        applyUserScale(command.scale);
+        setLastScaleRevision(bracketId, revision);
     }
 
     function setZoom(scale) {
@@ -2064,7 +2132,7 @@
             previousBrackets = data.previousBrackets.slice();
         }
 
-        rebuildLayout();
+        rebuildLayout({ preserveScroll: true });
         renderPreviousBracketPlates();
     }
 
@@ -2076,6 +2144,7 @@
         const root = document.documentElement;
         root.classList.toggle('transparent-bg', !!flags.transparent);
         root.classList.toggle('hide-rounds',    !!flags.hideRounds);
+        root.classList.toggle('show-match-identifier', !!flags.showMatchIdentifier);
 
         applyBracketMode(flags.bracketMode || 'all');
 
@@ -2126,6 +2195,8 @@
 
     function applyFlagsAndRedraw(flags) {
         const prevMode = getBracketMode();
+
+        applyScaleCommand(flags);
 
         // Сетка определяется только URL: флаги не переключают уже
         // открытую сетку.
@@ -2193,12 +2264,13 @@
         // только для старых ссылок, где флаги вообще не переданы.
         if (params.has('transparent') || params.has('hideRounds') ||
             params.has('bracketMode') || params.has('scale') ||
-            params.has('autoRefresh')) {
+            params.has('autoRefresh') || params.has('showMatchIdentifier')) {
             applyFlags({
                 transparent: boolParam('transparent'),
                 hideRounds:  boolParam('hideRounds'),
                 bracketMode,
                 autoRefresh: boolParam('autoRefresh'),
+                showMatchIdentifier: boolParam('showMatchIdentifier'),
             });
         } else {
             try {

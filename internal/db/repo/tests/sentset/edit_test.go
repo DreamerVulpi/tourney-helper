@@ -16,7 +16,8 @@ func TestSentSet_Edit(t *testing.T) {
 		testutil.SentSetFixture{
 			SetID:              300,
 			TournamentPlatform: "startgg",
-			MessengerPlatform:  "discord",
+			DeliveryMethod:     "discord",
+			DeliveryRef:        "discord:0",
 			TournamentSlug:     "old",
 			State:              1,
 		},
@@ -29,6 +30,7 @@ func TestSentSet_Edit(t *testing.T) {
 		300,
 		"challonge",
 		"telegram",
+		"discord:0",
 		"new",
 		&state,
 		nil,
@@ -37,7 +39,7 @@ func TestSentSet_Edit(t *testing.T) {
 
 	testutil.RequireNoError(t, err)
 
-	set, err := repository.Get(ctx, 300)
+	set, err := repository.Get(ctx, 300, "challonge", "discord:0")
 
 	testutil.RequireNoError(t, err)
 
@@ -50,7 +52,7 @@ func TestSentSet_Edit(t *testing.T) {
 	testutil.RequireEqual(
 		t,
 		"telegram",
-		set.MessengerPlatform,
+		set.DeliveryMethod,
 	)
 
 	testutil.RequireNotNil(

@@ -24,6 +24,9 @@ const ImportFileModal = ({
   fileType,
   theme = "dark",
   activeFilter = "all",
+  gameName = "-",
+  gameOptions = [],
+  onGameNameChange,
   locale,
   themeClasses,
   loading = false,
@@ -34,25 +37,46 @@ const ImportFileModal = ({
   const isBanImport = activeFilter === "banned";
 
   const defaultTemplate = `{
-    "MessengerLogin": "",
-    "MessengerName": "",
-    "TournamentPlatformName": "",
-    "GameNickname": "",
-    "GameID": "",
-    "Locale": ""
+    "messengerLogin": "",
+    "messengerName": "",
+    "email": "",
+    "phone": "",
+    "gameName": "",
+    "gameNickname": "",
+    "gameId": "",
+    "region": "",
+    "locale": "",
+    "rating": 0,
+    "teamId": null,
+    "contacts": [
+      { "platform": "Discord", "login": "", "platformId": "" },
+      { "platform": "Telegram", "login": "", "platformId": "" },
+      { "platform": "Startgg", "login": "", "platformId": "" }
+    ]
   }`;
 
   const banListTemplate = `{
-  "MessengerLogin": "",
-  "MessengerName": "",
-  "GameNickname": "",
-  "GameID": "",
-  "Locale": "",
-  "TypeBan": "other",
-  "Reason": "",
-  "Duration": 30,
-  "Unit": "days",
-  "IsPermanent": false
+  "messengerLogin": "",
+  "messengerName": "",
+  "email": "",
+  "phone": "",
+  "gameName": "",
+  "gameNickname": "",
+  "gameId": "",
+  "region": "",
+  "locale": "",
+  "rating": 0,
+  "teamId": null,
+  "contacts": [
+    { "platform": "Discord", "login": "", "platformId": "" },
+    { "platform": "Telegram", "login": "", "platformId": "" },
+    { "platform": "Startgg", "login": "", "platformId": "" }
+  ],
+  "typeBan": "other",
+  "reason": "",
+  "duration": 30,
+  "unit": "days",
+  "isPermanent": false
 }`;
 
   const jsonTemplate = isBanImport ? banListTemplate : defaultTemplate;
@@ -75,7 +99,7 @@ const ImportFileModal = ({
 
   const footer = (
     <button
-      onClick={() => onConfirm(filePath)}
+      onClick={() => onConfirm(filePath, gameName)}
       disabled={loading}
       className={`
         w-full
@@ -112,7 +136,7 @@ const ImportFileModal = ({
   );
 
   const content = (
-    <div className={`p-6 max-h-[70vh] overflow-y-auto space-y-6`}>
+    <div className={`p-5 max-h-[70vh] overflow-y-auto space-y-4`}>
       <p
         className={`text-xs leading-relaxed ${isDark ? "text-slate-400" : "text-slate-500"}`}
       >
@@ -144,6 +168,15 @@ const ImportFileModal = ({
             </div>
           </>
         }
+        themeClasses={themeClasses}
+      />
+
+      <Field
+        label={locale.GameLabel}
+        variant="select"
+        value={gameName}
+        onChange={onGameNameChange}
+        items={gameOptions}
         themeClasses={themeClasses}
       />
 
@@ -183,9 +216,15 @@ const ImportFileModal = ({
               variant="textarea"
               value={jsonTemplate}
               themeClasses={themeClasses}
-              height="h-[12rem]"
+              height="h-[8rem]"
             />
-            <CopyButton text={jsonTemplate} iconSize={"1.5rem"}/>
+            <CopyButton
+                text={jsonTemplate}
+                themeClasses={themeClasses}
+                paddingClass="p-0"
+                iconSize={13}
+                className="h-7 w-7"
+              />
           </div>
         </div>
       )}

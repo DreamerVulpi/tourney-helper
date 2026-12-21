@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/dreamervulpi/tourney-helper/config"
 	uiLocale "github.com/dreamervulpi/tourney-helper/internal/entity/locale/ui"
@@ -18,17 +19,27 @@ import (
 )
 
 type BracketFlags struct {
-	Transparent bool    `json:"transparent"`
-	HideRounds  bool    `json:"hideRounds"`
-	BracketMode string  `json:"bracketMode"`
-	Scale       float64 `json:"scale"`
-	AutoRefresh bool    `json:"autoRefresh"`
+	Transparent         bool    `json:"transparent"`
+	HideRounds          bool    `json:"hideRounds"`
+	BracketMode         string  `json:"bracketMode"`
+	Scale               float64 `json:"scale"`
+	AutoRefresh         bool    `json:"autoRefresh"`
+	ShowMatchIdentifier bool    `json:"showMatchIdentifier"`
 
 	// Текущая сетка/тема/язык для короткой ссылки /b. Обновляются,
 	// когда программа меняет настройки уже запущенного виджета.
 	BracketID string `json:"bracketId,omitempty"`
 	Theme     string `json:"theme,omitempty"`
 	Lang      string `json:"lang,omitempty"`
+
+	// ScaleCommand — разовая команда смены масштаба из веб-панели /p/b.
+	ScaleCommand *BracketScaleCommand `json:"scaleCommand,omitempty"`
+}
+
+type BracketScaleCommand struct {
+	BracketID string  `json:"bracketId"`
+	Scale     float64 `json:"scale"`
+	Revision  int64   `json:"revision"`
 }
 
 type Handler struct {
@@ -64,16 +75,36 @@ func (h *Handler) SetBracketLanguage(lang string) {
 	h.flagsMu.Unlock()
 }
 
+func (h *Handler) SetBracketScaleCommand(bracketID string, scale float64) *BracketScaleCommand {
+	bracketID = strings.TrimSpace(bracketID)
+	if bracketID == "" || scale <= 0 {
+		return nil
+	}
+
+	command := &BracketScaleCommand{
+		BracketID: bracketID,
+		Scale:     scale,
+		Revision:  time.Now().UnixMilli(),
+	}
+
+	h.flagsMu.Lock()
+	h.flags.ScaleCommand = command
+	h.flagsMu.Unlock()
+
+	return command
+}
+
 // SetBracketState инициализирует флаги виджета значениями из конфигурации
 // в момент запуска. Это гарантирует, что /bracket/flags отдаёт актуальное
 // состояние даже если POST из фронтенда пришёл до старта сервера.
 func (h *Handler) SetBracketState(state config.WidgetBracket) {
 	f := BracketFlags{
-		Transparent: state.ClearBackground,
-		HideRounds:  state.HideStages,
-		BracketMode: state.BracketMode,
-		Scale:       state.Scale,
-		AutoRefresh: state.AutoRefresh,
+		Transparent:         state.ClearBackground,
+		HideRounds:          state.HideStages,
+		BracketMode:         state.BracketMode,
+		Scale:               state.Scale,
+		AutoRefresh:         state.AutoRefresh,
+		ShowMatchIdentifier: state.ShowMatchIdentifier,
 	}
 	normalizeBracketFlags(&f)
 
@@ -270,7 +301,9 @@ func (h *Handler) SetBracketFlags(c *gin.Context) {
 	normalizeBracketFlags(&f)
 
 	h.flagsMu.Lock()
+	scaleCommand := h.flags.ScaleCommand
 	h.flags = f
+	h.flags.ScaleCommand = scaleCommand
 	if id := strings.TrimSpace(f.BracketID); id != "" {
 		h.currentID = id
 	}

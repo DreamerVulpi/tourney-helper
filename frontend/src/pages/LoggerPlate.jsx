@@ -1,17 +1,21 @@
 
 import { useState, useEffect, useCallback } from "react";
-import { Database, FolderOpen, FileUp } from "lucide-react";
+import { Database, FolderOpen, FileUp, Boxes } from "lucide-react";
 import { createLoadLogs } from "../hooks/App/useLogs.jsx";
 import { useThemeClasses } from "../hooks/App/useThemeClasses"
 import { getThemeClasses } from "../utils/themeClasses";
 import { useAppStore } from "../store/useAppStore";
-import { OpenLogsFolder, ExportCurrentLog } from "../../wailsjs/go/application/App.js";
+import { LOG_TAB_SOURCE } from "../utils/logSources.js";
+import NothingToExportModal from "../components/modals/NothingToExportModal.jsx";
+import { OpenLogsFolder, ExportCurrentLog, ExportSourceLog, HasSourceLogs } from "../../wailsjs/go/application/App.js";
 
 const LoggerPlate = ({ locale}) => {
   const theme = useAppStore((s) => s.theme);
+  const activeTab = useAppStore((s) => s.activeTab);
   const themeClasses = useThemeClasses(getThemeClasses);
 
   const [logs, setLogs] = useState([]);
+  const [emptyExportOpen, setEmptyExportOpen] = useState(false);
     const loadLogs = useCallback(createLoadLogs(setLogs), []);
 
     useEffect(() => {
@@ -19,6 +23,8 @@ const LoggerPlate = ({ locale}) => {
         const interval = setInterval(loadLogs, 1000);
         return () => clearInterval(interval);
     }, [loadLogs]);
+
+  const activeSource = LOG_TAB_SOURCE[activeTab];
 
   const handleOpenLogsFolder = useCallback(() => {
     OpenLogsFolder().catch((e) => {
@@ -32,7 +38,22 @@ const LoggerPlate = ({ locale}) => {
     });
   }, []);
 
+  const handleExportSourceLog = useCallback(async () => {
+    if (!activeSource) return;
+    try {
+      const hasLogs = await HasSourceLogs(activeSource.source);
+      if (!hasLogs) {
+        setEmptyExportOpen(true);
+        return;
+      }
+      await ExportSourceLog(activeSource.source);
+    } catch (e) {
+      console.error("[logs] failed to export source log:", e);
+    }
+  }, [activeSource]);
+
   return (
+    <>
     <footer
       className={`h-40 border-t backdrop-blur-xl z-40 overflow-hidden flex flex-col ${
         themeClasses.footer
@@ -66,6 +87,26 @@ const LoggerPlate = ({ locale}) => {
               <FileUp size={12} />
               <span>{locale.ExportCurrentLog}</span>
             </button>
+            {activeSource?.kind === "widget" && (
+              <button
+                type="button"
+                onClick={handleExportSourceLog}
+                className={`flex shrink-0 items-center justify-center gap-1.5 h-6 px-2 rounded-md text-[9px] font-black uppercase italic tracking-wider whitespace-nowrap text-slate-500 transition-colors ${themeClasses.titlebar.buttonHover}`}
+              >
+                <Boxes size={12} />
+                <span>{locale.ExportWidgetLog}</span>
+              </button>
+            )}
+            {activeSource?.kind === "tool" && (
+              <button
+                type="button"
+                onClick={handleExportSourceLog}
+                className={`flex shrink-0 items-center justify-center gap-1.5 h-6 px-2 rounded-md text-[9px] font-black uppercase italic tracking-wider whitespace-nowrap text-slate-500 transition-colors ${themeClasses.titlebar.buttonHover}`}
+              >
+                <Boxes size={12} />
+                <span>{locale.ExportToolLog}</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -91,7 +132,10 @@ const LoggerPlate = ({ locale}) => {
                         : "text-blue-400"
               }`}
             >
-              <span className={themeClasses.logText}>[{l.time}]</span>
+              <span className={themeClasses.logText}>[{l.time.split(" ").pop()}]</span>
+              {l.source && (
+                <span className="font-bold uppercase opacity-80 text-slate-500">[{l.source}]</span>
+              )}
               <span className="font-bold uppercase">[{l.type}]</span>
               <span
                 className={
@@ -105,6 +149,14 @@ const LoggerPlate = ({ locale}) => {
         )}
       </div>
     </footer>
+    <NothingToExportModal
+      isOpen={emptyExportOpen}
+      onClose={() => setEmptyExportOpen(false)}
+      title={locale.NothingToExportTitle}
+      message={locale.NothingToExportMessage}
+      themeClasses={themeClasses}
+    />
+    </>
   );
 };
 

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"strings"
 	"time"
 
 	entityApp "github.com/dreamervulpi/tourney-helper/internal/entity/app"
@@ -16,12 +17,24 @@ import (
 )
 
 type Database struct {
-	Conn        *sql.DB
-	Participant db.Participant
-	Accounts    db.ParticipantAccounts
-	Stats       db.ParticipantStats
-	Bans        db.ParticipantBans
-	SentSets    db.SentSet
+	Conn          *sql.DB
+	Participant   db.Participant
+	Accounts      db.ParticipantAccounts
+	Stats         db.ParticipantStats
+	Bans          db.ParticipantBans
+	SentSets      db.SentSet
+	Teams         db.Teams
+	Monitoring    db.Monitoring
+	Declines      db.ParticipationDeclines
+	DebugDeclines db.DebugParticipationDeclines
+
+	OnParticipantsChanged func()
+}
+
+func (db *Database) notifyParticipantsChanged() {
+	if db.OnParticipantsChanged != nil {
+		db.OnParticipantsChanged()
+	}
 }
 
 func (db *Database) DeleteBan(ctx context.Context, participantId int) error {
@@ -49,6 +62,21 @@ func (db *Database) AddBan(ctx context.Context, participantId int, typeBan strin
 		return err
 	}
 	return nil
+}
+
+func (db *Database) ClearParticipantTeam(ctx context.Context, participantId int, gameName string) error {
+	_, err := db.Stats.ClearParticipantStatsTeam(ctx, entityDB.ParticipantStatClearTeamRequest{
+		ParticipantId: participantId,
+		GameName:      gameName,
+	})
+	return err
+}
+
+func (db *Database) ClearParticipantTeamForParticipant(ctx context.Context, participantId int) error {
+	_, err := db.Stats.ClearParticipantStatsTeamForParticipant(ctx, entityDB.ParticipantStatClearTeamForParticipantRequest{
+		ParticipantId: participantId,
+	})
+	return err
 }
 
 func (db *Database) DelParticipant(ctx context.Context, participantId int) error {
@@ -114,6 +142,14 @@ func (db *Database) GetParticipants(ctx context.Context, messengerName, tourname
 		TotalCount: responseTc.TotalCount,
 	}, err
 }
+func (db *Database) GetParticipantsByTeam(ctx context.Context, teamID int) ([]entitySender.Participant, error) {
+	response, err := db.Participant.GetParticipantsByTeam(ctx, entityDB.ParticipantGetByTeamRequest{TeamID: teamID})
+	if err != nil {
+		return nil, err
+	}
+	return response.List, nil
+}
+
 func (db *Database) GetParticipantsSortedByRatingList(ctx context.Context, messengerName, tournamentPlatformName, gameName string, limit, offset int, search string) (entityDB.ParticipantGetParticipantsListWithTotalCountResponse, error) {
 	if err := ctx.Err(); err != nil {
 		return entityDB.ParticipantGetParticipantsListWithTotalCountResponse{}, err
@@ -163,6 +199,16 @@ func (db *Database) GetParticipant(ctx context.Context, p entitySender.Participa
 		)
 	}
 
+	// Fallback for platforms where the contact is stored per participant but not
+	// present in the tournament data (e.g. Telegram registrations).
+	if responseMessenger.ParticipantId == 0 && p.MessengerName != "" {
+		if account, accErr := db.Accounts.GetParticipantAccountByParticipantAndPlatform(ctx, participantId, p.MessengerName); accErr == nil {
+			responseMessenger = account
+		} else if !errors.Is(accErr, sql.ErrNoRows) {
+			return entitySender.Participant{}, fmt.Errorf("db | failed to get messenger account by participant: %w", accErr)
+		}
+	}
+
 	responseStats, errStats := db.findStatsParticipant(ctx, participantId, p.GameName)
 	if errStats != nil {
 		return entitySender.Participant{}, fmt.Errorf("db | failed to get participant: %v | %v | %v | %v", participantId, errMessenger, errTournament, errStats)
@@ -174,6 +220,53 @@ func (db *Database) GetParticipant(ctx context.Context, p entitySender.Participa
 	}
 
 	return db.buildDataOfParticipant(responseParticipant, responseMessenger, responseTournamentAccount, responseStats, p), nil
+}
+
+func (db *Database) GetParticipantByNickname(ctx context.Context, p entitySender.Participant) (entitySender.Participant, error) {
+	if err := ctx.Err(); err != nil {
+		return entitySender.Participant{}, err
+	}
+	nickname := strings.TrimSpace(p.GameNickname)
+	if nickname == "" {
+		return entitySender.Participant{}, sql.ErrNoRows
+	}
+
+	participant, err := db.Participant.GetParticipantByNicknameInsensitive(ctx,
+		entityDB.ParticipantGetRequestByNickname{Nickname: nickname})
+	if err != nil {
+		return entitySender.Participant{}, err
+	}
+
+	var responseMessenger entityDB.ParticipantAccountGetResponse
+	if p.MessengerName != "" {
+		responseMessenger, err = db.Accounts.GetParticipantAccountByParticipantAndPlatform(ctx,
+			participant.Id, p.MessengerName)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return entitySender.Participant{}, fmt.Errorf("db | failed to get messenger account by participant: %w", err)
+		}
+	}
+
+	var responseTournament entityDB.ParticipantAccountGetResponse
+	if p.TournamentPlatformName != "" {
+		responseTournament, err = db.Accounts.GetParticipantAccountByParticipantAndPlatform(ctx,
+			participant.Id, p.TournamentPlatformName)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return entitySender.Participant{}, fmt.Errorf("db | failed to get tournament account by nickname: %w", err)
+		}
+	}
+
+	responseStats, errStats := db.findStatsParticipant(ctx, participant.Id, p.GameName)
+	if errStats != nil && !errors.Is(errStats, sql.ErrNoRows) {
+		return entitySender.Participant{}, fmt.Errorf("db | failed to get participant stats by nickname: %w", errStats)
+	}
+
+	participantData, err := db.Participant.GetParticipantById(ctx,
+		entityDB.ParticipantGetRequestById{Id: participant.Id})
+	if err != nil {
+		return entitySender.Participant{}, fmt.Errorf("db | failed to get participant by nickname: %w", err)
+	}
+
+	return db.buildDataOfParticipant(participantData, responseMessenger, responseTournament, responseStats, p), nil
 }
 
 func (db *Database) EditParticipant(ctx context.Context, p entitySender.Participant, ban *entityApp.BanRequest) error {
@@ -208,31 +301,65 @@ func (db *Database) EditParticipant(ctx context.Context, p entitySender.Particip
 		}
 	}
 
-	if p.MessengerName != "" && p.MessengerLogin != "" {
-		aEditMessRequest := entityDB.ParticipantAccountEditRequest{
-			ParticipantId: p.Id,
-			PlatformName:  p.MessengerName,
-			PlatformId:    p.MessengerID,
-			PlatformLogin: p.MessengerLogin,
-			IsFound:       p.IsFound,
-			DmChannelId:   p.DmChannelId,
+	if p.SyncContacts {
+		if err := syncParticipantContacts(ctx, accountsTxUc, p.Id, desiredParticipantContacts(p), true, p.Email, p.Phone); err != nil {
+			return err
 		}
-		_, err = accountsTxUc.EditParticipantAccount(ctx, aEditMessRequest)
+	} else {
+		if p.MessengerName != "" && p.MessengerLogin != "" {
+			aEditMessRequest := entityDB.ParticipantAccountEditRequest{
+				ParticipantId: p.Id,
+				PlatformName:  p.MessengerName,
+				PlatformId:    p.MessengerID,
+				PlatformLogin: p.MessengerLogin,
+				IsFound:       p.IsFound,
+				ContactData:   p.ContactData,
+			}
+			_, err = accountsTxUc.EditParticipantAccount(ctx, aEditMessRequest)
+			if err != nil {
+				return err
+			}
+		}
+
+		if p.TournamentPlatformName != "" && p.TournamentPlatformLogin != "" {
+			aEditTourRequest := entityDB.ParticipantAccountEditRequest{
+				ParticipantId: p.Id,
+				PlatformName:  p.TournamentPlatformName,
+				PlatformId:    p.TournamentPlatformID,
+				PlatformLogin: p.TournamentPlatformLogin,
+				IsFound:       p.IsFound,
+				ContactData:   p.ContactData,
+			}
+			_, err = accountsTxUc.EditParticipantAccount(ctx, aEditTourRequest)
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	if email := strings.TrimSpace(p.Email); email != "" {
+		_, err = accountsTxUc.AddParticipantAccount(ctx, entityDB.ParticipantAccountAddRequest{
+			ParticipantId: p.Id,
+			PlatformName:  "Email",
+			PlatformId:    "",
+			ContactData:   &email,
+			PlatformLogin: "",
+			IsFound:       true,
+		})
 		if err != nil {
 			return err
 		}
 	}
 
-	if p.TournamentPlatformName != "" && p.TournamentPlatformLogin != "" {
-		aEditTourRequest := entityDB.ParticipantAccountEditRequest{
+	if phone := strings.TrimSpace(p.Phone); phone != "" {
+		_, err = accountsTxUc.AddParticipantAccount(ctx, entityDB.ParticipantAccountAddRequest{
 			ParticipantId: p.Id,
-			PlatformName:  p.TournamentPlatformName,
-			PlatformId:    p.TournamentPlatformID,
-			PlatformLogin: p.TournamentPlatformLogin,
-			IsFound:       p.IsFound,
-			DmChannelId:   p.DmChannelId,
-		}
-		_, err = accountsTxUc.EditParticipantAccount(ctx, aEditTourRequest)
+			PlatformName:  "phone",
+			PlatformId:    "",
+			ContactData:   &phone,
+			PlatformLogin: "",
+			IsFound:       true,
+		})
 		if err != nil {
 			return err
 		}
@@ -243,10 +370,21 @@ func (db *Database) EditParticipant(ctx context.Context, p entitySender.Particip
 		GameName:      p.GameName,
 		GameId:        p.GameID,
 		Rating:        p.Rating,
+		TeamId:        p.TeamID,
 	}
 	_, err = statsTxUc.EditParticipantStats(ctx, sEditStatRequest)
 	if err != nil {
 		return err
+	}
+
+	previousGameName := strings.TrimSpace(p.PreviousGameName)
+	if previousGameName != "" && !strings.EqualFold(previousGameName, p.GameName) {
+		if _, err := statsTxUc.DeleteParticipantStatsByGame(ctx, entityDB.ParticipantStatDeleteRequestByGame{
+			ParticipantId: p.Id,
+			GameName:      previousGameName,
+		}); err != nil {
+			return err
+		}
 	}
 
 	if ban != nil {
@@ -286,6 +424,8 @@ func (db *Database) AddParticipant(ctx context.Context, p entitySender.Participa
 	if err := tx.Commit(); err != nil {
 		return entityDB.ParticipantAddResponse{}, fmt.Errorf("db | failed to commit transaction: %w", err)
 	}
+
+	db.notifyParticipantsChanged()
 	return response, nil
 }
 
@@ -333,46 +473,36 @@ func (db *Database) addParticipantWithTx(ctx context.Context, tx *sql.Tx, p enti
 		log.Printf("db | successfully saved participant %v", mainNickname)
 	}
 
-	if len(p.MessengerLogin) != 0 {
-		pAddMessengerRequest := entityDB.ParticipantAccountAddRequest{
-			ParticipantId: pAddResponse.Id,
-			PlatformName:  p.MessengerName,
-			PlatformId:    p.MessengerID,
-			DmChannelId:   p.DmChannelId,
-			PlatformLogin: p.MessengerLogin,
-			IsFound:       p.IsFound,
-		}
-		log.Printf("Add request participant Account - Messenger: %v", pAddMessengerRequest)
-
-		if p.MessengerName == "" {
-			return entityDB.ParticipantAddResponse{}, fmt.Errorf("db | messenger name is empty")
-		}
-
-		_, err = accountsTxUc.AddParticipantAccount(ctx, pAddMessengerRequest)
-		if err != nil {
-			return entityDB.ParticipantAddResponse{}, fmt.Errorf("db | failed to add participant account ID: %v - %v - %v | %v", pAddMessengerRequest.ParticipantId, pAddMessengerRequest.PlatformName, pAddMessengerRequest.PlatformLogin, err)
-		}
-	} else {
-		log.Printf("db | messenger login is empty | account messenger don't added")
+	contacts := desiredParticipantContacts(p)
+	if err := syncParticipantContacts(ctx, accountsTxUc, pAddResponse.Id, contacts, false, p.Email, p.Phone); err != nil {
+		return entityDB.ParticipantAddResponse{}, fmt.Errorf("db | failed to add participant contacts: %w", err)
 	}
 
-	if len(p.TournamentPlatformLogin) != 0 {
-		pAddTournamentAccountRequest := entityDB.ParticipantAccountAddRequest{
+	if email := strings.TrimSpace(p.Email); email != "" {
+		_, err = accountsTxUc.AddParticipantAccount(ctx, entityDB.ParticipantAccountAddRequest{
 			ParticipantId: pAddResponse.Id,
-			PlatformName:  p.TournamentPlatformName,
-			PlatformId:    p.TournamentPlatformID,
-			DmChannelId:   p.DmChannelId,
-			PlatformLogin: p.TournamentPlatformLogin,
-			IsFound:       p.IsFound,
-		}
-		log.Printf("Add request participant Account - TournamentPlatform: %v", pAddTournamentAccountRequest)
-
-		if p.TournamentPlatformName == "" {
-			return entityDB.ParticipantAddResponse{}, fmt.Errorf("db | tournament platform name is empty")
-		}
-		_, err = accountsTxUc.AddParticipantAccount(ctx, pAddTournamentAccountRequest)
+			PlatformName:  "Email",
+			PlatformId:    "",
+			ContactData:   &email,
+			PlatformLogin: "",
+			IsFound:       true,
+		})
 		if err != nil {
-			return entityDB.ParticipantAddResponse{}, fmt.Errorf("db | failed to add participant account ID: %v - %v - %v | %v", pAddTournamentAccountRequest.ParticipantId, pAddTournamentAccountRequest.PlatformName, pAddTournamentAccountRequest.PlatformLogin, err)
+			return entityDB.ParticipantAddResponse{}, fmt.Errorf("db | failed to add email account: %w", err)
+		}
+	}
+
+	if phone := strings.TrimSpace(p.Phone); phone != "" {
+		_, err = accountsTxUc.AddParticipantAccount(ctx, entityDB.ParticipantAccountAddRequest{
+			ParticipantId: pAddResponse.Id,
+			PlatformName:  "phone",
+			PlatformId:    "",
+			ContactData:   &phone,
+			PlatformLogin: "",
+			IsFound:       true,
+		})
+		if err != nil {
+			return entityDB.ParticipantAddResponse{}, fmt.Errorf("db | failed to add phone account: %w", err)
 		}
 	}
 
@@ -381,6 +511,7 @@ func (db *Database) addParticipantWithTx(ctx context.Context, tx *sql.Tx, p enti
 		GameName:      p.GameName,
 		GameId:        tempGameID,
 		Rating:        p.Rating,
+		TeamId:        p.TeamID,
 	}
 	log.Printf("Add request participant Stats: %v", pAddStatsRequest)
 
@@ -439,6 +570,7 @@ func (db *Database) AddParticipants(ctx context.Context, list []entityStartgg.Im
 		if err := tx.Commit(); err != nil {
 			return 0, 0, fmt.Errorf("db | bulk: failed to commit transaction: %w", err)
 		}
+		db.notifyParticipantsChanged()
 	}
 
 	total := len(list)

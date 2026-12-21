@@ -133,17 +133,17 @@ func TestParticipantAccounts_Edit_Update(t *testing.T) {
 
 	testutil.RequireNotNil(
 		t,
-		account.DmChannelId,
+		account.ContactData,
 	)
 
 	testutil.RequireEqual(
 		t,
 		"channel-123",
-		*account.DmChannelId,
+		*account.ContactData,
 	)
 }
 
-func TestParticipantAccounts_EditDmChannel(t *testing.T) {
+func TestParticipantAccounts_EditContactData(t *testing.T) {
 	repository, db, ctx := testutil.NewParticipantAccountsRepo(t)
 
 	participantID := testutil.InsertParticipant(
@@ -168,7 +168,7 @@ func TestParticipantAccounts_EditDmChannel(t *testing.T) {
 
 	channelID := "new-channel-id"
 
-	err := repository.EditDmChannel(
+	err := repository.EditContactData(
 		ctx,
 		participantID,
 		"discord",
@@ -193,17 +193,17 @@ func TestParticipantAccounts_EditDmChannel(t *testing.T) {
 
 	testutil.RequireNotNil(
 		t,
-		account.DmChannelId,
+		account.ContactData,
 	)
 
 	testutil.RequireEqual(
 		t,
 		"new-channel-id",
-		*account.DmChannelId,
+		*account.ContactData,
 	)
 }
 
-func TestParticipantAccounts_EditDmChannel_Clear(t *testing.T) {
+func TestParticipantAccounts_EditContactData_Clear(t *testing.T) {
 	repository, db, ctx := testutil.NewParticipantAccountsRepo(t)
 
 	participantID := testutil.InsertParticipant(
@@ -223,13 +223,13 @@ func TestParticipantAccounts_EditDmChannel_Clear(t *testing.T) {
 			ParticipantID: participantID,
 			PlatformName:  "discord",
 			PlatformID:    "discord-id",
-			DmChannelID:   &oldChannel,
+			ContactData:   &oldChannel,
 			PlatformLogin: "Jin",
 			IsFound:       true,
 		},
 	)
 
-	err := repository.EditDmChannel(
+	err := repository.EditContactData(
 		ctx,
 		participantID,
 		"discord",
@@ -254,6 +254,6 @@ func TestParticipantAccounts_EditDmChannel_Clear(t *testing.T) {
 
 	testutil.RequireNil(
 		t,
-		account.DmChannelId,
+		account.ContactData,
 	)
 }

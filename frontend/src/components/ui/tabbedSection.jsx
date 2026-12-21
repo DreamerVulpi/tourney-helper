@@ -24,6 +24,7 @@ export const TabbedSection = ({
   rounding = "rounded-[2.5rem]",
   spacing = "space-y-1",
   className = "",
+  fitContent = false,
 }) => {
   const tabsRef = useRef(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -94,7 +95,7 @@ export const TabbedSection = ({
   return (
      <div
       className={`
-        flex flex-col flex-1 min-h-0
+        flex flex-col ${fitContent ? "" : "flex-1 min-h-0"}
         ${padding} ${rounding} border ${spacing}
         ${themeClasses.section} ${className}
       `}
@@ -165,7 +166,7 @@ export const TabbedSection = ({
         )}
       </div>
 
-      <div className="flex-1 min-h-0 flex flex-col pr-2">
+      <div className={`${fitContent ? "" : "flex-1 min-h-0"} flex flex-col pr-2`}>
         {typeof children === "function" ? children(activeTab) : children}
       </div>
     </div>

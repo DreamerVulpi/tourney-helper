@@ -18,13 +18,13 @@ func (p *ParticipantAccounts) WithTx(tx entity.SQLHandler) entity.ParticipantAcc
 	}
 }
 
-func (p *ParticipantAccounts) Add(ctx context.Context, participantId int, platformName string, platformId string, dmChannelId *string, platformLogin string, isFound bool) (int, error) {
+func (p *ParticipantAccounts) Add(ctx context.Context, participantId int, platformName string, platformId string, contactData *string, platformLogin string, isFound bool) (int, error) {
 	const sql = `
 		INSERT INTO participant_accounts (
 			participant_id,
 			platform_name,
 			platform_id,
-			dm_channel_id,
+			contact_data,
 			platform_login,
 			is_found
 		)
@@ -36,11 +36,11 @@ func (p *ParticipantAccounts) Add(ctx context.Context, participantId int, platfo
 				EXCLUDED.platform_id
 			),
 
-			dm_channel_id = CASE
-				WHEN EXCLUDED.dm_channel_id IS NULL
-					OR EXCLUDED.dm_channel_id = ''
-				THEN participant_accounts.dm_channel_id
-				ELSE EXCLUDED.dm_channel_id
+			contact_data = CASE
+				WHEN EXCLUDED.contact_data IS NULL
+					OR EXCLUDED.contact_data = ''
+				THEN participant_accounts.contact_data
+				ELSE EXCLUDED.contact_data
 			END,
 
 			platform_login = CASE
@@ -56,47 +56,47 @@ func (p *ParticipantAccounts) Add(ctx context.Context, participantId int, platfo
 			updated_at = CURRENT_TIMESTAMP
 		RETURNING id`
 	var id int
-	err := p.Conn.QueryRowContext(ctx, sql, participantId, platformName, platformId, dmChannelId, platformLogin, isFound).Scan(&id)
+	err := p.Conn.QueryRowContext(ctx, sql, participantId, platformName, platformId, contactData, platformLogin, isFound).Scan(&id)
 	if err != nil {
 		return 0, fmt.Errorf("unable to create participant account (%v - %v) in database, %w", platformName, platformLogin, err)
 	}
 	return id, nil
 }
 
-func (p *ParticipantAccounts) Edit(ctx context.Context, participantId int, platformName string, platformId string, dmChannelId *string, platformLogin string, isFound bool) error {
+func (p *ParticipantAccounts) Edit(ctx context.Context, participantId int, platformName string, platformId string, contactData *string, platformLogin string, isFound bool) error {
 	const sql = `
 		INSERT INTO participant_accounts (
-			participant_id, platform_name, platform_id, dm_channel_id, platform_login, is_found	
+			participant_id, platform_name, platform_id, contact_data, platform_login, is_found	
 		)
 		VALUES ($1, $2, $3, $4, $5, $6)
 		ON CONFLICT (platform_name, participant_id)
 		DO UPDATE SET
 			platform_id = COALESCE(NULLIF(EXCLUDED.platform_id, ''), participant_accounts.platform_id),
-			dm_channel_id = COALESCE(NULLIF(EXCLUDED.dm_channel_id, ''), participant_accounts.dm_channel_id),
+			contact_data = COALESCE(NULLIF(EXCLUDED.contact_data, ''), participant_accounts.contact_data),
 			platform_login = COALESCE(NULLIF(EXCLUDED.platform_login, ''), participant_accounts.platform_login),
 			is_found = EXCLUDED.is_found,
 			updated_at = CURRENT_TIMESTAMP
 		RETURNING id`
-	_, err := p.Conn.ExecContext(ctx, sql, participantId, platformName, platformId, dmChannelId, platformLogin, isFound)
+	_, err := p.Conn.ExecContext(ctx, sql, participantId, platformName, platformId, contactData, platformLogin, isFound)
 	if err != nil {
 		return fmt.Errorf("failed edit participant account (PlatformName: %v) from database, %w", platformName, err)
 	}
 	return nil
 }
 
-func (p *ParticipantAccounts) EditDmChannel(ctx context.Context, participantId int, platformName string, dmChannelId *string) error {
+func (p *ParticipantAccounts) EditContactData(ctx context.Context, participantId int, platformName string, contactData *string) error {
 	const sql = `
 		UPDATE participant_accounts
 		SET
-			dm_channel_id = $3,
+			contact_data = $3,
 			updated_at = CURRENT_TIMESTAMP
 		WHERE participant_id = $1 AND platform_name = $2
 	`
 
-	_, err := p.Conn.ExecContext(ctx, sql, participantId, platformName, dmChannelId)
+	_, err := p.Conn.ExecContext(ctx, sql, participantId, platformName, contactData)
 	if err != nil {
 		return fmt.Errorf(
-			"failed to update DM channel participant account (PlatformName: %v) from database, %w",
+			"failed to update contact data participant account (PlatformName: %v) from database, %w",
 			platformName,
 			err,
 		)
@@ -105,9 +105,29 @@ func (p *ParticipantAccounts) EditDmChannel(ctx context.Context, participantId i
 	return nil
 }
 
+func (p *ParticipantAccounts) Link(ctx context.Context, participantId int, platformName string, platformId string, platformLogin string, contactData *string, isFound bool) error {
+	const sql = `
+		INSERT INTO participant_accounts (
+			participant_id, platform_name, platform_id, contact_data, platform_login, is_found
+		)
+		VALUES ($1, $2, $3, $4, $5, $6)
+		ON CONFLICT (platform_name, participant_id)
+		DO UPDATE SET
+			platform_id = EXCLUDED.platform_id,
+			platform_login = EXCLUDED.platform_login,
+			contact_data = EXCLUDED.contact_data,
+			is_found = EXCLUDED.is_found,
+			updated_at = CURRENT_TIMESTAMP`
+	_, err := p.Conn.ExecContext(ctx, sql, participantId, platformName, platformId, contactData, platformLogin, isFound)
+	if err != nil {
+		return fmt.Errorf("failed to link participant account (%v - %v) in database, %w", platformName, platformLogin, err)
+	}
+	return nil
+}
+
 func (p *ParticipantAccounts) GetById(ctx context.Context, id int) ([]entity.ParticipantAccount, error) {
 	const sql = `
-		SELECT pa.id, pa.platform_name, pa.participant_id, pa.platform_login, pa.dm_channel_id, pa.platform_id, pa.is_found, pa.updated_at
+		SELECT pa.id, pa.platform_name, pa.participant_id, pa.platform_login, pa.contact_data, pa.platform_id, pa.is_found, pa.updated_at
 		FROM participant_accounts pa
 		WHERE participant_id = $1`
 	rows, err := p.Conn.QueryContext(ctx, sql, id)
@@ -124,7 +144,7 @@ func (p *ParticipantAccounts) GetById(ctx context.Context, id int) ([]entity.Par
 			&pa.PlatformName,
 			&pa.ParticipantId,
 			&pa.PlatformLogin,
-			&pa.DmChannelId,
+			&pa.ContactData,
 			&pa.PlatformId,
 			&pa.IsFound,
 			&pa.UpdatedAt,
@@ -144,7 +164,7 @@ func (p *ParticipantAccounts) GetById(ctx context.Context, id int) ([]entity.Par
 
 func (p *ParticipantAccounts) GetByLogin(ctx context.Context, platformName string, platformLogin string) (entity.ParticipantAccount, error) {
 	const sql = `
-		SELECT pa.id, pa.platform_name, pa.participant_id, pa.platform_login, pa.dm_channel_id, pa.platform_id, pa.is_found, pa.updated_at
+		SELECT pa.id, pa.platform_name, pa.participant_id, pa.platform_login, pa.contact_data, pa.platform_id, pa.is_found, pa.updated_at
 		FROM participant_accounts pa
 		WHERE platform_name = $1 AND platform_login = $2`
 	var account entity.ParticipantAccount
@@ -153,7 +173,7 @@ func (p *ParticipantAccounts) GetByLogin(ctx context.Context, platformName strin
 		&account.PlatformName,
 		&account.ParticipantId,
 		&account.PlatformLogin,
-		&account.DmChannelId,
+		&account.ContactData,
 		&account.PlatformId,
 		&account.IsFound,
 		&account.UpdatedAt,
@@ -164,9 +184,31 @@ func (p *ParticipantAccounts) GetByLogin(ctx context.Context, platformName strin
 	return account, nil
 }
 
+func (p *ParticipantAccounts) GetByParticipantAndPlatform(ctx context.Context, participantId int, platformName string) (entity.ParticipantAccount, error) {
+	const sql = `
+		SELECT pa.id, pa.platform_name, pa.participant_id, pa.platform_login, pa.contact_data, pa.platform_id, pa.is_found, pa.updated_at
+		FROM participant_accounts pa
+		WHERE pa.participant_id = $1 AND pa.platform_name = $2`
+	var account entity.ParticipantAccount
+	err := p.Conn.QueryRowContext(ctx, sql, participantId, platformName).Scan(
+		&account.Id,
+		&account.PlatformName,
+		&account.ParticipantId,
+		&account.PlatformLogin,
+		&account.ContactData,
+		&account.PlatformId,
+		&account.IsFound,
+		&account.UpdatedAt,
+	)
+	if err != nil {
+		return entity.ParticipantAccount{}, fmt.Errorf("unable to find account %v of participant (ID: %v) in database | %w", platformName, participantId, err)
+	}
+	return account, nil
+}
+
 func (p *ParticipantAccounts) GetByPlatform(ctx context.Context, platformName string, platformId string) (entity.ParticipantAccount, error) {
 	const sql = `
-		SELECT pa.id, pa.platform_name, pa.participant_id, pa.platform_login, pa.dm_channel_id, pa.platform_id, pa.is_found, pa.updated_at
+		SELECT pa.id, pa.platform_name, pa.participant_id, pa.platform_login, pa.contact_data, pa.platform_id, pa.is_found, pa.updated_at
 		FROM participant_accounts pa
 		WHERE platform_name = $1 AND platform_id = $2`
 	var account entity.ParticipantAccount
@@ -175,7 +217,7 @@ func (p *ParticipantAccounts) GetByPlatform(ctx context.Context, platformName st
 		&account.PlatformName,
 		&account.ParticipantId,
 		&account.PlatformLogin,
-		&account.DmChannelId,
+		&account.ContactData,
 		&account.PlatformId,
 		&account.IsFound,
 		&account.UpdatedAt,

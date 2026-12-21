@@ -71,6 +71,42 @@ type MonitoringSystem struct {
 	SuccessRate           string
 	AverageTime           string
 	Ms                    string
+	MessagesLabel         string
+	DataSourceLabel       string
+	DeliveryChannelsLabel string
+	StatusLabel           string
+	PlatformLabel         string
+	SlotLabel             string
+	LastErrorLabel        string
+	NoChannelsLabel       string
+	ActiveChannelsLabel   string
+	ChannelLabel          string
+	SentLabel             string
+	TotalLabel            string
+	OverallTotalsLabel    string
+	StatusRunning         string
+	StatusStarting        string
+	StatusError           string
+	TableChannel          string
+	TableStatus           string
+	TableLimitPerMinute   string
+	TableLimitPerSecond   string
+	TableSent             string
+	TableSuccess          string
+	TableAverageTime      string
+	TableEta              string
+	TableSetID            string
+	TableNickname         string
+	TableDeliveryMethod   string
+	TableTournamentSlug   string
+	TableReceivedAt       string
+	DeclinesLabel         string
+	NoDeclinesLabel       string
+	DeclineBadgeHint      string
+	DebugDeclineLabel     string
+	HideMonitor           string
+	ShowMonitor           string
+	DebugModeNotice       string
 }
 
 type NspLogs struct {
@@ -116,6 +152,7 @@ type Table struct {
 	Language               string
 	Rating                 string
 	Contacts               string
+	Connection             string
 	UpdatedAt              string
 	ReasonBan              string
 	DescriptionBan         string
@@ -149,9 +186,10 @@ type TimeRemains struct {
 }
 
 type Filters struct {
-	All     string
-	Rating  string
-	BanList string
+	All      string
+	Rating   string
+	BanList  string
+	Declines string
 }
 
 type AddButton struct {
@@ -195,6 +233,7 @@ type ImportFileModalWindow struct {
 	FileFormat                    string
 	FileBanFormat                 string
 	DescriptionJSON               string
+	GameLabel                     string
 	SchemaFieldsJSONLabel         string
 	SchemaFieldsBanJsonLabel      string
 	SchemaCopyButtonLabel         string
@@ -228,11 +267,15 @@ type LoadingImportFileModalWindows struct {
 
 type AddModalWindow struct {
 	Nickname                    string
+	GameLabel                   string
 	GameID                      string
+	Email                       string
+	Phone                       string
 	Region                      string
 	ListRegions                 ListRegions
 	Language                    string
 	Rating                      string
+	TeamLabel                   string
 	AddContactOfMessenger       string
 	ContactOfMessengerLabel     string
 	AddDataOfTourneyPlatform    string
@@ -296,11 +339,18 @@ type Platform struct {
 	AuthorizationStatuses        AuthorizationStatuses
 	RequireMsgMessengerPlatform  string
 	RequireMsgTournamentPlatform string
+	DuplicateBotToken            string
 	LaunchMsg                    string
 	SuccessMsg                   string
 	ErrMsg                       string
 	TokenBot                     string
+	TokenBotHint                 HelpQA
 	DefaultLocale                string
+	DebugUserID                  string
+	DebugUserIDHint              HelpQA
+	TestMessageButton            string
+	TestMessageSuccess           string
+	TestMessageError             string
 	DownloadSettings             string
 	RedirectURL                  string
 	ParamsBot                    string
@@ -330,6 +380,7 @@ type MultiSelectClient struct {
 	PageProfiles              string
 	PageSettings              string
 	WidgetHubHint             string
+	WidgetHubHintActive       string
 	WidgetHubHintInfo         HelpQA
 	QueueSyncLabel            string
 	QueueSyncHint             HelpQA
@@ -341,10 +392,15 @@ type AuthorizeStatePlatform struct {
 }
 
 type Mailing struct {
-	Debug                 string
-	Start                 string
-	AttentionDebugModeMsg string
-	Stop                  string
+	Debug                       string
+	Start                       string
+	AttentionDebugModeMsg       string
+	Stop                        string
+	TelegramChatIDRequired      string
+	TelegramDebugUserIDRequired string
+	ChallongeWarningTitle       string
+	ChallongeWarningMessage     string
+	ChallongeWarningConfirm     string
 }
 
 type RulesOfTournament struct {
@@ -429,11 +485,13 @@ type HelpPageWidgetElectronicQueue struct {
 }
 
 type HelpPageIntegrations struct {
-	HowIsWorks           HelpQA
-	WhatIsThis           HelpQA
-	InitialSetup         HelpQA
-	HowGetDataForStartgg HelpQA
-	HowGetDataForDiscord HelpQA
+	HowIsWorks             HelpQA
+	WhatIsThis             HelpQA
+	InitialSetup           HelpQA
+	HowGetDataForStartgg   HelpQA
+	HowGetDataForChallonge HelpQA
+	HowGetDataForDiscord   HelpQA
+	HowGetDataForTelegram  HelpQA
 }
 
 type HelpPageProfiles struct {

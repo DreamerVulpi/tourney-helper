@@ -148,7 +148,8 @@ func parseStartGG(u *url.URL, parts []string, mode Mode) (string, error) {
 }
 
 func parseChallonge(u *url.URL, parts []string, mode Mode) (string, error) {
-	if !strings.Contains(u.Host, "challonge.com") {
+	host := strings.ToLower(u.Hostname())
+	if host != "challonge.com" && host != "www.challonge.com" {
 		return "", fmt.Errorf("URL not supported for the platform challonge.com")
 	}
 
@@ -162,22 +163,16 @@ func parseChallonge(u *url.URL, parts []string, mode Mode) (string, error) {
 	}
 
 	// Определяем, начинается ли путь с локали
-	var tourneySlug string
-	if len(parts) >= 2 && knownLocales[strings.ToLower(parts[0])] {
-		tourneySlug = parts[1]
-	} else {
-		tourneySlug = parts[0]
+	if len(parts) > 0 && knownLocales[strings.ToLower(parts[0])] {
+		parts = parts[1:]
+	}
+	if len(parts) != 1 {
+		return "", fmt.Errorf("Invalid URL for challonge.com")
 	}
 
+	tourneySlug := parts[0]
 	if len(tourneySlug) == 0 {
 		return "", fmt.Errorf("Unable to extract the slug")
-	}
-
-	// Challonge использует slug в обоих режимах.
-	// Если позже понадобится отдельный ID — расширим.
-	hostParts := strings.Split(u.Host, ".")
-	if len(hostParts) > 2 && hostParts[0] != "www" {
-		return fmt.Sprintf("%s-%s", hostParts[0], tourneySlug), nil
 	}
 
 	return tourneySlug, nil

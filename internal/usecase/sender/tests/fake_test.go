@@ -218,7 +218,8 @@ func (f *fakeSentSetRepo) Add(
 	ctx context.Context,
 	setId int64,
 	tournamentPlatform string,
-	messengerPlatform string,
+	deliveryMethod string,
+	deliveryRef string,
 	tournamentSlug string,
 	state *entityDB.SetState,
 	sentAtP1 *time.Time,
@@ -229,7 +230,8 @@ func (f *fakeSentSetRepo) Add(
 	f.addRequest = entityDB.SentSetAddRequest{
 		SetId:              setId,
 		TournamentPlatform: tournamentPlatform,
-		MessengerPlatform:  messengerPlatform,
+		DeliveryMethod:     deliveryMethod,
+		DeliveryRef:        deliveryRef,
 		TournamentSlug:     tournamentSlug,
 		State:              state,
 		SentAtP1:           sentAtP1,
@@ -246,6 +248,8 @@ func (f *fakeSentSetRepo) Add(
 func (f *fakeSentSetRepo) Get(
 	ctx context.Context,
 	setId int64,
+	tournamentPlatform string,
+	deliveryRef string,
 ) (entityDB.SentSet, error) {
 	if f.err != nil {
 		return entityDB.SentSet{}, f.err
@@ -256,6 +260,48 @@ func (f *fakeSentSetRepo) Get(
 	}
 
 	return entityDB.SentSet{}, sql.ErrNoRows
+}
+
+func (f *fakeSentSetRepo) GetListByKey(
+	ctx context.Context,
+	tournamentPlatform string,
+	deliveryRef string,
+	setIDs []int64,
+) ([]entityDB.SentSet, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
+
+	list := make([]entityDB.SentSet, 0, len(setIDs))
+	for _, id := range setIDs {
+		if set, ok := f.sent[id]; ok {
+			list = append(list, set)
+		}
+	}
+	return list, nil
+}
+
+func (f *fakeSentSetRepo) GetList(
+	ctx context.Context,
+) ([]entityDB.SentSet, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
+
+	list := make([]entityDB.SentSet, 0, len(f.sent))
+	for _, set := range f.sent {
+		list = append(list, set)
+	}
+	return list, nil
+}
+
+func (f *fakeSentSetRepo) DeleteByKey(
+	ctx context.Context,
+	setId int64,
+	tournamentPlatform string,
+	deliveryRef string,
+) error {
+	return nil
 }
 
 func (f *fakeSentSetRepo) Del(
@@ -269,7 +315,8 @@ func (f *fakeSentSetRepo) Edit(
 	ctx context.Context,
 	setId int64,
 	tournamentPlatform string,
-	messengerPlatform string,
+	deliveryMethod string,
+	deliveryRef string,
 	tournamentSlug string,
 	state *entityDB.SetState,
 	sentAtP1 *time.Time,
@@ -283,6 +330,28 @@ func (f *fakeSentSetRepo) Exists(
 	setId int64,
 ) (bool, error) {
 	return false, nil
+}
+
+func (f *fakeSentSetRepo) SetDeclined(
+	ctx context.Context,
+	setId int64,
+	tournamentPlatform string,
+	deliveryRef string,
+	side int,
+	at time.Time,
+) error {
+	if f.err != nil {
+		return f.err
+	}
+	if sent, ok := f.sent[setId]; ok {
+		if side == 2 {
+			sent.DeclinedAtP2 = &at
+		} else {
+			sent.DeclinedAtP1 = &at
+		}
+		f.sent[setId] = sent
+	}
+	return nil
 }
 
 func (f *fakeSentSetRepo) WithTx(
@@ -303,6 +372,17 @@ type fakeParticipantRepo struct {
 }
 
 func (f *fakeParticipantRepo) GetByNickname(
+	ctx context.Context,
+	nickname string,
+) (entityDB.Participant, error) {
+	if f.getErr != nil {
+		return entityDB.Participant{}, f.getErr
+	}
+
+	return entityDB.Participant{}, nil
+}
+
+func (f *fakeParticipantRepo) GetByNicknameInsensitive(
 	ctx context.Context,
 	nickname string,
 ) (entityDB.Participant, error) {
@@ -381,6 +461,13 @@ func (f *fakeParticipantRepo) GetListSortByRating(
 	offset int,
 	limit int,
 	search string,
+) ([]entitySender.Participant, error) {
+	return nil, nil
+}
+
+func (f *fakeParticipantRepo) GetByTeamID(
+	ctx context.Context,
+	teamID int,
 ) ([]entitySender.Participant, error) {
 	return nil, nil
 }

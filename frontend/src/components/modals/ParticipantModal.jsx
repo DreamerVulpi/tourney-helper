@@ -3,7 +3,8 @@ import { Field } from "../ui/Field.jsx";
 import { ToggleSwitch } from "../ui/ToggleSwitch.jsx";
 import { Modal } from "../modals/Modal.jsx";
 import { ValidationModal } from "../ValidationModal.jsx";
-import { Log } from "../../../wailsjs/go/application/App.js";
+import { GetParticipantAccounts, Log } from "../../../wailsjs/go/application/App.js";
+import { participantGameOptions } from "../../utils/participantGames.js";
 import {
   X,
   Plus,
@@ -18,9 +19,19 @@ import {
   Languages,
   UserStar,
   MessageCircle,
+  Gamepad2,
   Trophy,
+  Users,
   Ban,
+  Mail,
+  Phone,
 } from "lucide-react";
+
+const MESSENGER_PLATFORMS = new Set(["discord", "telegram"]);
+const TOURNAMENT_PLATFORMS = new Set(["startgg", "challonge"]);
+
+const normalizeContactPlatform = (value) =>
+  String(value ?? "").trim().toLowerCase();
 
 const ParticipantModal = ({
   isOpen,
@@ -28,6 +39,7 @@ const ParticipantModal = ({
   onConfirm,
   onSave,
   participantData = null,
+  teams = [],
   locale,
   activeFilter,
   themeClasses,
@@ -78,12 +90,16 @@ const ParticipantModal = ({
 
   const [formData, setFormData] = useState({
     nickname: "",
+    gameName: "-",
     gameId: "",
+    email: "",
+    phone: "",
     region: "Europe",
     locale: "EN",
     rating: 0,
-    messenger: { active: false, platform: "Discord", login: "" },
-    tournament: { active: false, platform: "Startgg", login: "" },
+    teamId: "",
+    messengers: [],
+    tournaments: [],
   });
 
   const [banData, setBanData] = useState({
@@ -139,25 +155,41 @@ const ParticipantModal = ({
         setFormData({
           nickname:
             participantData.gameNickname || participantData.nickname || "",
+          gameName: participantData.gameName || "-",
           gameId: participantData.gameId || participantData.game_id || "",
+          email:
+            participantData.email ||
+            participantData.contactData ||
+            participantData.contact_data ||
+            "",
+          phone: participantData.phone || "",
           region: participantData.region || "Europe",
           locale: participantData.locale || "EN",
           rating: participantData.rating || 0,
-          messenger: {
-            active: !!(
-              participantData.messengerLogin || participantData.messengerLogin
-            ),
-            platform: participantData.messengerName || "Discord",
-            login:
-              participantData.messengerLogin ||
-              participantData.messengerLogin ||
-              "",
-          },
-          tournament: {
-            active: !!participantData.tournamentPlatformLogin,
-            platform: participantData.tournamentPlatformName || "Startgg",
-            login: participantData.tournamentPlatformLogin || "",
-          },
+          teamId:
+            participantData.teamId ??
+            participantData.teamID ??
+            participantData.team_id ??
+            "",
+          messengers: participantData.messengerLogin
+            ? [
+                {
+                  platform: participantData.messengerName || "Discord",
+                  login: participantData.messengerLogin,
+                  platformId: participantData.messengerId || "",
+                },
+              ]
+            : [],
+          tournaments: participantData.tournamentPlatformLogin
+            ? [
+                {
+                  platform:
+                    participantData.tournamentPlatformName || "Startgg",
+                  login: participantData.tournamentPlatformLogin,
+                  platformId: participantData.tournamentPlatformId || "",
+                },
+              ]
+            : [],
         });
 
         const isPlayerBanned =
@@ -181,12 +213,16 @@ const ParticipantModal = ({
       } else {
         setFormData({
           nickname: "",
+          gameName: "-",
           gameId: "",
+          email: "",
+          phone: "",
           region: "Europe",
           locale: "EN",
           rating: 0,
-          messenger: { active: false, platform: "Discord", login: "" },
-          tournament: { active: false, platform: "Startgg", login: "" },
+          teamId: "",
+          messengers: [],
+          tournaments: [],
         });
         setBanData({
           typeBan: "software/cheats",
@@ -198,6 +234,61 @@ const ParticipantModal = ({
       }
     }
   }, [participantData, isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || !participantData?.id) return;
+
+    let cancelled = false;
+
+    GetParticipantAccounts(participantData.id)
+      .then((accounts) => {
+        if (cancelled || !Array.isArray(accounts)) return;
+
+        const messengers = accounts
+          .filter((account) =>
+            MESSENGER_PLATFORMS.has(normalizeContactPlatform(account.platform_name)),
+          )
+          .map((account) => ({
+            platform: account.platform_name,
+            login: account.platform_login || "",
+            platformId: account.platform_id || "",
+          }));
+
+        const tournaments = accounts
+          .filter((account) =>
+            TOURNAMENT_PLATFORMS.has(
+              normalizeContactPlatform(account.platform_name),
+            ),
+          )
+          .map((account) => ({
+            platform: account.platform_name,
+            login: account.platform_login || "",
+            platformId: account.platform_id || "",
+          }));
+
+        const emailAccount = accounts.find(
+          (account) => normalizeContactPlatform(account.platform_name) === "email",
+        );
+        const phoneAccount = accounts.find(
+          (account) => normalizeContactPlatform(account.platform_name) === "phone",
+        );
+
+        setFormData((prev) => ({
+          ...prev,
+          messengers,
+          tournaments,
+          email: emailAccount?.contact_data ?? prev.email,
+          phone: phoneAccount?.contact_data ?? prev.phone,
+        }));
+      })
+      .catch((err) => {
+        console.error("[ParticipantModal] failed to load accounts:", err);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, participantData?.id]);
 
   if (!isOpen) return null;
 
@@ -215,7 +306,7 @@ const ParticipantModal = ({
       return;
     }
 
-    if (formData.messenger.active && !formData.messenger.login.trim()) {
+    if (formData.messengers.some((contact) => !contact.login.trim())) {
       setValidationAlert({
         isOpen: true,
         message: locale.AddModalWindow.ErrActivateMessengerNoLogin,
@@ -223,7 +314,7 @@ const ParticipantModal = ({
       return;
     }
 
-    if (formData.tournament.active && !formData.tournament.login.trim()) {
+    if (formData.tournaments.some((contact) => !contact.login.trim())) {
       setValidationAlert({
         isOpen: true,
         message: locale.AddModalWindow.ErrActivateTourneyNoLogin,
@@ -240,14 +331,20 @@ const ParticipantModal = ({
       id: participantData?.id || null,
       nickname: trimmedNickname,
       gameId: trimmedGameId,
-      messenger: {
-        ...formData.messenger,
-        login: formData.messenger.login.trim(),
-      },
-      tournament: {
-        ...formData.tournament,
-        login: formData.tournament.login.trim(),
-      },
+      email: formData.email.trim(),
+      phone: formData.phone.trim(),
+      contacts: [
+        ...formData.messengers.map((contact) => ({
+          platform: contact.platform,
+          login: contact.login.trim(),
+          platformId: contact.platformId || "",
+        })),
+        ...formData.tournaments.map((contact) => ({
+          platform: contact.platform,
+          login: contact.login.trim(),
+          platformId: contact.platformId || "",
+        })),
+      ],
     };
 
     if (isBanMode || isAlreadyBanned) {
@@ -382,6 +479,32 @@ const ParticipantModal = ({
 
             <div className="col-span-2 sm:col-span-1">
               <Field
+                label={locale.AddModalWindow.Email}
+                icon={Mail}
+                placeholder="player@example.com"
+                value={formData.email}
+                onChange={(value) =>
+                  setFormData({ ...formData, email: value })
+                }
+                themeClasses={themeClasses}
+              />
+            </div>
+
+            <div className="col-span-2 sm:col-span-1">
+              <Field
+                label={locale.AddModalWindow.Phone}
+                icon={Phone}
+                placeholder="+7 999 123-45-67"
+                value={formData.phone}
+                onChange={(value) =>
+                  setFormData({ ...formData, phone: value })
+                }
+                themeClasses={themeClasses}
+              />
+            </div>
+
+            <div className="col-span-2 sm:col-span-1">
+              <Field
                 label={locale.AddModalWindow.Region}
                 icon={Locate}
                 variant="select"
@@ -443,6 +566,31 @@ const ParticipantModal = ({
             </div>
             <div className="col-span-2">
               <Field
+                label={locale.AddModalWindow.GameLabel}
+                icon={Gamepad2}
+                variant="select"
+                value={formData.gameName}
+                onChange={(value) =>
+                  setFormData({ ...formData, gameName: value })
+                }
+                items={
+                  participantGameOptions.some(
+                    (option) => option.value === formData.gameName,
+                  )
+                    ? participantGameOptions
+                    : [
+                        {
+                          label: formData.gameName || "-",
+                          value: formData.gameName || "-",
+                        },
+                        ...participantGameOptions,
+                      ]
+                }
+                themeClasses={themeClasses}
+              />
+            </div>
+            <div className="col-span-2 sm:col-span-1">
+              <Field
                 label={locale.AddModalWindow.Rating}
                 icon={UserStar}
                 isNumber={true}
@@ -454,156 +602,230 @@ const ParticipantModal = ({
                 themeClasses={themeClasses}
               />
             </div>
+            <div className="col-span-2 sm:col-span-1">
+              <Field
+                label={locale.AddModalWindow.TeamLabel}
+                icon={Users}
+                variant="multiselect"
+                single
+                searchable
+                value={formData.teamId ? [String(formData.teamId)] : []}
+                onChange={(values) =>
+                  setFormData({
+                    ...formData,
+                    teamId: values?.[0] ?? "",
+                  })
+                }
+                items={teams.map((team) => ({
+                  value: String(team.id),
+                  label: team.tag
+                    ? `[${team.tag}] ${team.name}`
+                    : team.name,
+                }))}
+                locale={locale.AddModalWindow}
+                placeholder={locale.AddModalWindow.TeamLabel}
+                height="2.1rem"
+                themeClasses={themeClasses}
+              />
+            </div>
           </div>
 
           <div className="space-y-4">
-            {formData.messenger.active ? (
-              <div
-                className={`p-4 rounded-xl border relative ${themeClasses.divider}`}
-              >
-                <div className="flex justify-between items-center mb-2">
-                  <label className={labelClasses}>
-                    {locale.AddModalWindow.ContactOfMessengerLabel}
-                  </label>
-                  <button
-                    onClick={() =>
-                      setFormData({
-                        ...formData,
-                        messenger: {
-                          ...formData.messenger,
-                          active: false,
-                          login: "",
-                        },
-                      })
-                    }
-                    className="text-slate-500 hover:text-red-500 transition-colors"
-                  >
-                    <X size={14} />
-                  </button>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-2">
+              {formData.messengers.length > 0 && (
+                <label className={labelClasses}>
+                  {locale.AddModalWindow.ContactOfMessengerLabel}
+                </label>
+              )}
+
+              {formData.messengers.map((contact, index) => (
+                <div
+                  key={`messenger-${index}`}
+                  className={`grid grid-cols-[1fr_1fr_auto] gap-2 rounded-xl border p-3 ${themeClasses.divider}`}
+                >
                   <Field
                     variant="select"
                     icon={MessageCircle}
-                    value={formData.messenger.platform}
+                    value={contact.platform}
                     onChange={(value) =>
-                      setFormData({
-                        ...formData,
-                        messenger: { ...formData.messenger, platform: value },
-                      })
+                      setFormData((prev) => ({
+                        ...prev,
+                        messengers: prev.messengers.map((item, itemIndex) =>
+                          itemIndex === index
+                            ? { ...item, platform: value, platformId: "" }
+                            : item,
+                        ),
+                      }))
                     }
                     items={[
-                      {
-                        label: "Discord",
-                        value: "Discord",
-                      },
-                    ]}
+                      { label: "Discord", value: "Discord" },
+                      { label: "Telegram", value: "Telegram" },
+                    ].filter(
+                      (option) =>
+                        option.value === contact.platform ||
+                        !formData.messengers.some(
+                          (item) => item.platform === option.value,
+                        ),
+                    )}
                     themeClasses={themeClasses}
                   />
                   <Field
                     placeholder="Login"
-                    value={formData.messenger.login}
                     icon={User}
+                    value={contact.login}
                     onChange={(value) =>
-                      setFormData({
-                        ...formData,
-                        messenger: { ...formData.messenger, login: value },
-                      })
+                      setFormData((prev) => ({
+                        ...prev,
+                        messengers: prev.messengers.map((item, itemIndex) =>
+                          itemIndex === index
+                            ? { ...item, login: value }
+                            : item,
+                        ),
+                      }))
                     }
                     themeClasses={themeClasses}
                   />
-                </div>
-              </div>
-            ) : (
-              <Field
-                labelButton={locale.AddModalWindow.AddContactOfMessenger}
-                icon={Plus}
-                variant="button"
-                onClick={() =>
-                  setFormData({
-                    ...formData,
-                    messenger: {
-                      ...formData.messenger,
-                      active: true,
-                      login: "",
-                    },
-                  })
-                }
-                themeClasses={themeClasses}
-              />
-            )}
-
-            {formData.tournament.active ? (
-              <div
-                className={`p-4 rounded-xl border relative ${themeClasses.divider}`}
-              >
-                <div className="flex justify-between items-center mb-2">
-                  <label className={labelClasses}>
-                    {locale.AddModalWindow.DataOfTourneyPlatformLabel}
-                  </label>
                   <button
+                    type="button"
                     onClick={() =>
-                      setFormData({
-                        ...formData,
-                        tournament: {
-                          ...formData.tournament,
-                          active: false,
-                          login: "",
-                        },
-                      })
+                      setFormData((prev) => ({
+                        ...prev,
+                        messengers: prev.messengers.filter(
+                          (_, itemIndex) => itemIndex !== index,
+                        ),
+                      }))
                     }
-                    className="text-slate-500 hover:text-red-500 transition-colors"
+                    className="flex h-[2.4rem] w-9 items-center justify-center self-end rounded-lg text-slate-500 transition-colors hover:text-red-500"
+                    aria-label="Remove messenger contact"
                   >
                     <X size={14} />
                   </button>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+              ))}
+
+              {formData.messengers.length < 2 && (
+                <Field
+                  labelButton={locale.AddModalWindow.AddContactOfMessenger}
+                  icon={Plus}
+                  variant="button"
+                  onClick={() => {
+                    const used = new Set(
+                      formData.messengers.map((item) => item.platform),
+                    );
+                    const next = ["Discord", "Telegram"].find(
+                      (platform) => !used.has(platform),
+                    );
+                    if (!next) return;
+                    setFormData((prev) => ({
+                      ...prev,
+                      messengers: [
+                        ...prev.messengers,
+                        { platform: next, login: "", platformId: "" },
+                      ],
+                    }));
+                  }}
+                  themeClasses={themeClasses}
+                />
+              )}
+            </div>
+
+            <div className="space-y-2">
+              {formData.tournaments.length > 0 && (
+                <label className={labelClasses}>
+                  {locale.AddModalWindow.DataOfTourneyPlatformLabel}
+                </label>
+              )}
+
+              {formData.tournaments.map((contact, index) => (
+                <div
+                  key={`tournament-${index}`}
+                  className={`grid grid-cols-[1fr_1fr_auto] gap-2 rounded-xl border p-3 ${themeClasses.divider}`}
+                >
                   <Field
                     variant="select"
                     icon={Trophy}
-                    value={formData.tournament.platform}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        tournament: { ...formData.tournament, platform: value },
-                      })
+                    value={contact.platform}
+                    onChange={(value) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        tournaments: prev.tournaments.map((item, itemIndex) =>
+                          itemIndex === index
+                            ? { ...item, platform: value, platformId: "" }
+                            : item,
+                        ),
+                      }))
                     }
-                    themeClasses={themeClasses}
                     items={[
-                      {
-                        label: "Start.gg",
-                        value: "Startgg",
-                      },
-                    ]}
+                      { label: "Start.gg", value: "Startgg" },
+                      { label: "Challonge", value: "Challonge" },
+                    ].filter(
+                      (option) =>
+                        option.value === contact.platform ||
+                        !formData.tournaments.some(
+                          (item) => item.platform === option.value,
+                        ),
+                    )}
+                    themeClasses={themeClasses}
                   />
                   <Field
                     placeholder="Login"
                     icon={User}
-                    value={formData.tournament.login}
+                    value={contact.login}
                     onChange={(value) =>
-                      setFormData({
-                        ...formData,
-                        tournament: { ...formData.tournament, login: value },
-                      })
+                      setFormData((prev) => ({
+                        ...prev,
+                        tournaments: prev.tournaments.map((item, itemIndex) =>
+                          itemIndex === index
+                            ? { ...item, login: value }
+                            : item,
+                        ),
+                      }))
                     }
                     themeClasses={themeClasses}
                   />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        tournaments: prev.tournaments.filter(
+                          (_, itemIndex) => itemIndex !== index,
+                        ),
+                      }))
+                    }
+                    className="flex h-[2.4rem] w-9 items-center justify-center self-end rounded-lg text-slate-500 transition-colors hover:text-red-500"
+                    aria-label="Remove tournament contact"
+                  >
+                    <X size={14} />
+                  </button>
                 </div>
-              </div>
-            ) : (
-              <Field
-                labelButton={locale.AddModalWindow.AddDataOfTourneyPlatform}
-                icon={Plus}
-                variant="button"
-                onClick={() =>
-                  setFormData({
-                    ...formData,
-                    tournament: { ...formData.tournament, active: true },
-                  })
-                }
-                themeClasses={themeClasses}
-              />
-            )}
+              ))}
+
+              {formData.tournaments.length < 2 && (
+                <Field
+                  labelButton={locale.AddModalWindow.AddDataOfTourneyPlatform}
+                  icon={Plus}
+                  variant="button"
+                  onClick={() => {
+                    const used = new Set(
+                      formData.tournaments.map((item) => item.platform),
+                    );
+                    const next = ["Startgg", "Challonge"].find(
+                      (platform) => !used.has(platform),
+                    );
+                    if (!next) return;
+                    setFormData((prev) => ({
+                      ...prev,
+                      tournaments: [
+                        ...prev.tournaments,
+                        { platform: next, login: "", platformId: "" },
+                      ],
+                    }));
+                  }}
+                  themeClasses={themeClasses}
+                />
+              )}
+            </div>
           </div>
 
           {showBanFields && (

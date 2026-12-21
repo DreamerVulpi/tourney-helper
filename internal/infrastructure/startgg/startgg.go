@@ -250,9 +250,15 @@ func (c *Client) LoadDataFromJSON(path string, gameName string) ([]startgg.Impor
 			}
 		}
 
-		activeGameName := row.GameName
+		activeGameName := strings.TrimSpace(row.GameName)
+		selectedGameName := strings.TrimSpace(gameName)
+		if selectedGameName != "" && selectedGameName != "-" {
+			activeGameName = selectedGameName
+		} else if activeGameName == "" {
+			activeGameName = selectedGameName
+		}
 		if activeGameName == "" {
-			activeGameName = gameName
+			activeGameName = "-"
 		}
 
 		gameID := row.GameID
@@ -275,19 +281,33 @@ func (c *Client) LoadDataFromJSON(path string, gameName string) ([]startgg.Impor
 			locale = "EN"
 		}
 
+		region := row.Region
+		if region == "" || region == "N/D" {
+			region = "N/D"
+		}
+
+		rating := row.Rating
+		if rating < 0 {
+			rating = 0
+		}
+
 		participants = append(participants, startgg.ImportedParticipantContact{
 			Nickname:                nickname,
 			GameId:                  gameID,
 			GameName:                activeGameName,
-			Region:                  "N/D",
+			Region:                  region,
 			Locale:                  locale,
-			Rating:                  0,
+			Rating:                  rating,
 			MessengerName:           messengerName,
 			MessengerLogin:          messengerLogin,
+			Email:                   row.Email,
+			Phone:                   row.Phone,
 			TournamentPlatformName:  "Startgg",
 			TournamentPlatformLogin: "N/D",
 			TournamentPlatformId:    "N/D",
 			Discriminator:           "N/D",
+			TeamID:                  row.TeamID,
+			Contacts:                row.Contacts,
 		})
 
 	}
@@ -321,6 +341,10 @@ func (c *Client) LoadDataFromCSV(path string, gameName string) ([]startgg.Import
 
 	// Search index for get data
 	var idxDiscordColumn, idxGamerTagColumn, idxConnectColumn, idxDiscriminatorColumn, idxDiscordIDColumn int
+	idxEmailColumn := -1
+	idxPhoneColumn := -1
+	idxTelegramColumn := -1
+	idxTelegramIDColumn := -1
 	for index, column := range records[0] {
 		if column == "Discord ID" {
 			idxDiscordIDColumn = index
@@ -336,6 +360,19 @@ func (c *Client) LoadDataFromCSV(path string, gameName string) ([]startgg.Import
 		}
 		if column == "Connect" {
 			idxConnectColumn = index
+		}
+		if strings.EqualFold(strings.TrimSpace(column), "email") ||
+			strings.EqualFold(strings.TrimSpace(column), "e-mail") ||
+			strings.EqualFold(strings.TrimSpace(column), "email address") {
+			idxEmailColumn = index
+		}
+		switch strings.ToLower(strings.TrimSpace(column)) {
+		case "phone", "phone number", "telephone", "tel", "mobile":
+			idxPhoneColumn = index
+		case "telegram", "telegram login", "telegram username":
+			idxTelegramColumn = index
+		case "telegram id":
+			idxTelegramIDColumn = index
 		}
 	}
 
@@ -418,6 +455,31 @@ func (c *Client) LoadDataFromCSV(path string, gameName string) ([]startgg.Import
 			tournamentPlatformLogin = "N/D"
 		}
 
+		var email string
+		if idxEmailColumn >= 0 && idxEmailColumn < len(attendee) {
+			email = strings.TrimSpace(attendee[idxEmailColumn])
+		}
+		var phone string
+		if idxPhoneColumn >= 0 && idxPhoneColumn < len(attendee) {
+			phone = strings.TrimSpace(attendee[idxPhoneColumn])
+		}
+
+		var contacts []startgg.ParticipantContact
+		if idxTelegramColumn >= 0 && idxTelegramColumn < len(attendee) {
+			telegramLogin := strings.TrimSpace(attendee[idxTelegramColumn])
+			if telegramLogin != "" {
+				telegramID := ""
+				if idxTelegramIDColumn >= 0 && idxTelegramIDColumn < len(attendee) {
+					telegramID = strings.TrimSpace(attendee[idxTelegramIDColumn])
+				}
+				contacts = append(contacts, startgg.ParticipantContact{
+					Platform:   "Telegram",
+					Login:      telegramLogin,
+					PlatformID: telegramID,
+				})
+			}
+		}
+
 		var tournamentPlatformId string
 		if UserStartgg.User.ID != 0 {
 			tournamentPlatformId = strconv.FormatInt(UserStartgg.User.ID, 10)
@@ -437,10 +499,13 @@ func (c *Client) LoadDataFromCSV(path string, gameName string) ([]startgg.Import
 				MessengerName:           "Discord",
 				MessengerLogin:          discordLogin,
 				MessengerID:             discordId,
+				Email:                   email,
+				Phone:                   phone,
 				TournamentPlatformName:  "Startgg",
 				TournamentPlatformLogin: tournamentPlatformLogin,
 				TournamentPlatformId:    tournamentPlatformId,
 				Discriminator:           discriminator,
+				Contacts:                contacts,
 			})
 		}
 	}

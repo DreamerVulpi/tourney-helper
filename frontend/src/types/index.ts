@@ -2,6 +2,22 @@ export interface Hotkeys {
   [actionId: string]: string;
 }
 
+export interface DatabaseFilterState {
+  Game?: string;
+  Team?: string;
+  TeamType?: string;
+  Status?: number;
+  Active?: string;
+  SearchFields?: string[];
+  Integrations?: string[];
+}
+
+export interface DatabaseFilters {
+  Players?: DatabaseFilterState;
+  Teams?: DatabaseFilterState;
+  Notifications?: DatabaseFilterState;
+}
+
 export interface Settings {
   Language: string;
   Theme: string;
@@ -16,6 +32,7 @@ export interface Settings {
   MatchFormatMode: string;
   BracketWidgetLanguage: string;
   Hotkeys: Hotkeys;
+  DatabaseFilters?: DatabaseFilters;
 }
 
 export interface WidgetBracket {
@@ -27,6 +44,7 @@ export interface WidgetBracket {
   bracketMode: string;
   scale: number;
   autoRefresh: boolean;
+  showMatchIdentifier: boolean;
   clientId: string | null;
 }
 
@@ -122,6 +140,9 @@ export interface WidgetsCfg {
 
 export interface ToolsCfg {
   notificationSystem: NotificationSystemCfg;
+  notificationSystemSlots: NotificationSystemCfg[];
+  notificationSystemSlotNames: string[];
+  activeNotificationSystemSlot: number;
 }
 
 export interface RulesMatches {
@@ -146,14 +167,32 @@ export interface DeliveryClientRef {
   clientId: string;
 }
 
+export interface InvitationField {
+  id: string;
+  visible: boolean;
+}
+
+export interface InvitationSection {
+  id: string;
+  visible: boolean;
+  normal: InvitationField[];
+  stream: InvitationField[];
+}
+
+export interface InvitationStructure {
+  sections: InvitationSection[];
+}
+
 export interface NotificationSystemCfg {
   urlToTournament: string;
   tournamentSlug: string;
   bracketID: string;
+  defaultLocale: string;
   rules: RulesMatches;
   stream: StreamLobby;
   logo: { img: string };
   game: { name: string };
+  invitationStructure: InvitationStructure;
 }
 
 /** Статус одного клиента/слота */
@@ -195,6 +234,7 @@ export interface Authorizations {
 /** Флаги «есть ли хотя бы один авторизованный слот» по платформам */
 export interface AuthFlags {
   startgg: boolean;
+  challonge: boolean;
   discord: boolean;
   telegram: boolean;
 }

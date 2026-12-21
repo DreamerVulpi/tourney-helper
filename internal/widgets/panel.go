@@ -45,81 +45,83 @@ func (s *Server) participantSearcher() func(search string, limit, offset int) (P
 }
 
 type panelLabels struct {
-	Back               string
-	Loading            string
-	Saved              string
-	SaveError          string
-	QueueTitle         string
-	ScoreTitle         string
-	BracketTitle       string
-	Mode               string
-	Theme              string
-	Scale              string
-	Pause              string
-	Resume             string
-	MuteSound          string
-	UnmuteSound        string
-	SoundOn            string
-	SoundOff           string
-	SoundNotifications string
-	Online             string
-	Offline            string
-	Duels              string
-	Lobby              string
-	Trial              string
-	TitleMatch         string
-	Participant1       string
-	Participant2       string
-	Tag                string
-	Name               string
-	Format             string
-	QueueSync          string
-	HideLogos          string
-	HideFlags          string
-	Transparent        string
-	HideRounds         string
-	BracketMode        string
-	All                string
-	Winners            string
-	Losers             string
-	AutoRefresh        string
-	Slot               string
-	Logo               string
-	Flag               string
-	ResetIcon          string
-	Gap                string
-	PlateWidth         string
-	ScaleTab           string
-	SearchFlags        string
-	SearchFormat       string
-	Search             string
-	NoFlag             string
-	NoResults          string
-	Show               string
-	Hide               string
-	SwitchSides        string
-	AddPlayerFromDb    string
-	PickPlayerTitle    string
-	SearchPlayer       string
-	NoPlayers          string
-	LoadMorePlayers    string
-	PlayerSearchError  string
-	Close              string
-	ResetScore         string
-	AuthTitle          string
-	AuthDescription    string
-	AuthSubmit         string
-	AuthError          string
-	AuthLocked         string
-	AuthRetryIn        string
-	AuthAttemptsLeft   string
+	Back                   string
+	Loading                string
+	Saved                  string
+	SaveError              string
+	QueueTitle             string
+	ScoreTitle             string
+	BracketTitle           string
+	Mode                   string
+	Theme                  string
+	Scale                  string
+	Pause                  string
+	Resume                 string
+	MuteSound              string
+	UnmuteSound            string
+	SoundOn                string
+	SoundOff               string
+	SoundNotifications     string
+	Online                 string
+	Offline                string
+	Duels                  string
+	Lobby                  string
+	Trial                  string
+	TitleMatch             string
+	Participant1           string
+	Participant2           string
+	Tag                    string
+	Name                   string
+	Format                 string
+	QueueSync              string
+	HideLogos              string
+	HideFlags              string
+	HideRounds             string
+	BracketMode            string
+	All                    string
+	Winners                string
+	Losers                 string
+	AutoRefresh            string
+	Slot                   string
+	Logo                   string
+	Flag                   string
+	ResetIcon              string
+	Gap                    string
+	PlateWidth             string
+	ScaleTab               string
+	SearchFlags            string
+	SearchFormat           string
+	Search                 string
+	NoFlag                 string
+	NoResults              string
+	Show                   string
+	Hide                   string
+	SwitchSides            string
+	AddPlayerFromDb        string
+	PickPlayerTitle        string
+	SearchPlayer           string
+	NoPlayers              string
+	LoadMorePlayers        string
+	PlayerSearchError      string
+	Close                  string
+	ResetScore             string
+	AuthTitle              string
+	AuthDescription        string
+	AuthSubmit             string
+	AuthError              string
+	AuthLocked             string
+	AuthRetryIn            string
+	AuthAttemptsLeft       string
+	ChallongeNoBracketData string
+	MatchIdentifier        string
 }
 
 type panelPageData struct {
-	Lang      string
-	Widget    string
-	Labels    panelLabels
-	PageTitle string
+	Lang            string
+	Widget          string
+	Labels          panelLabels
+	PageTitle       string
+	BracketPlatform string
 }
 
 type panelSlotMeta struct {
@@ -132,6 +134,7 @@ type PanelParticipant struct {
 	Name     string `json:"name"`
 	GameName string `json:"gameName"`
 	GameID   string `json:"gameId"`
+	TeamTag  string `json:"teamTag"`
 	Region   string `json:"region"`
 	Rating   int    `json:"rating"`
 }
@@ -171,16 +174,34 @@ func (s *Server) handlePanelPage(c *gin.Context) {
 		title = labels.BracketTitle
 	}
 
+	bracketPlatform := ""
+	if kind == "b" {
+		bracketPlatform = "startgg"
+		if store := s.widgetsConfigStore(); store != nil {
+			if cfg, err := store.Load(); err == nil {
+				bracketPlatform = detectBracketPlatform(cfg.Bracket.UrlToTournament)
+			}
+		}
+	}
+
 	c.Header("Cache-Control", "no-store")
 	c.Header("Content-Type", "text/html; charset=utf-8")
 	if err := panelTemplate.Execute(c.Writer, panelPageData{
-		Lang:      lang,
-		Widget:    kind,
-		Labels:    labels,
-		PageTitle: title,
+		Lang:            lang,
+		Widget:          kind,
+		Labels:          labels,
+		PageTitle:       title,
+		BracketPlatform: bracketPlatform,
 	}); err != nil {
 		c.String(http.StatusInternalServerError, err.Error())
 	}
+}
+
+func detectBracketPlatform(rawURL string) string {
+	if strings.Contains(strings.ToLower(strings.TrimSpace(rawURL)), "challonge.com") {
+		return "challonge"
+	}
+	return "startgg"
 }
 
 func (s *Server) renderPanelAuthPage(c *gin.Context, kind string) {
@@ -315,11 +336,12 @@ func (s *Server) handleBracketPanelState(c *gin.Context) {
 		return
 	}
 
-	cfg.Bracket.ClearBackground = flags.Transparent
+	cfg.Bracket.ClearBackground = true
 	cfg.Bracket.HideStages = flags.HideRounds
 	cfg.Bracket.BracketMode = flags.BracketMode
 	cfg.Bracket.Scale = flags.Scale
 	cfg.Bracket.AutoRefresh = flags.AutoRefresh
+	cfg.Bracket.ShowMatchIdentifier = flags.ShowMatchIdentifier
 	if strings.TrimSpace(flags.Theme) != "" {
 		cfg.Bracket.Theme = strings.TrimSpace(flags.Theme)
 	}
@@ -332,6 +354,30 @@ func (s *Server) handleBracketPanelState(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, flags)
+}
+
+func (s *Server) handleBracketPanelScale(c *gin.Context) {
+	if !s.bracket.Available() {
+		c.Status(http.StatusNotFound)
+		return
+	}
+
+	var request struct {
+		BracketID string  `json:"bracketId"`
+		Scale     float64 `json:"scale"`
+	}
+	if err := c.ShouldBindJSON(&request); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	command := s.bracket.SetBracketScaleCommand(request.BracketID, request.Scale)
+	if command == nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid bracket scale command"})
+		return
+	}
+
+	c.JSON(http.StatusOK, command)
 }
 
 func (s *Server) handleScoreboardSlots(c *gin.Context) {
@@ -530,11 +576,13 @@ func panelLabelsFor(lang string) panelLabels {
 	labels := panelLabels{
 		Back: "← Хаб", Loading: "Загрузка...", Saved: "Сохранено", SaveError: "Ошибка сохранения",
 		QueueTitle: "Настройки очереди", ScoreTitle: "Настройки счета", BracketTitle: "Настройки сетки",
-		Mode: "Режим", Theme: "Тема", Scale: "Масштаб", Pause: "Пауза", Resume: "Продолжить", MuteSound: "Отключить звук", UnmuteSound: "Включить звук", SoundOn: "Звук включен", SoundOff: "Звук отключен", SoundNotifications: "Звук уведомления",
+		ChallongeNoBracketData: "Challonge не дает данных для генерации и контролирования сетки",
+		MatchIdentifier:        "ID матча",
+		Mode:                   "Режим", Theme: "Тема", Scale: "Масштаб", Pause: "Пауза", Resume: "Продолжить", MuteSound: "Отключить звук", UnmuteSound: "Включить звук", SoundOn: "Звук включен", SoundOff: "Звук отключен", SoundNotifications: "Звук уведомления",
 		Online: "Онлайн", Offline: "Оффлайн", Duels: "Дуэли", Lobby: "Лобби", Trial: "Испытание",
 		TitleMatch: "Название матча", Participant1: "Участник 1", Participant2: "Участник 2",
 		Tag: "Тег", Name: "Имя", Format: "Формат", QueueSync: "Синхронизация с очередью", HideLogos: "Скрыть логотипы", HideFlags: "Скрыть флаги",
-		Transparent: "Прозрачный фон", HideRounds: "Скрыть раунды", BracketMode: "Отображение сетки",
+		HideRounds: "Скрыть раунды", BracketMode: "Отображение сетки",
 		All: "Все", Winners: "Winners", Losers: "Losers", AutoRefresh: "Автообновление",
 		Slot: "Слот", Logo: "Логотип", Flag: "Флаг", ResetIcon: "Ресет",
 		Gap: "Отступ", PlateWidth: "Длина плашки", ScaleTab: "Масштаб",
@@ -551,11 +599,13 @@ func panelLabelsFor(lang string) panelLabels {
 		labels = panelLabels{
 			Back: "← Hub", Loading: "Loading...", Saved: "Saved", SaveError: "Save error",
 			QueueTitle: "Queue settings", ScoreTitle: "Scoreboard settings", BracketTitle: "Bracket settings",
-			Mode: "Mode", Theme: "Theme", Scale: "Scale", Pause: "Pause", Resume: "Resume", MuteSound: "Mute sound", UnmuteSound: "Unmute sound", SoundOn: "Sound on", SoundOff: "Sound off", SoundNotifications: "Sound notifications",
+			ChallongeNoBracketData: "Challonge does not provide data for generating or controlling the bracket",
+			MatchIdentifier:        "Match ID",
+			Mode:                   "Mode", Theme: "Theme", Scale: "Scale", Pause: "Pause", Resume: "Resume", MuteSound: "Mute sound", UnmuteSound: "Unmute sound", SoundOn: "Sound on", SoundOff: "Sound off", SoundNotifications: "Sound notifications",
 			Online: "Online", Offline: "Offline", Duels: "Duels", Lobby: "Lobby", Trial: "Trial",
 			TitleMatch: "Match title", Participant1: "Participant 1", Participant2: "Participant 2",
 			Tag: "Tag", Name: "Name", Format: "Format", QueueSync: "Queue synchronization", HideLogos: "Hide logos", HideFlags: "Hide flags",
-			Transparent: "Transparent background", HideRounds: "Hide rounds", BracketMode: "Bracket display mode",
+			HideRounds: "Hide rounds", BracketMode: "Bracket display mode",
 			All: "All", Winners: "Winners", Losers: "Losers", AutoRefresh: "Auto refresh",
 			Slot: "Slot", Logo: "Logo", Flag: "Flag", ResetIcon: "Reset icon",
 			Gap: "Spacing", PlateWidth: "Plate width", ScaleTab: "Scale",

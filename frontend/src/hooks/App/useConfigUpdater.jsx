@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { useAppStore } from "../../store/useAppStore";
 import { createDefaultBracketSlot, createDefaultScoreboardSlot } from "../../utils/widgetDefaults";
+import { createDefaultNotificationSystem } from "../../utils/NotificationSystemPanel.jsx/invitationStructure.js";
 
 export function useConfigUpdater({
   isLoaded,
@@ -275,5 +276,115 @@ export function useConfigUpdater({
     [setWidgets, debouncedSaveWidgets],
   );
 
-  return { updateConfig, selectWidgetSlot, renameWidgetSlot, resetWidgetSlot };
+  const selectNotificationSlot = useCallback(
+    (index) => {
+      const slotIndex = Math.max(0, Math.min(4, Number(index) || 0));
+
+      setTools((prev) => {
+        if (!prev) return prev;
+
+        const slots = Array.isArray(prev.notificationSystemSlots)
+          ? [...prev.notificationSystemSlots]
+          : [];
+        const names = Array.isArray(prev.notificationSystemSlotNames)
+          ? [...prev.notificationSystemSlotNames]
+          : [];
+        while (names.length < 5) names.push(`Slot ${names.length + 1}`);
+
+        if (slots.length === 0) {
+          const base = prev.notificationSystem || createDefaultNotificationSystem();
+          for (let i = 0; i < 5; i += 1) slots.push(base);
+        }
+
+        const currentActive = Math.max(
+          0,
+          Math.min(4, Number(prev.activeNotificationSystemSlot) || 0),
+        );
+        if (slots[currentActive] !== undefined) {
+          slots[currentActive] = prev.notificationSystem;
+        }
+
+        const target = slots[slotIndex];
+        if (!target) return prev;
+
+        const newCfg = {
+          ...prev,
+          notificationSystemSlots: slots,
+          notificationSystemSlotNames: names,
+          activeNotificationSystemSlot: slotIndex,
+          notificationSystem: target,
+        };
+        debouncedSaveTools(newCfg);
+        return newCfg;
+      });
+    },
+    [setTools, debouncedSaveTools],
+  );
+
+  const renameNotificationSlot = useCallback(
+    (index, name) => {
+      const slotIndex = Math.max(0, Math.min(4, Number(index) || 0));
+      const value = String(name ?? "").trim();
+      if (!value) return;
+
+      setTools((prev) => {
+        if (!prev) return prev;
+        const names = Array.isArray(prev.notificationSystemSlotNames)
+          ? [...prev.notificationSystemSlotNames]
+          : [];
+        while (names.length < 5) names.push(`Slot ${names.length + 1}`);
+        names[slotIndex] = value;
+
+        const newCfg = { ...prev, notificationSystemSlotNames: names };
+        debouncedSaveTools(newCfg);
+        return newCfg;
+      });
+    },
+    [setTools, debouncedSaveTools],
+  );
+
+  const resetNotificationSlot = useCallback(
+    (index, defaultName) => {
+      const slotIndex = Math.max(0, Math.min(4, Number(index) || 0));
+      const defaults = createDefaultNotificationSystem();
+
+      setTools((prev) => {
+        if (!prev) return prev;
+        const slots = Array.isArray(prev.notificationSystemSlots)
+          ? [...prev.notificationSystemSlots]
+          : [];
+        while (slots.length < 5) slots.push(defaults);
+        slots[slotIndex] = defaults;
+
+        const names = Array.isArray(prev.notificationSystemSlotNames)
+          ? [...prev.notificationSystemSlotNames]
+          : [];
+        while (names.length < 5) names.push("");
+        names[slotIndex] = defaultName?.trim() || `Slot ${slotIndex + 1}`;
+
+        const newCfg = {
+          ...prev,
+          notificationSystemSlots: slots,
+          notificationSystemSlotNames: names,
+        };
+        if ((Number(prev.activeNotificationSystemSlot) || 0) === slotIndex) {
+          newCfg.notificationSystem = defaults;
+        }
+
+        debouncedSaveTools(newCfg);
+        return newCfg;
+      });
+    },
+    [setTools, debouncedSaveTools],
+  );
+
+  return {
+    updateConfig,
+    selectWidgetSlot,
+    renameWidgetSlot,
+    resetWidgetSlot,
+    selectNotificationSlot,
+    renameNotificationSlot,
+    resetNotificationSlot,
+  };
 }
