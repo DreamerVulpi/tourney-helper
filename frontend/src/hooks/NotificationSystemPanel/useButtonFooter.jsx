@@ -18,6 +18,7 @@ export const NotificationButton = React.memo(
     isReadyToStart,
     isProcessing,
     handleStartedSendingToggle,
+    onDisabledClick,
     getButtonStyle,
   }) {
     return (
@@ -52,6 +53,9 @@ export const NotificationButton = React.memo(
           title={isStartedSending ? locale.Mailing.Stop : undefined}
           loading={isProcessing}
           disabled={!isReadyToStart}
+          onDisabledClick={
+            !isStartedSending && !isProcessing ? onDisabledClick : undefined
+          }
           onClick={handleStartedSendingToggle}
           className={
             isStartedSending

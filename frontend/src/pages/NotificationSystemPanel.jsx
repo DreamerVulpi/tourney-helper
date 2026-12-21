@@ -48,6 +48,7 @@ import InvitationStructureEditor from "../components/NotificationSystemPanel/Inv
 import { normalizeInvitationStructure } from "../utils/NotificationSystemPanel.jsx/invitationStructure.js";
 import PromptModal from "../components/modals/PromptModal.jsx";
 import ConfirmModal from "../components/modals/ConfirmModal.jsx";
+import { StartHint } from "../components/ui/StartHint.jsx";
 
 const NotificationSystemPlate = ({
   locale,
@@ -139,6 +140,26 @@ const NotificationSystemPlate = ({
       (client) => client?.platform === "telegram" && !client?.debugUserID,
     );
 
+  const hasAuthorizedTournamentClient = useMemo(
+    () =>
+      ["startgg", "challonge"].some((platform) =>
+        (authorizations?.[platform]?.slots || []).some(
+          (slot) => slot?.status === "authorized",
+        ),
+      ),
+    [authorizations],
+  );
+
+  const hasAuthorizedDeliveryClient = useMemo(
+    () =>
+      ["discord", "telegram"].some((platform) =>
+        (authorizations?.[platform]?.slots || []).some(
+          (slot) => slot?.status === "authorized",
+        ),
+      ),
+    [authorizations],
+  );
+
   // State for ready of notification system
   const isReadyToStart =
     tourneyClient?.status === "authorized" &&
@@ -153,6 +174,8 @@ const NotificationSystemPlate = ({
     message: "",
   });
   const [challongeWarning, setChallongeWarning] = useState({ open: false });
+  const [startHint, setStartHint] = useState(null);
+  const closeStartHint = useCallback(() => setStartHint(null), []);
 
   const tools = useAppStore((s) => s.tools);
   const activeNotificationSlot = tools?.activeNotificationSystemSlot ?? 0;
@@ -233,6 +256,81 @@ const NotificationSystemPlate = ({
     }
     handleStartedSendingToggle();
   };
+
+  const showStartHint = useCallback(() => {
+    if (isProcessing || isStartedSending) return;
+
+    if (!tourneyRef) {
+      if (!hasAuthorizedTournamentClient) {
+        setStartHint({
+          target: "integrations",
+          position: "right",
+          message: locale.StartHintAuthorizeClient,
+        });
+      } else {
+        setStartHint({
+          target: "notifications-oauth-client",
+          position: "below",
+          message: locale.StartHintSelectClient,
+        });
+      }
+      return;
+    }
+
+    if (!tourneyClient) {
+      setStartHint({
+        target: "integrations",
+        position: "right",
+        message: locale.StartHintAuthorizeClient,
+      });
+      return;
+    }
+
+    if (deliveryRefs.length === 0) {
+      if (!hasAuthorizedDeliveryClient) {
+        setStartHint({
+          target: "integrations",
+          position: "right",
+          message: locale.StartHintAuthorizeDeliveryClient,
+        });
+      } else {
+        setStartHint({
+          target: "notifications-delivery-client",
+          position: "below",
+          message: locale.StartHintSelectDeliveryClient,
+        });
+      }
+      return;
+    }
+
+    if (!deliveryReady) {
+      setStartHint({
+        target: "integrations",
+        position: "right",
+        message: locale.StartHintAuthorizeDeliveryClient,
+      });
+      return;
+    }
+
+    if (!String(urlToTournament).trim()) {
+      setStartHint({
+        target: "notifications-url",
+        position: "left",
+        message: locale.StartHintEnterLink,
+      });
+    }
+  }, [
+    deliveryReady,
+    deliveryRefs.length,
+    hasAuthorizedDeliveryClient,
+    hasAuthorizedTournamentClient,
+    isProcessing,
+    isStartedSending,
+    locale,
+    tourneyClient,
+    tourneyRef,
+    urlToTournament,
+  ]);
 
   // Push live-editable settings to the running session (rules/lobby/logo/game).
   const liveConfigTimer = useRef(null);
@@ -715,6 +813,7 @@ const NotificationSystemPlate = ({
             <Field
               label={locale.UrlToTournamentLabel + "*"}
               witdh="320"
+              dataHint="notifications-url"
               icon={Globe}
               value={urlToTournament}
               onChange={handleTournamentUrlChange}
@@ -794,11 +893,16 @@ const NotificationSystemPlate = ({
               isReadyToStart={isReadyToStart}
               isProcessing={isProcessing}
               handleStartedSendingToggle={handleToggleSending}
+              onDisabledClick={
+                !isStartedSending && !isProcessing ? showStartHint : undefined
+              }
               getButtonStyle={getButtonStyle}
             />
           </div>
         </div>
       </div>
+
+      <StartHint hint={startHint} onClose={closeStartHint} theme={theme} />
 
       <PromptModal
         isOpen={slotRename.open}
